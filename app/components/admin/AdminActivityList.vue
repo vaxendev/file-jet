@@ -63,7 +63,7 @@ const date = (value: string) => {
                     {{ $msg('Destination:') }} {{ item.location }}
                 </p>
                 <span
-                    class="mt-2 inline-block rounded bg-control px-2 py-1 text-[0.7rem] text-muted"
+                    class="mt-2 inline-block rounded-control bg-control px-2 py-1 text-[0.7rem] text-muted"
                 >
                     {{ localizeItemType(item.type) }}
                 </span>

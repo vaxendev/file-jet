@@ -388,7 +388,7 @@ const changePassword = async () => {
 @reference "../../assets/css/tailwind.css";
 
 .account-card {
-    @apply overflow-hidden rounded-xl border border-divider bg-surface;
+    @apply overflow-hidden rounded-panel border border-divider bg-surface;
 }
 .account-card-heading {
     @apply flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold;
@@ -405,7 +405,7 @@ const changePassword = async () => {
     @apply mb-2 block text-xs font-medium text-secondary;
 }
 .account-input {
-    @apply h-10 w-full rounded-lg border border-control-border bg-control px-3 text-sm text-foreground;
+    @apply h-control w-full rounded-control border border-control-border bg-control px-3 text-sm text-foreground;
     @apply transition-colors outline-none placeholder:text-muted/60 focus:border-accent focus:ring-2;
     @apply focus:ring-accent/15;
 }
@@ -413,13 +413,13 @@ const changePassword = async () => {
     @apply flex items-center justify-end gap-3 border-t border-divider bg-control/20 px-5 py-4;
 }
 .account-save {
-    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-primary;
+    @apply inline-flex h-control cursor-pointer items-center justify-center gap-2 rounded-control border border-primary;
     @apply bg-primary px-4 text-xs font-medium text-on-primary hover:enabled:brightness-110;
     @apply focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40;
     @apply focus-visible:outline-offset-2 focus-visible:outline-accent;
 }
 .account-cancel {
-    @apply h-10 cursor-pointer rounded-lg border border-control-border bg-control px-4 text-xs font-medium;
+    @apply h-control cursor-pointer rounded-control border border-control-border bg-control px-4 text-xs font-medium;
     @apply text-label hover:enabled:bg-raised disabled:cursor-not-allowed disabled:opacity-40;
 }
 </style>

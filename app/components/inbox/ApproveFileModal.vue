@@ -222,7 +222,7 @@ const save = async () => {
     overflow: auto;
     padding: 0;
     border: 1px solid var(--color-divider);
-    border-radius: 1rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
     color: var(--color-foreground);
 }

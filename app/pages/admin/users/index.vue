@@ -31,7 +31,7 @@
         <p
             v-if="error"
             role="alert"
-            class="rounded-xl border border-danger-border bg-danger-surface p-4 text-sm text-danger"
+            class="rounded-panel border border-danger-border bg-danger-surface p-4 text-sm text-danger"
         >
             {{ $msg('Could not load administration data. Try Refresh.') }}
         </p>
@@ -41,7 +41,7 @@
                 aria-labelledby="edit-user-title"
                 aria-describedby="edit-user-description"
                 class="m-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto
-                    rounded-2xl border border-control-border bg-surface p-0 text-foreground
+                    rounded-panel border border-control-border bg-surface p-0 text-foreground
                     shadow-2xl backdrop:bg-black/65"
                 v-on="backdrop"
                 @cancel.prevent="closeEditor"
@@ -71,7 +71,8 @@
                         </div>
                         <button
                             type="button"
-                            class="admin-button shrink-0 px-2!"
+                            class="admin-button size-8! min-h-0! shrink-0 px-0! max-mobile:size-control!
+                                pointer-coarse:size-control!"
                             :aria-label="$msg('Close user editor')"
                             :disabled="saving"
                             @click="closeEditor"
@@ -237,7 +238,7 @@
                 </form>
             </dialog>
         </Teleport>
-        <section class="overflow-hidden rounded-xl border border-divider bg-surface">
+        <section class="overflow-hidden rounded-panel border border-divider bg-surface">
             <div
                 class="flex flex-wrap items-center justify-between gap-3 border-b border-divider p-4"
             >
@@ -321,7 +322,7 @@
                             </td>
                             <td class="p-4">
                                 <span
-                                    class="rounded-md bg-control px-2 py-1 text-xs text-content"
+                                    class="rounded-control bg-control px-2 py-1 text-xs text-content"
                                 >
                                     {{ user.role === 'ADMIN' ? $msg('Admin') : $msg('User') }}
                                 </span>
@@ -545,10 +546,10 @@ const saveUser = async () => {
 @reference "~/assets/css/tailwind.css";
 @layer components {
     .admin-button {
-        @apply inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-control-border bg-raised px-3 text-sm text-content hover:bg-control focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex min-h-control cursor-pointer items-center justify-center rounded-control border border-control-border bg-raised px-3 text-sm text-content hover:bg-control focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50;
     }
     .admin-input {
-        @apply block h-10 w-full min-w-0 rounded-lg border border-control-border bg-input px-3 text-sm text-content outline-none focus:border-accent disabled:opacity-50;
+        @apply block h-control w-full min-w-0 rounded-control border border-control-border bg-input px-3 text-sm text-content outline-none focus:border-accent disabled:opacity-50;
     }
 }
 </style>

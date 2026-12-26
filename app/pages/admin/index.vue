@@ -15,7 +15,7 @@
             <button
                 type="button"
                 :disabled="pending || activityPending"
-                class="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border
+                class="flex min-h-control cursor-pointer items-center gap-2 rounded-control border
                     border-control-border bg-surface px-4 text-sm text-content hover:bg-control
                     disabled:opacity-50"
                 @click="refreshOverview"
@@ -31,7 +31,7 @@
         <div
             v-if="error"
             role="alert"
-            class="rounded-xl border border-danger-border bg-danger-surface p-5 text-sm text-danger"
+            class="rounded-panel border border-danger-border bg-danger-surface p-5 text-sm text-danger"
         >
             {{ $msg('Could not load the dashboard. Select Refresh to try again.') }}
         </div>
@@ -47,14 +47,14 @@
                 <section
                     v-for="stat in stats"
                     :key="stat.label"
-                    class="rounded-2xl border border-divider bg-surface p-5"
+                    class="rounded-panel border border-divider bg-surface p-5"
                 >
                     <div class="flex items-center justify-between gap-3">
                         <h2 class="text-xs font-medium text-muted">
                             {{ stat.label }}
                         </h2>
                         <span
-                            class="grid size-9 place-items-center rounded-xl bg-accent/10 text-accent"
+                            class="grid size-9 place-items-center rounded-small bg-accent/10 text-accent"
                         >
                             <Icon
                                 :name="stat.icon"
@@ -74,7 +74,7 @@
             <p
                 v-if="activityError"
                 role="alert"
-                class="rounded-xl border border-danger-border bg-danger-surface p-4 text-sm text-danger"
+                class="rounded-panel border border-danger-border bg-danger-surface p-4 text-sm text-danger"
             >
                 {{
                     $msg(
@@ -84,7 +84,7 @@
             </p>
             <section
                 v-if="activity"
-                class="rounded-2xl border border-divider bg-surface p-6 max-mobile:p-4"
+                class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-4"
             >
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -103,7 +103,7 @@
                     </NuxtLink>
                 </div>
                 <dl class="my-5 grid grid-cols-3 gap-3 max-mobile:grid-cols-1">
-                    <div class="rounded-xl bg-control/60 p-4">
+                    <div class="rounded-control bg-control/60 p-4">
                         <dt class="text-xs text-muted">
                             {{ $msg('User changes · last 24 hours') }}
                         </dt>
@@ -111,7 +111,7 @@
                             {{ activity.changes24h.toLocaleString(currentLocaleTag()) }}
                         </dd>
                     </div>
-                    <div class="rounded-xl bg-control/60 p-4">
+                    <div class="rounded-control bg-control/60 p-4">
                         <dt class="text-xs text-muted">
                             {{ $msg('Active accounts · last 24 hours') }}
                         </dt>
@@ -123,7 +123,7 @@
                             }}
                         </dd>
                     </div>
-                    <div class="rounded-xl bg-control/60 p-4">
+                    <div class="rounded-control bg-control/60 p-4">
                         <dt class="text-xs text-muted">
                             {{ $msg('Admin actions · last 24 hours') }}
                         </dt>
@@ -162,7 +162,7 @@
                             {{ day.count }}
                         </span>
                         <div
-                            class="w-full max-w-20 rounded-t-md"
+                            class="w-full max-w-20 rounded-t-small"
                             :class="day.count ? 'bg-accent' : 'bg-control'"
                             :style="{ height: `${Math.max(4, (day.count / activityMax) * 75)}%` }"
                         />
@@ -176,7 +176,7 @@
                 v-if="activity"
                 class="grid grid-cols-2 gap-5 max-[1000px]:grid-cols-1"
             >
-                <section class="rounded-2xl border border-divider bg-surface p-6 max-mobile:p-4">
+                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-4">
                     <div class="mb-5 flex items-center justify-between gap-2">
                         <h2 class="text-sm font-semibold text-foreground">
                             {{ $msg('Recent user activity') }}
@@ -190,7 +190,7 @@
                     </div>
                     <AdminActivityList :user-items="activity.recent" />
                 </section>
-                <section class="rounded-2xl border border-divider bg-surface p-6 max-mobile:p-4">
+                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-4">
                     <div class="mb-5 flex items-center justify-between gap-2">
                         <h2 class="text-sm font-semibold text-foreground">
                             {{ $msg('Recent admin actions') }}
@@ -208,7 +208,7 @@
             <div
                 class="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5 max-[900px]:grid-cols-1"
             >
-                <section class="rounded-2xl border border-divider bg-surface p-6 max-mobile:p-5">
+                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-5">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <h2 class="text-sm font-semibold text-foreground">
@@ -276,7 +276,7 @@
                         }}
                     </p>
                 </section>
-                <section class="rounded-2xl border border-divider bg-surface p-6 max-mobile:p-5">
+                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-5">
                     <h2 class="text-sm font-semibold text-foreground">
                         {{ $msg('Account roles') }}
                     </h2>
@@ -284,7 +284,7 @@
                         {{ $msg('Access to the administration console.') }}
                     </p>
                     <dl class="mt-5 space-y-3">
-                        <div class="flex items-center gap-3 rounded-xl bg-control/60 p-4">
+                        <div class="flex items-center gap-3 rounded-control bg-control/60 p-4">
                             <Icon
                                 name="solar:shield-user-linear"
                                 size="21"
@@ -298,7 +298,7 @@
                                 {{ data.admins }}
                             </dd>
                         </div>
-                        <div class="flex items-center gap-3 rounded-xl bg-control/60 p-4">
+                        <div class="flex items-center gap-3 rounded-control bg-control/60 p-4">
                             <Icon
                                 name="solar:user-circle-linear"
                                 size="21"
@@ -315,7 +315,7 @@
                     </dl>
                     <NuxtLink
                         to="/admin/users"
-                        class="mt-5 flex min-h-11 items-center justify-center gap-2 rounded-xl
+                        class="mt-5 flex min-h-control items-center justify-center gap-2 rounded-control
                             bg-primary px-4 text-sm font-medium text-on-primary no-underline
                             hover:bg-primary/85"
                     >
@@ -328,7 +328,7 @@
                     </NuxtLink>
                 </section>
             </div>
-            <section class="rounded-2xl border border-divider bg-surface px-6 py-5 max-mobile:px-5">
+            <section class="rounded-panel border border-divider bg-surface px-6 py-5 max-mobile:px-5">
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h2 class="text-sm font-semibold text-foreground">
@@ -344,7 +344,7 @@
                     </div>
                     <NuxtLink
                         to="/home"
-                        class="flex min-h-10 items-center gap-2 rounded-xl border border-control-border
+                        class="flex min-h-control items-center gap-2 rounded-control border border-control-border
                             px-4 text-sm text-content no-underline hover:bg-control"
                     >
                         {{ $msg('Open workspace') }}

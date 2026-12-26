@@ -2,7 +2,7 @@
     <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         <NuxtLink
             to="/inbox"
-            class="inline-flex min-h-10 w-fit items-center gap-2 text-sm text-accent no-underline
+            class="inline-flex min-h-control w-fit items-center gap-2 text-sm text-accent no-underline
                 hover:underline"
         >
             <Icon
@@ -20,7 +20,7 @@
         <div
             v-else-if="loadError"
             role="alert"
-            class="rounded-xl border border-divider bg-surface p-8 text-center"
+            class="rounded-panel border border-divider bg-surface p-8 text-center"
         >
             <p class="text-sm text-danger">
                 {{ $msg(loadError || '') }}
@@ -33,10 +33,10 @@
             </button>
         </div>
         <template v-else-if="request">
-            <section class="rounded-xl border border-divider bg-surface p-5">
+            <section class="rounded-panel border border-divider bg-surface p-5">
                 <div class="flex flex-wrap items-start gap-3">
                     <span
-                        class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10
+                        class="grid size-11 shrink-0 place-items-center rounded-control bg-accent/10
                             text-accent"
                     >
                         <Icon
@@ -57,7 +57,7 @@
                             sm:flex-col sm:items-end"
                     >
                         <span
-                            class="rounded-md px-2 py-1 text-xs"
+                            class="rounded-control px-2 py-1 text-xs"
                             :class="
                                 status === 'Open'
                                     ? 'bg-accent/10 text-accent'
@@ -83,7 +83,7 @@
                 </p>
                 <details class="mt-4 border-t border-divider pt-3">
                     <summary
-                        class="w-fit cursor-pointer rounded text-sm text-label focus-visible:outline-2
+                        class="w-fit cursor-pointer rounded-small text-sm text-label focus-visible:outline-2
                             focus-visible:outline-accent"
                     >
                         {{ $msg('Sharing & settings') }}
@@ -218,8 +218,8 @@
                 v-if="selectedPending.length"
                 role="region"
                 :aria-label="$msg('Selected incoming files')"
-                class="sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 rounded-xl border
-                    border-accent/30 bg-surface p-3 shadow-lg"
+                class="sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 rounded-panel border
+                    border-accent/30 bg-surface px-4 py-3 shadow-lg"
             >
                 <span class="mr-auto text-sm font-semibold text-foreground">
                     {{ selectedPending.length }} {{ $msg('selected') }}
@@ -248,7 +248,7 @@
             </div>
             <div
                 v-if="!filteredUploads.length"
-                class="flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border
+                class="flex min-h-56 flex-col items-center justify-center gap-3 rounded-panel border
                     border-dashed border-divider p-6 text-center"
             >
                 <Icon
@@ -275,14 +275,14 @@
             </div>
             <div
                 v-else
-                class="shrink-0 overflow-hidden rounded-xl border border-divider bg-surface"
+                class="shrink-0 overflow-hidden rounded-panel border border-divider bg-surface"
             >
                 <div
                     v-if="filteredPending.length"
                     class="flex flex-wrap items-center gap-3 border-b border-divider px-4 py-3"
                 >
                     <label
-                        class="flex min-h-10 cursor-pointer items-center gap-3 text-sm text-label"
+                        class="flex min-h-control cursor-pointer items-center gap-3 text-sm text-label"
                     >
                         <input
                             type="checkbox"
@@ -328,7 +328,7 @@
                         aria-hidden="true"
                     />
                     <span
-                        class="grid size-10 shrink-0 place-items-center rounded-lg bg-accent/10
+                        class="grid size-10 shrink-0 place-items-center rounded-control bg-accent/10
                             text-accent"
                     >
                         <Icon
@@ -353,7 +353,7 @@
                         <button
                             v-else-if="file.status === 'pending'"
                             type="button"
-                            class="block w-full cursor-pointer truncate rounded text-left text-sm
+                            class="block w-full cursor-pointer truncate rounded-small text-left text-sm
                                 font-semibold text-foreground hover:text-accent
                                 focus-visible:outline-2 focus-visible:outline-accent"
                             :title="$msg('Preview {p0}', { p0: file.name })"

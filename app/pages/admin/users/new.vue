@@ -22,7 +22,7 @@
             </p>
         </div>
         <form
-            class="space-y-6 rounded-2xl border border-divider bg-surface p-6 max-mobile:p-4"
+            class="space-y-6 rounded-panel border border-divider bg-surface p-6 max-mobile:p-4"
             @submit.prevent="createUser"
         >
             <fieldset
@@ -232,10 +232,10 @@ const createUser = async () => {
         @apply flex min-w-0 flex-col gap-2 text-sm text-content;
     }
     .admin-input {
-        @apply h-11 w-full min-w-0 rounded-lg border border-control-border bg-input px-3 text-sm text-content outline-none focus:border-accent disabled:opacity-50;
+        @apply h-control w-full min-w-0 rounded-control border border-control-border bg-input px-3 text-sm text-content outline-none focus:border-accent disabled:opacity-50;
     }
     .admin-button {
-        @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-control-border bg-raised px-4 text-sm text-content disabled:opacity-50;
+        @apply inline-flex min-h-control cursor-pointer items-center justify-center rounded-control border border-control-border bg-raised px-4 text-sm text-content disabled:opacity-50;
     }
 }
 </style>

@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
             </button>
         </div>
         <div
-            class="grid grid-cols-3 gap-3 rounded-2xl border border-divider bg-surface p-4
+            class="grid grid-cols-3 gap-3 rounded-panel border border-divider bg-surface p-4
                 max-[1000px]:grid-cols-2 max-mobile:grid-cols-1"
         >
             <label class="admin-history-label">
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
                 </button>
             </div>
         </div>
-        <section class="rounded-2xl border border-divider bg-surface p-5 max-mobile:p-4">
+        <section class="rounded-panel border border-divider bg-surface p-5 max-mobile:p-4">
             <p class="mt-0 mb-4 text-xs leading-5 text-muted">
                 {{
                     source === 'user'
@@ -313,12 +313,12 @@ onBeforeUnmount(() => {
 <style scoped>
 @reference "~/assets/css/tailwind.css";
 .admin-history-button {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-control-border bg-surface px-4 text-sm text-content hover:bg-control disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-control cursor-pointer items-center justify-center gap-2 rounded-control border border-control-border bg-surface px-4 text-sm text-content hover:bg-control disabled:cursor-not-allowed disabled:opacity-50;
 }
 .admin-history-label {
     @apply flex min-w-0 flex-col gap-2 text-xs text-muted;
 }
 .admin-history-input {
-    @apply min-h-11 w-full min-w-0 rounded-lg border border-control-border bg-input px-3 py-2 text-sm text-content outline-none focus:border-accent;
+    @apply h-control w-full min-w-0 rounded-control border border-control-border bg-input px-3 py-2 text-sm text-content outline-none focus:border-accent;
 }
 </style>
