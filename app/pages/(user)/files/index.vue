@@ -185,7 +185,7 @@
                                             />
                                         </div>
                                         <div
-                                            class="file-icon flex size-[2.4rem] shrink-0 items-center
+                                            class="file-icon flex size-10 shrink-0 items-center
                                                 justify-center rounded-control text-[1.15rem]
                                                 text-on-primary"
                                             :class="

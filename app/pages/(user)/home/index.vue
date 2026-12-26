@@ -230,7 +230,7 @@
                         </h2>
                     </header>
                     <div
-                        class="px-5 pt-1 pb-5"
+                        class="px-4 pt-1 pb-4"
                         :aria-busy="storageStatus === 'pending'"
                     >
                         <template v-if="storageUsage && !storageError">

@@ -14,7 +14,7 @@
             >
                 <div class="modal-header flex items-center gap-3">
                     <div
-                        class="modal-icon grid size-11 shrink-0 place-items-center rounded-control
+                        class="modal-icon grid size-10 shrink-0 place-items-center rounded-control
                             bg-accent/12 text-2xl leading-[inherit] text-accent"
                     >
                         <Icon name="solar:folder-bold" />

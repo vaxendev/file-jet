@@ -47,7 +47,7 @@
                 <section
                     v-for="stat in stats"
                     :key="stat.label"
-                    class="rounded-panel border border-divider bg-surface p-5"
+                    class="rounded-panel border border-divider bg-surface p-5 max-mobile:p-4"
                 >
                     <div class="flex items-center justify-between gap-3">
                         <h2 class="text-xs font-medium text-muted">
@@ -208,7 +208,7 @@
             <div
                 class="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5 max-[900px]:grid-cols-1"
             >
-                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-5">
+                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-4">
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <h2 class="text-sm font-semibold text-foreground">
@@ -276,7 +276,7 @@
                         }}
                     </p>
                 </section>
-                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-5">
+                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-4">
                     <h2 class="text-sm font-semibold text-foreground">
                         {{ $msg('Account roles') }}
                     </h2>
@@ -328,7 +328,7 @@
                     </NuxtLink>
                 </section>
             </div>
-            <section class="rounded-panel border border-divider bg-surface px-6 py-5 max-mobile:px-5">
+            <section class="rounded-panel border border-divider bg-surface px-6 py-5 max-mobile:p-4">
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h2 class="text-sm font-semibold text-foreground">

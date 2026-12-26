@@ -114,7 +114,7 @@
                 <section
                     v-for="stat in storageStats"
                     :key="stat.label"
-                    class="rounded-panel border border-divider bg-surface p-5"
+                    class="rounded-panel border border-divider bg-surface p-5 max-mobile:p-4"
                 >
                     <h2 class="text-xs text-muted">
                         {{ stat.label }}
@@ -180,7 +180,8 @@
             </div>
             <section class="overflow-hidden rounded-panel border border-divider bg-surface">
                 <div
-                    class="flex flex-wrap items-center justify-between gap-3 border-b border-divider p-5"
+                    class="flex flex-wrap items-center justify-between gap-3 border-b border-divider p-5
+                        max-mobile:p-4"
                 >
                     <h2 class="text-sm font-semibold text-foreground">
                         {{ $msg('Recent account activity') }}
@@ -192,7 +193,7 @@
                         {{ $msg('Full history →') }}
                     </NuxtLink>
                 </div>
-                <div class="p-5">
+                <div class="p-5 max-mobile:p-4">
                     <p
                         v-if="historyError"
                         role="alert"
@@ -214,7 +215,7 @@
                 </div>
             </section>
             <section class="overflow-hidden rounded-panel border border-divider bg-surface">
-                <div class="border-b border-divider p-5">
+                <div class="border-b border-divider p-5 max-mobile:p-4">
                     <h2 class="text-sm font-semibold text-foreground">
                         {{ $msg('Recent files & notes') }}
                     </h2>
@@ -230,7 +231,7 @@
                     <li
                         v-for="item in data.recent"
                         :key="`${item.type}:${item.id}`"
-                        class="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                        class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 max-mobile:px-4"
                     >
                         <div class="min-w-0 flex-1">
                             <p class="text-sm wrap-anywhere text-content">
@@ -249,7 +250,7 @@
                     </li>
                     <li
                         v-if="!data.recent.length"
-                        class="p-5 text-sm text-muted"
+                        class="p-5 text-sm text-muted max-mobile:p-4"
                     >
                         {{ $msg('No files or notes yet.') }}
                     </li>

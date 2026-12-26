@@ -615,8 +615,5 @@ onBeforeUnmount(() => {
         padding-top: env(safe-area-inset-top);
         padding-bottom: env(safe-area-inset-bottom);
     }
-    .image-edit-tools button {
-        min-height: 2.75rem;
-    }
 }
 </style>

@@ -163,7 +163,7 @@
                                 <td class="item-name-cell border-b border-b-divider px-4 py-3">
                                     <div class="item-name flex min-w-0 items-center gap-3">
                                         <span
-                                            class="item-icon grid size-[2.7rem] shrink-0
+                                            class="item-icon grid size-10 shrink-0
                                                 place-items-center rounded-control bg-accent/12
                                                 text-lg text-accent"
                                         >
@@ -523,7 +523,7 @@ watch(activeTag, () => {
     container-type: inline-size;
 }
 .contents-heading-row {
-    min-height: 2.5rem;
+    min-height: var(--spacing-control);
 }
 .contents-toolbar-top {
     display: grid;
