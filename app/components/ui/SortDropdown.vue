@@ -3,7 +3,7 @@
         class="sort-dropdown shrink-0"
         :items="items"
         :content="{ align: 'end', sideOffset: 6 }"
-        :ui="{ content: 'min-w-40 rounded-control!', item: 'px-3' }"
+        :ui="{ content: 'min-w-40 rounded-panel!', item: 'px-3' }"
     >
         <UButton
             type="button"
