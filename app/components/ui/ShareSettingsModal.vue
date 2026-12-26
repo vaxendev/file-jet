@@ -3,7 +3,7 @@
         ref="dialog"
         :aria-labelledby="`${id}-title`"
         class="m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto
-            rounded-xl border border-divider bg-surface p-0 text-foreground shadow-2xl
+            rounded-panel border border-divider bg-surface p-0 text-foreground shadow-2xl
             backdrop:bg-black/65"
         @cancel.prevent="close"
     >
@@ -29,8 +29,8 @@
                     type="button"
                     :disabled="saving"
                     :aria-label="$msg('Close share settings')"
-                    class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg text-label
-                        hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
+                    class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-control
+                        text-label hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
                     @click="close"
                 >
                     <Icon

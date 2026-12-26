@@ -10,7 +10,7 @@
         >
             <form
                 class="shared-error-card share-unlock my-auto flex w-full max-w-108 shrink-0 flex-col
-                    items-center gap-4 rounded-3xl border border-divider bg-surface
+                    items-center gap-4 rounded-panel border border-divider bg-surface
                     p-[clamp(1.25rem,_4vw,_2.5rem)] text-center text-accent short-screen:gap-[0.6rem]
                     short-screen:p-4"
                 @submit.prevent="unlockShare"
@@ -47,9 +47,9 @@
                 </label>
                 <div class="unlock-password-field relative w-full">
                     <input
-                        class="h-11 w-full rounded-md border border-control-border bg-input px-3 py-0
-                            pr-11 text-sm leading-[inherit] text-foreground outline-none
-                            focus:border-accent"
+                        class="h-control w-full rounded-control border border-control-border
+                            bg-input px-3 py-0 pr-11 text-sm leading-[inherit] text-foreground
+                            outline-none focus:border-accent"
                         id="public-share-password"
                         v-model="sharePassword"
                         :type="showPassword ? 'text' : 'password'"
@@ -62,11 +62,11 @@
                     />
                     <button
                         type="button"
-                        class="password-visibility absolute top-0 right-0 flex size-11 cursor-pointer
-                            items-center justify-center rounded-md border-0 bg-transparent p-0
-                            text-muted hover:text-foreground focus-visible:outline-2
-                            focus-visible:-outline-offset-2 focus-visible:outline-accent
-                            disabled:cursor-wait disabled:opacity-65"
+                        class="password-visibility absolute top-0 right-0 flex size-control
+                            cursor-pointer items-center justify-center rounded-control border-0
+                            bg-transparent p-0 text-muted hover:text-foreground
+                            focus-visible:outline-2 focus-visible:-outline-offset-2
+                            focus-visible:outline-accent disabled:cursor-wait disabled:opacity-65"
                         :title="showPassword ? $msg('Hide password') : $msg('Show password')"
                         :disabled="unlocking"
                         @click="showPassword = !showPassword"
@@ -102,13 +102,14 @@
                 short-screen:p-0 has-unlock:overflow-y-auto"
         >
             <div
-                class="shared-error-card flex w-full max-w-108 flex-col items-center gap-4 rounded-3xl
-                    border border-divider bg-surface p-[clamp(1.25rem,_4vw,_2.5rem)] text-center
-                    short-screen:gap-[0.6rem] short-screen:p-4"
+                class="shared-error-card flex w-full max-w-108 flex-col items-center gap-4
+                    rounded-panel border border-divider bg-surface p-[clamp(1.25rem,_4vw,_2.5rem)]
+                    text-center short-screen:gap-[0.6rem] short-screen:p-4"
             >
                 <div
-                    class="shared-error-icon flex size-22 items-center justify-center rounded-md border
-                        border-accent/25 bg-accent/12 text-accent short-screen:h-16 short-screen:w-16"
+                    class="shared-error-icon flex size-22 items-center justify-center
+                        rounded-control border border-accent/25 bg-accent/12 text-accent
+                        short-screen:h-16 short-screen:w-16"
                 >
                     <Icon
 
@@ -119,8 +120,8 @@
                     />
                 </div>
                 <span
-                    class="shared-error-code rounded-md border border-accent/25 bg-accent/12 px-3
-                        py-[0.35rem] text-xs leading-[inherit] font-semibold tracking-[0.08em]
+                    class="shared-error-code rounded-control border border-accent/25 bg-accent/12
+                        px-3 py-[0.35rem] text-xs leading-[inherit] font-semibold tracking-[0.08em]
                         text-accent"
                 >
                     {{ error.statusCode || $msg('Error') }}
@@ -149,8 +150,8 @@
         <template v-else-if="sharedItem">
             <div
                 v-if="sharedItem.type === 'file'"
-                class="shared-content flex min-h-0 min-w-0 flex-1 basis-0 overflow-hidden rounded-3xl
-                    border border-divider bg-surface media-content:items-center
+                class="shared-content flex min-h-0 min-w-0 flex-1 basis-0 overflow-hidden
+                    rounded-panel border border-divider bg-surface media-content:items-center
                     media-content:justify-center media-content:bg-[#0d0d10] image-content:border-0
                     image-content:bg-transparent text-content:block text-content:overflow-auto
                     text-content:overscroll-contain text-content:px-[1.2rem] text-content:py-4
@@ -175,15 +176,15 @@
                     :class="{ 'is-expanded': isImageExpanded }"
                 >
                     <img
-                        class="image-preview block size-full min-h-0 min-w-0 rounded-3xl object-contain
-                            object-center"
+                        class="image-preview block size-full min-h-0 min-w-0 rounded-panel
+                            object-contain object-center"
                         :src="`/api/shared/${token}/preview`"
                         :alt="sharedItem.item.name"
                     />
                     <button
                         type="button"
-                        class="image-fullscreen-btn absolute right-4 bottom-4 flex size-[2.6rem]
-                            cursor-pointer items-center justify-center rounded-md border
+                        class="image-fullscreen-btn absolute right-4 bottom-4 flex size-control
+                            cursor-pointer items-center justify-center rounded-control border
                             border-control-border bg-control p-0 text-content transition-colors
                             duration-200 hover:bg-divider hover:text-foreground
                             focus-visible:outline-2 focus-visible:outline-offset-2
@@ -245,11 +246,11 @@
                         max-mobile:py-5 short-screen:grid
                         short-screen:grid-cols-[3.5rem_minmax(0,_28rem)] short-screen:content-center
                         short-screen:justify-items-start short-screen:gap-[0.4rem_1rem]
-                        short-screen:p-3 short-screen:text-left"
+                        short-screen:p-4 short-screen:text-left"
                 >
                     <div
                         class="download-icon flex size-26 flex-none items-center justify-center
-                            rounded-md border border-accent/25 bg-accent/12 text-accent
+                            rounded-control border border-accent/25 bg-accent/12 text-accent
                             max-mobile:h-22 max-mobile:w-22 short-screen:col-start-1
                             short-screen:row-span-4 short-screen:row-start-1 short-screen:h-14
                             short-screen:w-14 short-screen:self-center"
@@ -270,9 +271,9 @@
                         {{ itemName }}
                     </h2>
                     <div
-                        class="download-status inline-flex flex-none items-center gap-2 rounded-md
-                            border border-accent/25 bg-accent/12 px-3 py-[0.45rem] text-xs
-                            leading-[1.4] font-medium text-accent short-screen:col-start-2"
+                        class="download-status inline-flex flex-none items-center gap-2
+                            rounded-control border border-accent/25 bg-accent/12 px-3 py-[0.45rem]
+                            text-xs leading-[1.4] font-medium text-accent short-screen:col-start-2"
                     >
                         <span
                             class="status-dot size-[0.4rem] flex-none rounded-full bg-accent
@@ -310,8 +311,8 @@
             <div
                 v-else-if="sharedItem.type === 'note'"
                 class="shared-content block min-h-0 min-w-0 flex-1 basis-0 overflow-auto
-                    overscroll-contain rounded-3xl border border-divider bg-surface px-[1.2rem] py-4
-                    wrap-anywhere text-content"
+                    overscroll-contain rounded-panel border border-divider bg-surface px-[1.2rem]
+                    py-4 wrap-anywhere text-content"
             >
                 <div
                     class="shared-note-heading mb-4 flex flex-wrap items-center justify-between gap-3"
@@ -331,7 +332,7 @@
             <div
                 v-else-if="sharedItem.type === 'folder'"
                 class="shared-content shared-folder-content flex min-h-0 min-w-0 flex-1 basis-0
-                    overflow-hidden rounded-3xl border border-divider bg-surface"
+                    overflow-hidden rounded-panel border border-divider bg-surface"
             >
                 <SharedFolderContents
 
@@ -764,12 +765,14 @@ const errorTitle = computed(() => {
 
 @layer components {
     .download-btn {
-        @apply inline-flex flex-none items-center justify-center gap-[0.65rem] px-[1.4rem] py-[0.8rem];
-        @apply rounded-md border border-primary bg-primary text-[0.9rem] font-semibold text-on-primary;
+        @apply inline-flex min-h-control flex-none items-center justify-center gap-[0.65rem];
+        @apply px-4 py-2;
+        @apply rounded-control border border-primary bg-primary text-[0.9rem] font-semibold;
+        @apply text-on-primary;
         @apply cursor-pointer transition-colors duration-200 hover:border-accent hover:bg-primary/85;
         @apply focus-visible:outline-2 focus-visible:outline-accent;
         @apply focus-visible:outline-offset-4 disabled:cursor-wait disabled:opacity-65;
-        @apply short-screen:col-start-2 short-screen:mt-0 short-screen:px-[1.1rem] short-screen:py-[0.65rem];
+        @apply short-screen:col-start-2 short-screen:mt-0;
     }
 }
 </style>

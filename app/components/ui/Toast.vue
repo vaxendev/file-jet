@@ -8,8 +8,8 @@
                 type,
                 { 'toast--trash-inline': actionVariant === 'trash-undo' },
                 actionVariant === 'trash-undo'
-                    ? 'min-h-16 w-100 max-w-[calc(100vw_-_2rem)] flex-nowrap gap-4 rounded-lg border-toast-border bg-toast-surface px-4 py-3.5 text-content shadow-none'
-                    : 'w-max max-w-[min(28rem,_calc(100vw_-_2rem))] gap-[0.6rem] rounded-3xl border-info-border bg-info-surface px-4 py-3 text-info-content shadow-[0_0.25rem_1rem_#00000026]'
+                    ? 'w-100 max-w-[calc(100vw_-_2rem)] flex-nowrap gap-4 rounded-panel border-toast-border bg-toast-surface p-4 text-content shadow-none'
+                    : 'w-max max-w-[min(28rem,_calc(100vw_-_2rem))] gap-[0.6rem] rounded-panel border-info-border bg-info-surface p-4 text-info-content shadow-[0_0.25rem_1rem_#00000026]'
             ]
         "
     >
@@ -24,10 +24,11 @@
                 <button
                     v-if="actionLabel"
                     type="button"
-                    class="trash-toast-undo inline-flex min-h-7 flex-none cursor-pointer items-center
-                        justify-center rounded-full border border-control-border bg-transparent
-                        px-3.5 py-1 text-sm leading-tight font-normal whitespace-nowrap text-content
-                        hover:enabled:bg-raised disabled:cursor-wait disabled:opacity-65"
+                    class="trash-toast-undo inline-flex min-h-control flex-none cursor-pointer
+                        items-center justify-center rounded-full border border-control-border
+                        bg-transparent px-3.5 py-1 text-sm leading-tight font-normal
+                        whitespace-nowrap text-content hover:enabled:bg-raised disabled:cursor-wait
+                        disabled:opacity-65"
                     :disabled="pending"
                     @click="$emit('action')"
                 >
@@ -35,8 +36,9 @@
                 </button>
                 <button
                     type="button"
-                    class="trash-toast-close inline-flex size-5 flex-none cursor-pointer items-center
-                        justify-center border-0 bg-transparent p-0 text-muted hover:text-content"
+                    class="trash-toast-close inline-flex size-8 flex-none cursor-pointer
+                        items-center justify-center border-0 bg-transparent p-0 text-muted
+                        hover:text-content"
                     @click="$emit('close')"
                 >
                     <svg

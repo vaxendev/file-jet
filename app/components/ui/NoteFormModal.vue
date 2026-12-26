@@ -19,8 +19,8 @@
                 <div
                     ref="dialog"
                     class="note-modal-conteiner max-h-[calc(100dvh_-_2rem)] w-full max-w-144
-                        overflow-y-auto rounded-xl border border-divider bg-surface p-6 text-content
-                        max-phone:p-4"
+                        overflow-y-auto rounded-panel border border-divider bg-surface p-6
+                        text-content max-phone:p-4"
                     @keydown.esc="closeModal"
                     @keydown.tab="trapFocus"
                 >
@@ -28,7 +28,7 @@
                         <div class="header-left flex items-center gap-3">
                             <div
                                 class="note-icon flex size-10 shrink-0 items-center justify-center
-                                    rounded-md bg-accent/12 text-accent"
+                                    rounded-control bg-accent/12 text-accent"
                             >
                                 <Icon name="solar:notes-bold-duotone" />
                             </div>
@@ -55,10 +55,10 @@
                         <button
                             type="button"
                             class="clouse-button flex size-8 shrink-0 cursor-pointer items-center
-                                justify-center rounded-md border border-control-border bg-raised p-0
-                                text-label focus-visible:outline-2 focus-visible:outline-offset-2
-                                focus-visible:outline-accent hover:enabled:bg-raised
-                                disabled:cursor-wait disabled:opacity-60"
+                                justify-center rounded-control border border-control-border
+                                bg-raised p-0 text-label focus-visible:outline-2
+                                focus-visible:outline-offset-2 focus-visible:outline-accent
+                                hover:enabled:bg-raised disabled:cursor-wait disabled:opacity-60"
                             :disabled="isLoading"
                             @click="closeModal"
                         >
@@ -80,9 +80,10 @@
                                     </span>
                                 </div>
                                 <input
-                                    class="w-full min-w-0 rounded-md border border-control-border
-                                        bg-input p-3 text-sm leading-normal text-content outline-none
-                                        focus:border-accent disabled:cursor-wait disabled:opacity-60"
+                                    class="h-control w-full min-w-0 rounded-control border
+                                        border-control-border bg-input px-3 text-sm leading-normal
+                                        text-content outline-none focus:border-accent
+                                        disabled:cursor-wait disabled:opacity-60"
                                     id="note-form-title"
                                     ref="titleInput"
                                     v-model="title"
@@ -121,13 +122,13 @@
                             <div class="footer-actions flex items-center gap-3 max-phone:ml-auto">
                                 <button
                                     type="button"
-                                    class="cancel-btn inline-flex min-h-10 cursor-pointer items-center
-                                        justify-center gap-2 rounded-md border border-control-border
-                                        bg-raised px-3 py-2 text-sm leading-normal font-medium
-                                        text-foreground focus-visible:outline-2
-                                        focus-visible:outline-offset-2 focus-visible:outline-accent
-                                        hover:enabled:bg-raised disabled:cursor-wait
-                                        disabled:opacity-60"
+                                    class="cancel-btn inline-flex min-h-control cursor-pointer
+                                        items-center justify-center gap-2 rounded-control border
+                                        border-control-border bg-raised px-3 py-2 text-sm
+                                        leading-normal font-medium text-foreground
+                                        focus-visible:outline-2 focus-visible:outline-offset-2
+                                        focus-visible:outline-accent hover:enabled:bg-raised
+                                        disabled:cursor-wait disabled:opacity-60"
                                     :disabled="isLoading"
                                     @click="closeModal"
                                 >
@@ -135,10 +136,10 @@
                                 </button>
                                 <button
                                     type="submit"
-                                    class="save-btn inline-flex min-h-10 cursor-pointer items-center
-                                        justify-center gap-2 rounded-md border border-primary
-                                        bg-primary px-3 py-2 text-sm leading-normal font-medium
-                                        text-on-primary focus-visible:outline-2
+                                    class="save-btn inline-flex min-h-control cursor-pointer
+                                        items-center justify-center gap-2 rounded-control border
+                                        border-primary bg-primary px-3 py-2 text-sm leading-normal
+                                        font-medium text-on-primary focus-visible:outline-2
                                         focus-visible:outline-offset-2 focus-visible:outline-accent
                                         hover:enabled:bg-primary/85 disabled:cursor-wait
                                         disabled:opacity-60"

@@ -99,7 +99,7 @@ useHead(() => {
     width: min(100%, 59rem);
     overflow: hidden;
     border: 1px solid var(--color-control-border);
-    border-radius: 1.5rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
 }
 
@@ -132,12 +132,12 @@ useHead(() => {
 
 .not-found-link {
     display: inline-flex;
-    min-height: 2.75rem;
+    min-height: var(--spacing-control);
     align-items: center;
     gap: 0.75rem;
     margin-top: 1.75rem;
-    padding: 0.625rem 1rem;
-    border-radius: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-control);
     background: var(--color-primary);
     color: var(--color-on-primary);
     font-size: 0.875rem;

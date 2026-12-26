@@ -9,8 +9,9 @@
             :disabled="disabled"
             :aria-label="$msg('Item actions')"
             :aria-expanded="isOpen"
-            class="menu-trigger flex size-8 cursor-pointer items-center justify-center rounded-lg
-                border-0 bg-surface text-lg text-label hover:bg-control hover:text-foreground"
+            class="menu-trigger flex size-8 cursor-pointer items-center justify-center
+                rounded-control border-0 bg-surface text-lg text-label hover:bg-control
+                hover:text-foreground"
             @click="toggleMenu"
         >
             <Icon
@@ -24,7 +25,7 @@
                     v-if="isOpen"
                     ref="dropdownRef"
                     class="menu-dropdown fixed z-1000 flex w-max min-w-[min(11rem,_calc(100vw_-_2rem))]
-                        flex-col overflow-y-auto rounded-xl border border-control-border
+                        flex-col overflow-y-auto rounded-panel border border-control-border
                         bg-surface-hover p-0.75 shadow-[0_0.6rem_2rem_rgba(0,_0,_0,_0.35)]"
                     :style="menuPosition"
                     @click.stop
@@ -524,7 +525,8 @@ const openItemIcon = computed(() => {
 @layer components {
     .menu-item {
         @apply flex w-full shrink-0 items-center gap-2 px-3 py-2;
-        @apply cursor-pointer rounded-lg border-0 bg-transparent text-left text-sm whitespace-normal;
+        @apply cursor-pointer rounded-control border-0 bg-transparent text-left text-sm;
+        @apply whitespace-normal;
         @apply leading-normal font-medium wrap-anywhere;
     }
 }

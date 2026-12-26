@@ -1,8 +1,8 @@
 <template>
     <div class="login-page flex min-h-dvh w-full items-center justify-center bg-canvas p-4">
         <div
-            class="login-card flex w-full max-w-152 flex-col rounded-3xl border border-control-border
-                bg-surface p-8 max-mobile:p-5"
+            class="login-card flex w-full max-w-152 flex-col rounded-panel border
+                border-control-border bg-surface p-8 max-mobile:p-5"
         >
             <h2
                 class="m-0 mb-14 font-login text-[1.8rem]
@@ -16,8 +16,8 @@
                         font-medium text-foreground uppercase"
                 >{{ $msg('Username') }}<i class="ml-1 text-danger not-italic">*</i></label>
                 <input
-                    class="w-full rounded-md border border-control-border bg-control p-3.5 text-base
-                        leading-[inherit] text-foreground outline-none focus:border
+                    class="h-control w-full rounded-control border border-control-border bg-control
+                        px-3 text-base leading-[inherit] text-foreground outline-none focus:border
                         focus:border-highlight"
                     type="text"
                     v-model="username"
@@ -30,9 +30,9 @@
                 >{{ $msg('Password') }}<i class="ml-1 text-danger not-italic">*</i></label>
                 <div class="input-box relative w-full">
                     <input
-                        class="w-full rounded-md border border-control-border bg-control p-3.5 pr-12
-                            text-base leading-[inherit] text-foreground outline-none focus:border
-                            focus:border-highlight"
+                        class="h-control w-full rounded-control border border-control-border
+                            bg-control px-3 pr-12 text-base leading-[inherit] text-foreground
+                            outline-none focus:border focus:border-highlight"
                         :type="isView ? 'text' : 'password'"
                         @keyup.enter="handleLogin"
                         v-model="password"
@@ -41,9 +41,9 @@
                         v-if="password.length > 0"
                         @click="isView = !isView"
                         class="password-icon absolute top-1/2 right-[0.6rem] flex size-8
-                            -translate-y-1/2 cursor-pointer items-center justify-center rounded-md
-                            border-0 bg-control text-[1.1rem] text-foreground transition-colors
-                            duration-300 hover:bg-divider"
+                            -translate-y-1/2 cursor-pointer items-center justify-center
+                            rounded-control border-0 bg-control text-[1.1rem] text-foreground
+                            transition-colors duration-300 hover:bg-divider"
                     >
                         <Icon :name="isView ? 'lucide:eye' : 'lucide:eye-closed'" />
                     </button>
@@ -52,17 +52,17 @@
             <div class="login-actions flex gap-3">
                 <button
                     @click="handleLogin"
-                    class="login-btn flex-1 cursor-pointer rounded-md border border-highlight
-                        bg-highlight p-2.5 text-[1.1rem] text-on-primary transition-colors
-                        duration-300 hover:border-foreground"
+                    class="login-btn h-control flex-1 cursor-pointer rounded-control border
+                        border-highlight bg-highlight px-2.5 py-0 text-[1.1rem] text-on-primary
+                        transition-colors duration-300 hover:border-foreground"
                 >
                     <Icon name="lucide:lock" />
                     {{ $msg('Login') }}
                 </button>
                 <button
-                    class="auth-btn flex size-[2.8rem] shrink-0 cursor-pointer items-center
-                        justify-center rounded-md border border-control-border bg-control text-2xl
-                        leading-[inherit] text-foreground transition-colors duration-300
+                    class="auth-btn flex size-control shrink-0 cursor-pointer items-center
+                        justify-center rounded-control border border-control-border bg-control
+                        text-2xl leading-[inherit] text-foreground transition-colors duration-300
                         hover:border-highlight"
                 >
                     <Icon name="lucide:fingerprint" />

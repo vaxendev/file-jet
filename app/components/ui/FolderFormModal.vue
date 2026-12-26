@@ -3,7 +3,7 @@
         <dialog
             ref="dialog"
             class="folder-modal max-h-[calc(100dvh_-_2rem)] w-[min(28rem,_calc(100vw_-_2rem))]
-                overflow-y-auto rounded-2xl border border-control-border bg-surface p-0
+                overflow-y-auto rounded-panel border border-control-border bg-surface p-0
                 text-foreground shadow-[0_24px_80px_#0006] backdrop:bg-[#0009]"
             @cancel.prevent="close"
             v-on="backdrop"
@@ -14,7 +14,7 @@
             >
                 <div class="modal-header flex items-center gap-3">
                     <div
-                        class="modal-icon grid size-11 shrink-0 place-items-center rounded-[10px]
+                        class="modal-icon grid size-11 shrink-0 place-items-center rounded-control
                             bg-accent/12 text-2xl leading-[inherit] text-accent"
                     >
                         <Icon name="solar:folder-bold" />
@@ -39,8 +39,8 @@
                     </div>
                     <button
                         type="button"
-                        class="close-button inline-flex min-h-8 w-8 shrink-0 cursor-pointer items-center
-                            justify-center gap-2 rounded-md border-0 bg-transparent p-0
+                        class="close-button inline-flex size-8 shrink-0 cursor-pointer items-center
+                            justify-center gap-2 rounded-control border-0 bg-transparent p-0
                             text-[1.35rem] text-heading-muted focus-visible:outline-2
                             focus-visible:outline-offset-3 focus-visible:outline-accent
                             disabled:cursor-not-allowed disabled:opacity-50"
@@ -58,9 +58,10 @@
                         {{ $msg('Folder name') }}
                     </label>
                     <input
-                        class="min-h-11 w-full rounded-md border border-control-border bg-canvas px-3
-                            py-[0.6rem] text-sm leading-[inherit] text-foreground focus:outline-none
-                            is-invalid:border-danger focus:valid-field:border-accent"
+                        class="h-control w-full rounded-control border border-control-border
+                            bg-canvas px-3 py-2 text-sm leading-[inherit] text-foreground
+                            focus:outline-none is-invalid:border-danger
+                            focus:valid-field:border-accent"
                         :id="`${id}-name`"
                         ref="nameInput"
                         v-model="name"
@@ -84,9 +85,9 @@
                 <div class="modal-footer flex flex-wrap justify-end gap-2">
                     <button
                         type="button"
-                        class="cancel-button inline-flex min-h-10 cursor-pointer items-center
-                            justify-center gap-2 rounded-md border border-control-border bg-raised
-                            px-[0.9rem] py-0 text-sm leading-[inherit] text-content
+                        class="cancel-button inline-flex min-h-control cursor-pointer items-center
+                            justify-center gap-2 rounded-control border border-control-border
+                            bg-raised px-[0.9rem] py-2 text-sm leading-[inherit] text-content
                             focus-visible:outline-2 focus-visible:outline-offset-3
                             focus-visible:outline-accent hover:enabled:bg-control-border
                             disabled:cursor-not-allowed disabled:opacity-50"
@@ -97,9 +98,9 @@
                     </button>
                     <button
                         type="submit"
-                        class="save-button inline-flex min-h-10 cursor-pointer items-center
-                            justify-center gap-2 rounded-md border border-primary bg-primary
-                            px-[0.9rem] py-0 text-sm leading-[inherit] text-on-primary
+                        class="save-button inline-flex min-h-control cursor-pointer items-center
+                            justify-center gap-2 rounded-control border border-primary bg-primary
+                            px-[0.9rem] py-2 text-sm leading-[inherit] text-on-primary
                             focus-visible:outline-2 focus-visible:outline-offset-3
                             focus-visible:outline-accent hover:enabled:bg-primary/85
                             disabled:cursor-not-allowed disabled:opacity-50"

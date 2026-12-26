@@ -37,8 +37,8 @@
             popover="auto"
             role="listbox"
             :aria-label="label"
-            class="form-select-menu m-0 rounded-xl border border-control-border bg-surface-hover p-0.75
-                text-sm shadow-[0_0.6rem_2rem_rgba(0,_0,_0,_0.35)]"
+            class="form-select-menu m-0 rounded-panel border border-control-border bg-surface-hover
+                p-0.75 text-sm shadow-[0_0.6rem_2rem_rgba(0,_0,_0,_0.35)]"
             :style="position"
             @toggle="toggled"
             @keydown="menuKey"
@@ -50,8 +50,8 @@
                 role="option"
                 :aria-selected="model === option.value"
                 tabindex="-1"
-                class="w-full shrink-0 cursor-pointer rounded-lg bg-transparent px-3 py-2 text-left
-                    text-sm leading-normal font-medium text-label hover:bg-raised
+                class="w-full shrink-0 cursor-pointer rounded-control bg-transparent px-3 py-2
+                    text-left text-sm leading-normal font-medium text-label hover:bg-raised
                     hover:text-foreground focus:bg-raised focus:text-foreground focus:outline-none
                     is-active:bg-raised is-active:text-foreground"
                 :class="{ active: model === option.value }"

@@ -4,7 +4,7 @@
             <section
                 v-if="active"
                 class="upload-status pointer-events-none fixed right-4 bottom-4 z-1000 w-72
-                    max-w-[calc(100vw_-_2rem)] rounded-xl border border-divider bg-surface p-3"
+                    max-w-[calc(100vw_-_2rem)] rounded-panel border border-divider bg-surface p-4"
             >
                 <div
                     class="upload-status-heading mb-2 flex items-center gap-2 text-sm leading-normal
@@ -24,9 +24,9 @@
                         {{ value }}%
                     </span>
                 </div>
-                <div class="upload-progress h-2 overflow-hidden rounded-sm bg-divider">
+                <div class="upload-progress h-2 overflow-hidden rounded-full bg-divider">
                     <div
-                        class="upload-progress-bar h-full rounded-sm bg-primary
+                        class="upload-progress-bar h-full rounded-full bg-primary
                             is-indeterminate:opacity-45"
                         :class="{ indeterminate: value === null }"
                         :style="{ width: value === null ? '100%' : `${value}%` }"
