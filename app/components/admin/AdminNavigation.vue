@@ -1,9 +1,9 @@
 <template>
-    <div class="flex h-full min-h-0 flex-col gap-8 p-5">
+    <div class="sidebar-panel">
         <NuxtLink
             to="/admin"
             :aria-label="$msg('FileJet administration home')"
-            class="flex items-center gap-2 no-underline"
+            class="logo-area flex items-center gap-2 rounded-control no-underline"
         >
             <BrandMark />
             <div>
@@ -19,42 +19,34 @@
         </NuxtLink>
         <nav
             :aria-label="$msg('Admin navigation')"
-            class="flex-1 space-y-1"
+            class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
         >
-            <p
-                class="mb-3 px-3 text-[0.65rem] font-semibold tracking-[0.16em] text-muted uppercase"
-            >
+            <p class="menu-title mx-3 mb-1 text-xs leading-normal font-medium text-muted">
                 {{ $msg('Manage instance') }}
             </p>
             <NuxtLink
                 v-for="item in navigation"
                 :key="item.to"
                 :to="item.to"
-                class="admin-nav-link"
-                :class="{ 'is-current': active(item.to) }"
+                class="sidebar-item"
                 :aria-current="active(item.to) ? 'page' : undefined"
             >
                 <Icon
                     :name="item.icon"
                     size="20"
+                    class="shrink-0"
                     aria-hidden="true"
                 />
-                <span>
+                <span class="min-w-0 truncate">
                     {{ item.label }}
                 </span>
-                <Icon
-                    v-if="active(item.to)"
-                    name="solar:alt-arrow-right-linear"
-                    class="ml-auto"
-                    size="14"
-                    aria-hidden="true"
-                />
             </NuxtLink>
         </nav>
-        <div class="space-y-3 border-t border-divider pt-4">
+        <div class="space-y-3 border-t border-divider pt-3">
             <div class="flex min-w-0 items-center gap-3 px-3">
                 <span
-                    class="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/12 text-accent"
+                    class="grid size-9 shrink-0 place-items-center rounded-small bg-accent/12
+                        text-accent"
                 >
                     <Icon
                         name="solar:shield-user-linear"
@@ -73,27 +65,33 @@
             </div>
             <NuxtLink
                 to="/home"
-                class="admin-nav-link"
+                class="sidebar-item"
             >
                 <Icon
                     name="solar:arrow-left-linear"
-                    size="19"
+                    size="20"
+                    class="shrink-0"
                     aria-hidden="true"
                 />
-                {{ $msg('Back to workspace') }}
+                <span class="min-w-0 truncate">
+                    {{ $msg('Back to workspace') }}
+                </span>
             </NuxtLink>
             <button
                 type="button"
-                class="admin-nav-link w-full text-danger!"
+                class="sidebar-item text-danger!"
                 :disabled="isSigningOut"
                 @click="requestLogout"
             >
                 <Icon
                     name="solar:logout-2-linear"
-                    size="19"
+                    size="20"
+                    class="shrink-0"
                     aria-hidden="true"
                 />
-                {{ isSigningOut ? $msg('Logging out…') : $msg('Log out') }}
+                <span class="min-w-0 truncate">
+                    {{ isSigningOut ? $msg('Logging out…') : $msg('Log out') }}
+                </span>
             </button>
         </div>
     </div>
@@ -134,15 +132,3 @@ const active = (path: string) => {
         : route.path === path || route.path.startsWith(path + '/')
 }
 </script>
-
-<style scoped>
-@reference "~/assets/css/tailwind.css";
-@layer components {
-    .admin-nav-link {
-        @apply flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted no-underline transition-colors hover:bg-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50;
-    }
-    .admin-nav-link.is-current {
-        @apply bg-accent/12 text-accent;
-    }
-}
-</style>
