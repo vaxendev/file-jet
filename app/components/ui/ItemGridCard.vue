@@ -3,13 +3,13 @@
         variant="outline"
         :ui="{ body: 'contents' }"
         class="file-card group/file-card flex min-h-40 min-w-0 cursor-pointer flex-col justify-start
-            gap-2.5 overflow-hidden rounded-xl border border-divider bg-surface p-2.5 ring-0
+            gap-2.5 overflow-hidden rounded-panel! border border-divider bg-surface p-2 ring-0
             transition-colors duration-200 hover:border-hover-border hover:bg-control
             selected:border-hover-border"
         :class="{ selected }"
     >
         <div
-            class="file-preview relative aspect-4/3 w-full shrink-0 overflow-hidden rounded-lg
+            class="file-preview relative aspect-4/3 w-full shrink-0 overflow-hidden rounded-control
                 bg-preview"
             :class="{ selected }"
         >
@@ -47,7 +47,7 @@
                 />
             </div>
         </div>
-        <div class="file-details flex min-w-0 flex-col p-0">
+        <div class="file-details flex min-w-0 flex-col px-2 pb-2">
             <slot name="title">
                 <strong
                     class="file-name-input grid-name-input"

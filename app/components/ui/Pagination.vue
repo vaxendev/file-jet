@@ -9,8 +9,8 @@
     >
         <button
             type="button"
-            class="page-button flex size-[2.2rem] cursor-pointer items-center justify-center rounded-lg
-                border border-divider bg-transparent text-sm leading-normal font-medium text-label
+            class="page-button flex size-control cursor-pointer items-center justify-center
+                rounded-control border border-divider bg-transparent text-sm leading-normal font-medium text-label
                 hover:enabled:bg-raised hover:enabled:text-foreground disabled:cursor-not-allowed
                 disabled:opacity-35"
             :aria-label="$msg('Previous page')"
@@ -35,8 +35,8 @@
             <button
                 v-else
                 type="button"
-                class="page-button flex size-[2.2rem] cursor-pointer items-center justify-center
-                    rounded-lg border border-divider bg-transparent text-sm leading-normal
+                class="page-button flex size-control cursor-pointer items-center justify-center
+                    rounded-control border border-divider bg-transparent text-sm leading-normal
                     font-medium text-label hover:enabled:bg-raised hover:enabled:text-foreground
                     disabled:cursor-not-allowed disabled:opacity-35 is-active:border-primary
                     is-active:bg-primary is-active:text-on-primary is-active:hover:bg-primary
@@ -51,8 +51,8 @@
         </template>
         <button
             type="button"
-            class="page-button flex size-[2.2rem] cursor-pointer items-center justify-center rounded-lg
-                border border-divider bg-transparent text-sm leading-normal font-medium text-label
+            class="page-button flex size-control cursor-pointer items-center justify-center
+                rounded-control border border-divider bg-transparent text-sm leading-normal font-medium text-label
                 hover:enabled:bg-raised hover:enabled:text-foreground disabled:cursor-not-allowed
                 disabled:opacity-35"
             :aria-label="$msg('Next page')"

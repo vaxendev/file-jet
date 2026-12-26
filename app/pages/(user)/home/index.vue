@@ -11,16 +11,15 @@
                 v-for="stat in libraryStats"
                 :key="stat.to"
                 :to="stat.to"
-                class="flex min-h-32 min-w-0 items-center gap-4 rounded-[1.5rem] border border-divider
+                class="flex min-h-32 min-w-0 items-center gap-4 rounded-panel border border-divider
                     bg-surface p-4 transition-colors hover:bg-surface-hover focus-visible:outline-2
                     focus-visible:-outline-offset-2 focus-visible:outline-accent max-mobile:min-h-24
-                    max-mobile:flex-col max-mobile:items-start max-mobile:gap-2
-                    max-mobile:rounded-[0.75rem] max-mobile:p-3"
+                    max-mobile:flex-col max-mobile:items-start max-mobile:gap-2"
             >
                 <span
-                    class="grid size-[3.4rem] shrink-0 place-items-center rounded-[0.675rem]
+                    class="grid size-[3.4rem] shrink-0 place-items-center rounded-control
                         bg-accent/12 text-[1.6rem] text-accent max-mobile:size-8
-                        max-mobile:rounded-[0.5rem] max-mobile:text-lg"
+                        max-mobile:rounded-small max-mobile:text-lg"
                 >
                     <Icon
                         :name="stat.icon"
@@ -68,6 +67,7 @@
                         {{ $msg('Unable to load files') }}
                     </p>
                     <UButton
+                        class="min-h-control"
                         color="neutral"
                         variant="outline"
                         :label="$msg('Try again')"
@@ -80,7 +80,7 @@
                     class="flex min-h-52 flex-col items-center justify-center gap-3 p-5 text-center"
                 >
                     <span
-                        class="grid size-12 place-items-center rounded-xl bg-control text-2xl
+                        class="grid size-12 place-items-center rounded-control bg-control text-2xl
                             text-accent"
                     >
                         <Icon
@@ -93,6 +93,7 @@
                     </strong>
                     <UButton
                         to="/files"
+                        class="min-h-control"
                         color="primary"
                         variant="soft"
                         :label="$msg('Open Files')"
@@ -112,8 +113,8 @@
                         <ItemGridCard
                             :title="file.name"
                             :icon="getFileIcon(file.mime_type, file.original_name)"
-                            class="recent-file-card relative h-full min-h-0 rounded-[0.625rem]
-                                border-raised bg-subtle p-2"
+                            class="recent-file-card relative h-full min-h-0 border-raised
+                                bg-subtle p-2 [&.recent-file-card]:rounded-control!"
                         >
                             <template
                                 v-if="hasMediaPreview(file)"
@@ -199,7 +200,7 @@
                                     :to="{ path: '/files/' + file.id, query: { from: '/home' } }"
                                     class="block truncate text-[0.8rem] leading-5 font-semibold
                                         text-foreground after:absolute after:inset-0
-                                        after:rounded-[0.625rem] after:content-['']
+                                        after:rounded-control after:content-['']
                                         focus-visible:after:ring-2 focus-visible:after:ring-accent
                                         focus-visible:after:ring-inset"
                                     :aria-label="file.name"
@@ -304,7 +305,7 @@
                         </p>
                         <UButton
                             v-if="storageError"
-                            class="mt-3"
+                            class="mt-3 min-h-control"
                             color="neutral"
                             variant="outline"
                             :label="$msg('Try again')"
@@ -707,7 +708,7 @@ const storagePercent = computed(() => {
 .home-panel {
     min-width: 0;
     border: 1px solid var(--color-divider);
-    border-radius: 1.5rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
 }
 
@@ -729,7 +730,7 @@ const storagePercent = computed(() => {
     height: 1rem;
     appearance: none;
     padding-block: 0.25rem;
-    border-radius: 0.25rem;
+    border-radius: 999px;
     background: var(--color-meter-track);
 }
 
@@ -755,9 +756,9 @@ const storagePercent = computed(() => {
     min-height: clamp(5rem, 11.7dvh, 7rem);
     align-items: center;
     gap: 0.75rem;
-    padding: clamp(0.625rem, 0.85vw, 1rem);
+    padding: 1rem;
     border: 1px solid var(--color-raised);
-    border-radius: 1.5rem;
+    border-radius: var(--radius-control);
     background: var(--color-subtle);
     color: var(--color-foreground);
     font-size: 0.95rem;
@@ -792,7 +793,7 @@ const storagePercent = computed(() => {
     width: clamp(2.5rem, 2.85vw, 3.4rem);
     aspect-ratio: 1;
     border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
-    border-radius: 0.375rem;
+    border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--color-accent) 12%, transparent);
     color: var(--color-accent);
     font-size: 1.5rem;
@@ -805,7 +806,7 @@ const storagePercent = computed(() => {
 }
 
 .recent-file-card :deep(.file-preview) {
-    border-radius: 6px;
+    border-radius: var(--radius-small);
 }
 
 @media (width > 1100px) {
@@ -841,18 +842,14 @@ const storagePercent = computed(() => {
 }
 
 @media (width <= 600px) {
-    .home-panel {
-        border-radius: 1rem;
-    }
-
     .home-action {
         gap: 0.5rem;
-        border-radius: 0.875rem;
         font-size: 0.8125rem;
     }
 
     .home-action-icon {
         width: 2rem;
+        border-radius: var(--radius-small);
         font-size: 1.125rem;
     }
 }

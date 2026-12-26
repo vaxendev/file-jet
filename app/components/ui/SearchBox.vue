@@ -9,7 +9,7 @@
         :placeholder="placeholder || $msg('Search...')"
         :ui="
             {
-                base: 'h-10 rounded-lg bg-surface ring-divider max-mobile:h-11 pointer-coarse:h-11',
+                base: 'h-control bg-surface ring-divider',
                 leadingIcon: 'text-muted'
             }
         "

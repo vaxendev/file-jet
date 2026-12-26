@@ -186,7 +186,7 @@
                                         </div>
                                         <div
                                             class="file-icon flex size-[2.4rem] shrink-0 items-center
-                                                justify-center rounded-md text-[1.15rem]
+                                                justify-center rounded-control text-[1.15rem]
                                                 text-on-primary"
                                             :class="
                                                 selectedFiles.includes(file.id)
@@ -207,7 +207,7 @@
                                             <input
                                                 type="text"
                                                 class="list-name-input w-lg max-w-full min-w-0
-                                                    rounded-lg border border-transparent
+                                                    rounded-small border border-transparent
                                                     bg-transparent text-sm leading-normal
                                                     font-semibold text-ellipsis whitespace-nowrap
                                                     text-foreground outline-none

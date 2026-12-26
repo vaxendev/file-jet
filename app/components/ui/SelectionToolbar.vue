@@ -9,7 +9,7 @@
                     items-center gap-3 self-center rounded-full border border-control-border
                     bg-surface pt-2 pr-3 pb-2 pl-4 text-foreground shadow-[0_6px_24px_#0003]
                     dock-compact:flex-wrap dock-compact:justify-between dock-compact:gap-2
-                    dock-compact:rounded-[18px] dock-compact:p-3"
+                    dock-compact:rounded-panel dock-compact:px-4 dock-compact:py-3"
             >
                 <span class="selection-count shrink-0 text-sm font-medium whitespace-nowrap">
                     {{ items.length }} {{ $msg('selected') }}
@@ -17,7 +17,8 @@
                 <div
                     class="selection-buttons flex items-stretch overflow-hidden rounded-full border
                         border-control-border bg-control dock-compact:order-3
-                        dock-compact:[flex:1_1_100%] dock-compact:flex-wrap dock-compact:rounded-xl"
+                        dock-compact:[flex:1_1_100%] dock-compact:flex-wrap
+                        dock-compact:rounded-control"
                 >
                     <button
                         class="selection-button text-content hover:enabled:bg-raised
@@ -74,7 +75,7 @@
                 </div>
                 <button
                     type="button"
-                    class="dismiss-button inline-flex min-h-9 w-9 shrink-0 cursor-pointer items-center
+                    class="dismiss-button inline-flex size-8 shrink-0 cursor-pointer items-center
                         justify-center gap-[0.4rem] rounded-full border-0 bg-transparent p-0 text-sm
                         font-medium whitespace-nowrap text-content focus-visible:outline-2
                         focus-visible:-outline-offset-3 focus-visible:outline-accent
@@ -146,11 +147,11 @@ const download = async () => {
 
 @layer components {
     .selection-button {
-        @apply inline-flex min-h-9 shrink-0 items-center justify-center gap-[0.4rem] py-0;
+        @apply inline-flex min-h-control shrink-0 items-center justify-center gap-[0.4rem] py-0;
         @apply rounded-none border-0 bg-transparent px-3 text-sm font-medium whitespace-nowrap;
         @apply cursor-pointer not-first:border-l not-first:border-l-control-border focus-visible:outline-2;
         @apply focus-visible:-outline-offset-3 focus-visible:outline-accent disabled:opacity-45;
-        @apply disabled:cursor-not-allowed dock-compact:min-h-10 dock-compact:flex-auto;
+        @apply disabled:cursor-not-allowed dock-compact:flex-auto;
     }
 }
 </style>

@@ -36,9 +36,8 @@
                     <select
                         v-model="statusFilter"
                         :aria-label="$msg('Filter links by status')"
-                        class="h-10 cursor-pointer border border-divider bg-surface px-3 text-sm
-                            text-label outline-none focus:border-accent pointer-coarse:h-11
-                            max-mobile:h-11"
+                        class="h-control cursor-pointer border border-divider bg-surface px-3
+                            text-sm text-label outline-none focus:border-accent"
                     >
                         <option value="all">
                             {{ $msg('All statuses') }}
@@ -221,8 +220,8 @@
                                 <td class="item-name-cell h-19 file-table-cell">
                                     <div class="flex min-w-0 items-center gap-3">
                                         <span
-                                            class="grid size-10 shrink-0 place-items-center rounded-md
-                                                border border-accent/25 bg-accent/12 text-xl
+                                            class="grid size-10 shrink-0 place-items-center
+                                                rounded-control border border-accent/25 bg-accent/12 text-xl
                                                 text-accent"
                                         >
                                             <Icon :name="itemIcon(item)"
@@ -272,8 +271,8 @@
                                         :aria-label="$msg('Share link for {p0}', { p0: item.name })"
                                         readonly
                                         type="text"
-                                        class="h-9 w-full min-w-0 border border-divider bg-canvas/60
-                                            px-3 text-xs text-label outline-none focus:border-accent"
+                                        class="h-control w-full min-w-0 border border-divider
+                                            bg-canvas/60 px-3 text-xs text-label outline-none focus:border-accent"
                                         @focus="($event.target as HTMLInputElement).select()"
                                     />
                                 </td>
@@ -283,7 +282,7 @@
                                 >
                                     <div class="flex items-center gap-2">
                                         <span
-                                            class="rounded-md px-2 py-1 text-xs"
+                                            class="rounded-control px-2 py-1 text-xs"
                                             :class="statusClasses(item)"
                                         >
                                             {{ statusLabels[itemStatus(item)] }}
@@ -435,7 +434,7 @@
                 role="region"
                 :aria-label="$msg('Selected share links')"
                 class="selection-region mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3
-                    rounded-xl border border-divider bg-surface px-4 py-3"
+                    rounded-panel border border-divider bg-surface px-4 py-3"
             >
                 <span
                     class="text-sm text-secondary"
@@ -1011,12 +1010,12 @@ const removeButtonLabel = computed(() => {
 @reference "../../../assets/css/tailwind.css";
 
 .shared-button {
-    @apply inline-flex h-10 cursor-pointer items-center justify-center pointer-coarse:h-11 max-mobile:h-11;
-    @apply gap-2 rounded-lg border border-control-border bg-control px-3 text-sm text-secondary;
+    @apply inline-flex h-control cursor-pointer items-center justify-center;
+    @apply gap-2 rounded-control border border-control-border bg-control px-3 text-sm text-secondary;
     @apply hover:enabled:bg-raised disabled:cursor-not-allowed disabled:opacity-40;
 }
 .shared-icon {
-    @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-label;
+    @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control text-label;
     @apply no-underline hover:bg-raised hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35;
     @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
 }

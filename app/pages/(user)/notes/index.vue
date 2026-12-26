@@ -18,7 +18,7 @@
                         external
                         color="neutral"
                         variant="outline"
-                        class="h-10 pointer-coarse:h-11 max-mobile:h-11"
+                        class="h-control"
                         :label="$msg('Offline notes')"
                     />
                     <TagFilter
@@ -35,7 +35,7 @@
                     />
                     <UButton
                         type="button"
-                        class="h-10 shrink-0 px-3 whitespace-nowrap pointer-coarse:h-11 max-mobile:h-11"
+                        class="h-control shrink-0 px-3 whitespace-nowrap"
                         leading-icon="solar:add-circle-linear"
                         :label="$msg('New Note')"
                         @click="createNote"
@@ -157,7 +157,7 @@
                                     <div class="note-name flex items-center gap-3">
                                         <div
                                             class="note-icon flex size-10 shrink-0 items-center
-                                                justify-center rounded-md border border-accent/25
+                                                justify-center rounded-control border border-accent/25
                                                 bg-accent/12 text-[1.2rem] text-accent"
                                         >
                                             <Icon name="solar:notebook-bold" />

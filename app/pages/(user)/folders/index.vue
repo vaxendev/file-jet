@@ -24,7 +24,7 @@
                     />
                     <UButton
                         type="button"
-                        class="h-10 shrink-0 px-3 whitespace-nowrap pointer-coarse:h-11 max-mobile:h-11"
+                        class="h-control shrink-0 px-3 whitespace-nowrap"
                         leading-icon="solar:add-folder-linear"
                         :label="$msg('New Folder')"
                         :disabled="pending || folderActions.isLoading.value"
@@ -158,7 +158,7 @@
                                     <div class="folder-name flex items-center gap-3">
                                         <div
                                             class="folder-icon flex size-10 shrink-0 items-center
-                                                justify-center rounded-md border border-primary
+                                                justify-center rounded-control border border-primary
                                                 bg-primary text-[1.2rem] text-on-primary"
                                         >
                                             <Icon name="solar:folder-bold" />
