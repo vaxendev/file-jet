@@ -367,7 +367,7 @@ const diffLineMarker = (kind: string) => {
                         </div>
                         <button
                             type="button"
-                            class="grid size-8 shrink-0 cursor-pointer place-items-center
+                            class="close-button grid size-8 shrink-0 cursor-pointer place-items-center
                                 rounded-control border border-control-border bg-surface p-0
                                 text-label hover:bg-surface-hover focus-visible:outline-2
                                 focus-visible:outline-offset-3 focus-visible:outline-accent"

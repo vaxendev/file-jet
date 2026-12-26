@@ -61,7 +61,7 @@
                     <button
                         ref="closeButton"
                         type="button"
-                        class="notification-icon-button"
+                        class="close-button notification-icon-button"
                         :aria-label="$msg('Close notifications')"
                         @click="close(true)"
                     >

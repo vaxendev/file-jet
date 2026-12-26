@@ -29,8 +29,9 @@
                     type="button"
                     :disabled="saving"
                     :aria-label="$msg('Close share settings')"
-                    class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-control
-                        text-label hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
+                    class="close-button grid size-8 shrink-0 cursor-pointer place-items-center
+                        rounded-control text-label hover:bg-raised disabled:cursor-not-allowed
+                        disabled:opacity-40"
                     @click="close"
                 >
                     <Icon

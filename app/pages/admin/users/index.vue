@@ -49,7 +49,7 @@
             >
                 <form
                     v-if="selected"
-                    class="space-y-5 p-5 max-phone:p-4"
+                    class="space-y-5 p-5 max-mobile:p-4"
                     :aria-busy="saving"
                     @submit.prevent="saveUser"
                 >
@@ -71,8 +71,7 @@
                         </div>
                         <button
                             type="button"
-                            class="admin-button size-8! min-h-0! shrink-0 px-0! max-mobile:size-control!
-                                pointer-coarse:size-control!"
+                            class="admin-button close-button size-8 min-h-0 shrink-0 px-0"
                             :aria-label="$msg('Close user editor')"
                             :disabled="saving"
                             @click="closeEditor"
