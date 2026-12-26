@@ -729,7 +729,8 @@ await loadTrash()
     }
 
     .trash-icon-button {
-        @apply inline-flex size-8 shrink-0 items-center justify-center rounded-control border-0 bg-transparent;
+        @apply inline-flex size-8 shrink-0 items-center justify-center;
+        @apply rounded-control border-0 bg-transparent;
         @apply cursor-pointer text-accent hover:enabled:bg-raised disabled:cursor-not-allowed;
         @apply focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45;
     }

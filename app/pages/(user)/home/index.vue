@@ -110,6 +110,7 @@
                         :key="file.id"
                         class="min-w-0"
                     >
+                        <!-- The [&.recent-file-card]: form outranks ItemGridCard's rounded-panel!. -->
                         <ItemGridCard
                             :title="file.name"
                             :icon="getFileIcon(file.mime_type, file.original_name)"

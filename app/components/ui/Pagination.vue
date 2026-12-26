@@ -10,9 +10,9 @@
         <button
             type="button"
             class="page-button flex size-control cursor-pointer items-center justify-center
-                rounded-control border border-divider bg-transparent text-sm leading-normal font-medium text-label
-                hover:enabled:bg-raised hover:enabled:text-foreground disabled:cursor-not-allowed
-                disabled:opacity-35"
+                rounded-control border border-divider bg-transparent text-sm leading-normal
+                font-medium text-label hover:enabled:bg-raised hover:enabled:text-foreground
+                disabled:cursor-not-allowed disabled:opacity-35"
             :aria-label="$msg('Previous page')"
             :disabled="modelValue === 1"
             @click="previousPage"
@@ -52,9 +52,9 @@
         <button
             type="button"
             class="page-button flex size-control cursor-pointer items-center justify-center
-                rounded-control border border-divider bg-transparent text-sm leading-normal font-medium text-label
-                hover:enabled:bg-raised hover:enabled:text-foreground disabled:cursor-not-allowed
-                disabled:opacity-35"
+                rounded-control border border-divider bg-transparent text-sm leading-normal
+                font-medium text-label hover:enabled:bg-raised hover:enabled:text-foreground
+                disabled:cursor-not-allowed disabled:opacity-35"
             :aria-label="$msg('Next page')"
             :disabled="modelValue === totalPages"
             @click="nextPage"

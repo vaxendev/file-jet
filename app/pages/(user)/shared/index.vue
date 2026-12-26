@@ -221,8 +221,8 @@
                                     <div class="flex min-w-0 items-center gap-3">
                                         <span
                                             class="grid size-10 shrink-0 place-items-center
-                                                rounded-control border border-accent/25 bg-accent/12 text-xl
-                                                text-accent"
+                                                rounded-control border border-accent/25
+                                                bg-accent/12 text-xl text-accent"
                                         >
                                             <Icon :name="itemIcon(item)"
                                             />
@@ -272,7 +272,8 @@
                                         readonly
                                         type="text"
                                         class="h-control w-full min-w-0 border border-divider
-                                            bg-canvas/60 px-3 text-xs text-label outline-none focus:border-accent"
+                                            bg-canvas/60 px-3 text-xs text-label outline-none
+                                            focus:border-accent"
                                         @focus="($event.target as HTMLInputElement).select()"
                                     />
                                 </td>
@@ -1015,7 +1016,8 @@ const removeButtonLabel = computed(() => {
     @apply hover:enabled:bg-raised disabled:cursor-not-allowed disabled:opacity-40;
 }
 .shared-icon {
-    @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control text-label;
+    @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center;
+    @apply rounded-control text-label;
     @apply no-underline hover:bg-raised hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35;
     @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
 }

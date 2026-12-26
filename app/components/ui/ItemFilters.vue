@@ -9,8 +9,8 @@
             v-for="option in options"
             :key="option"
             type="button"
-            class="filter-btn control-track-item shrink-0 cursor-pointer border-0 bg-transparent px-3 py-0
-                text-[0.8125rem] leading-normal font-medium whitespace-nowrap text-label
+            class="filter-btn control-track-item shrink-0 cursor-pointer border-0 bg-transparent px-3
+                py-0 text-[0.8125rem] leading-normal font-medium whitespace-nowrap text-label
                 transition-colors duration-200 hover:bg-raised hover:text-foreground
                 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent
                 is-active:bg-primary is-active:text-on-primary is-active:hover:bg-primary

@@ -1,7 +1,7 @@
 <template>
     <div
-        class="view-switcher control-track flex w-24 shrink-0 items-stretch justify-center gap-0.75 border
-            border-divider bg-surface-hover"
+        class="view-switcher control-track flex w-24 shrink-0 items-stretch justify-center gap-0.75
+            border border-divider bg-surface-hover"
     >
         <UButton
             v-for="view in views"
@@ -12,7 +12,7 @@
             :color="modelValue === view.value ? 'primary' : 'neutral'"
             :variant="modelValue === view.value ? 'solid' : 'ghost'"
             :icon="view.icon"
-            class="view-button min-w-0 flex-1 justify-center rounded-small! p-0"
+            class="view-button control-track-item min-w-0 flex-1 justify-center rounded-small! p-0"
             @click="emit('update:modelValue', view.value)"
         />
     </div>
