@@ -37,8 +37,8 @@
                     justify-center rounded-[inherit] border-2 border-dashed border-highlight"
             >
                 <span
-                    class="drop-message flex max-w-[calc(100%_-_2rem)] items-center gap-2 rounded-md
-                        border border-divider bg-surface px-4 py-3 text-center text-sm
+                    class="drop-message flex max-w-[calc(100%_-_2rem)] items-center gap-2
+                        rounded-control border border-divider bg-surface px-4 py-3 text-center text-sm
                         leading-[inherit] font-medium text-content"
                 >
                     <Icon

@@ -6,8 +6,8 @@
         <select
             v-model="model"
             :aria-label="$msg('Filter by tag')"
-            class="h-10 max-w-48 min-w-0 rounded-lg border border-divider bg-surface px-3 text-sm
-                text-content"
+            class="h-control max-w-48 min-w-0 rounded-control border border-divider bg-surface px-3
+                text-sm text-content"
         >
             <option value="">
                 {{ $msg('All tags') }}

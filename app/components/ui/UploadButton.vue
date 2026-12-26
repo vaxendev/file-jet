@@ -21,7 +21,7 @@
                 :variant="variant === 'secondary' ? 'outline' : 'solid'"
                 leading-icon="solar:cloud-upload-linear"
                 :label="$msg(text)"
-                class="h-10 justify-center px-3 whitespace-nowrap pointer-coarse:h-11 max-mobile:h-11"
+                class="h-control justify-center px-3 whitespace-nowrap"
                 :disabled="disabled"
                 @click="openPicker"
             />

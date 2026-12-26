@@ -3,7 +3,7 @@
         :items="paginatedItems"
         :selected-ids="selected"
         class="folder-browser group/folder-browser flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-5
-            max-phone:p-3"
+            max-phone:p-4"
         :class="{ 'is-read-only': readOnly }"
     >
         <div class="contents-toolbar flex shrink-0 flex-col gap-3">
@@ -14,7 +14,7 @@
                     <h2 class="m-0 text-sm font-semibold text-foreground">
                         {{ $msg('Contents') }}
                     </h2>
-                    <span class="rounded-md bg-control px-2 py-1 text-xs text-muted">
+                    <span class="rounded-control bg-control px-2 py-1 text-xs text-muted">
                         {{ $countMsg('folderItems', items.length) }}
                     </span>
                 </div>
@@ -89,8 +89,8 @@
                         <thead>
                             <tr>
                                 <th
-                                    class="sticky top-0 w-14 border-b border-b-divider bg-surface p-3
-                                        font-medium text-heading-muted"
+                                    class="sticky top-0 w-14 border-b border-b-divider bg-surface px-4
+                                        py-3 font-medium text-heading-muted"
                                     v-if="!readOnly"
                                 >
                                     <input
@@ -103,31 +103,31 @@
                                     />
                                 </th>
                                 <th
-                                    class="sticky top-0 w-[42%] border-b border-b-divider bg-surface p-3
-                                        font-medium text-heading-muted"
+                                    class="sticky top-0 w-[42%] border-b border-b-divider bg-surface px-4
+                                        py-3 font-medium text-heading-muted"
                                 >
                                     {{ $msg('Name') }}
                                 </th>
                                 <th
-                                    class="sticky top-0 border-b border-b-divider bg-surface p-3
+                                    class="sticky top-0 border-b border-b-divider bg-surface px-4 py-3
                                         font-medium text-heading-muted"
                                 >
                                     {{ $msg('Type') }}
                                 </th>
                                 <th
-                                    class="sticky top-0 border-b border-b-divider bg-surface p-3
+                                    class="sticky top-0 border-b border-b-divider bg-surface px-4 py-3
                                         font-medium text-heading-muted"
                                 >
                                     {{ $msg('Size') }}
                                 </th>
                                 <th
-                                    class="sticky top-0 border-b border-b-divider bg-surface p-3
+                                    class="sticky top-0 border-b border-b-divider bg-surface px-4 py-3
                                         font-medium text-heading-muted"
                                 >
                                     {{ $msg('Modified') }}
                                 </th>
                                 <th
-                                    class="sticky top-0 border-b border-b-divider bg-surface p-3
+                                    class="sticky top-0 border-b border-b-divider bg-surface px-4 py-3
                                         font-medium text-heading-muted"
                                     v-if="!readOnly"
                                 >
@@ -148,7 +148,7 @@
                                 @contextmenu.prevent.stop="contextMenu($event, item)"
                             >
                                 <td
-                                    class="item-selection-cell border-b border-b-divider p-3"
+                                    class="item-selection-cell border-b border-b-divider px-4 py-3"
                                     v-if="!readOnly"
                                     @click.stop
                                 >
@@ -160,11 +160,11 @@
                                         :disabled="busy"
                                     />
                                 </td>
-                                <td class="item-name-cell border-b border-b-divider p-3">
+                                <td class="item-name-cell border-b border-b-divider px-4 py-3">
                                     <div class="item-name flex min-w-0 items-center gap-3">
                                         <span
                                             class="item-icon grid size-[2.7rem] shrink-0
-                                                place-items-center rounded-[10px] bg-accent/12
+                                                place-items-center rounded-control bg-accent/12
                                                 text-lg text-accent"
                                         >
                                             <Icon :name="icon(item)"
@@ -181,19 +181,19 @@
                                 </td>
                                 <td
                                     :data-label="$msg('Type')"
-                                    class="item-meta-cell border-b border-b-divider p-3"
+                                    class="item-meta-cell border-b border-b-divider px-4 py-3"
                                 >
                                     {{ item.type }}
                                 </td>
                                 <td
                                     :data-label="$msg('Size')"
-                                    class="item-meta-cell border-b border-b-divider p-3"
+                                    class="item-meta-cell border-b border-b-divider px-4 py-3"
                                 >
                                     {{ item.type === 'folder' ? '—' : formatFileSize(item.size) }}
                                 </td>
                                 <td
                                     :data-label="$msg('Modified')"
-                                    class="item-meta-cell border-b border-b-divider p-3"
+                                    class="item-meta-cell border-b border-b-divider px-4 py-3"
                                 >
                                     {{
                                         formatFileTime(
@@ -202,7 +202,7 @@
                                     }}
                                 </td>
                                 <td
-                                    class="item-actions-cell border-b border-b-divider p-3"
+                                    class="item-actions-cell border-b border-b-divider px-4 py-3"
                                     v-if="!readOnly"
                                     @click.stop
                                 >
@@ -541,8 +541,8 @@ watch(activeTag, () => {
     flex: none;
     width: 100%;
     max-width: none;
-    height: 2.75rem;
-    border-radius: 0.75rem;
+    height: var(--spacing-control);
+    border-radius: var(--radius-control);
     background: var(--color-canvas);
 }
 @container (max-width: 44rem) {
@@ -570,14 +570,8 @@ watch(activeTag, () => {
     }
 }
 .contents-actions :deep(button) {
-    height: 2.5rem;
-    min-height: 2.5rem;
-    border-radius: 0.625rem;
-}
-@media (pointer: coarse) {
-    .contents-actions :deep(button) {
-        height: 2.75rem;
-        min-height: 2.75rem;
-    }
+    height: var(--spacing-control);
+    min-height: var(--spacing-control);
+    border-radius: var(--radius-control);
 }
 </style>

@@ -3,13 +3,13 @@
         class="sort-dropdown shrink-0"
         :items="items"
         :content="{ align: 'end', sideOffset: 6 }"
-        :ui="{ content: 'min-w-40' }"
+        :ui="{ content: 'min-w-40 rounded-panel!', item: 'px-3' }"
     >
         <UButton
             type="button"
             color="neutral"
             variant="ghost"
-            class="sort-trigger h-10 whitespace-nowrap pointer-coarse:h-11 max-mobile:h-11"
+            class="sort-trigger h-control whitespace-nowrap"
             icon="solar:sort-vertical-linear"
             trailing-icon="solar:alt-arrow-down-linear"
             :label="currentLabel"

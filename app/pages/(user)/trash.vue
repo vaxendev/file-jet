@@ -36,7 +36,7 @@
                 </div>
             </div>
             <div
-                class="flex items-start gap-3 rounded-xl border border-divider bg-surface px-4 py-3"
+                class="flex items-start gap-3 rounded-panel border border-divider bg-surface p-4"
             >
                 <Icon
                     name="solar:info-circle-linear"
@@ -199,7 +199,7 @@
                                     <div class="flex min-w-0 items-center gap-3">
                                         <div
                                             class="flex size-10 shrink-0 items-center justify-center
-                                                rounded-md border border-accent/25 bg-accent/12
+                                                rounded-control border border-accent/25 bg-accent/12
                                                 text-xl text-accent"
                                         >
                                             <Icon :name="itemIcon(item)" />
@@ -294,7 +294,7 @@
                 role="region"
                 :aria-label="$msg('Selected trash items')"
                 class="selection-region mt-3 flex shrink-0 flex-wrap items-center justify-center gap-2
-                    rounded-xl border border-divider bg-surface p-3"
+                    rounded-panel border border-divider bg-surface px-4 py-3"
             >
                 <span
                     class="mr-2 text-sm text-foreground"
@@ -717,8 +717,8 @@ await loadTrash()
 
 @layer components {
     .trash-button {
-        @apply inline-flex min-h-10 items-center justify-center pointer-coarse:min-h-11 max-mobile:min-h-11;
-        @apply gap-2 rounded-lg border border-control-border bg-control px-3 text-sm font-medium;
+        @apply inline-flex min-h-control items-center justify-center;
+        @apply gap-2 rounded-control border border-control-border bg-control px-3 text-sm font-medium;
         @apply cursor-pointer text-secondary hover:enabled:bg-raised hover:enabled:text-foreground;
         @apply focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-45;
         @apply focus-visible:outline-offset-2 focus-visible:outline-accent;
@@ -729,7 +729,8 @@ await loadTrash()
     }
 
     .trash-icon-button {
-        @apply inline-flex size-9 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent;
+        @apply inline-flex size-8 shrink-0 items-center justify-center;
+        @apply rounded-control border-0 bg-transparent;
         @apply cursor-pointer text-accent hover:enabled:bg-raised disabled:cursor-not-allowed;
         @apply focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45;
     }

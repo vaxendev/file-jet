@@ -163,7 +163,7 @@
                                     <div class="favorite-name flex min-w-0 items-center gap-3">
                                         <div
                                             class="favorite-icon flex size-10 shrink-0 items-center
-                                                justify-center rounded-md border border-accent/25
+                                                justify-center rounded-control border border-accent/25
                                                 bg-accent/12 text-[1.2rem] text-accent
                                                 is-file:border-accent/25 is-file:bg-accent/12
                                                 is-file:text-accent is-folder:border-accent/25
