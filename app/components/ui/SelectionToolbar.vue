@@ -15,8 +15,8 @@
                     {{ items.length }} {{ $msg('selected') }}
                 </span>
                 <div
-                    class="selection-buttons flex items-stretch overflow-hidden rounded-full border
-                        border-control-border bg-control dock-compact:order-3
+                    class="selection-buttons flex items-stretch overflow-hidden rounded-full ring
+                        ring-control-border bg-control dock-compact:order-3
                         dock-compact:[flex:1_1_100%] dock-compact:flex-wrap
                         dock-compact:rounded-control"
                 >

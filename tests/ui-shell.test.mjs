@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 function sourceOf(path) {
@@ -17,6 +17,29 @@ function declarationsOf(stylesheet, selector) {
         })
         .filter(Boolean)
 }
+
+function tagsOf(source) {
+    return source.match(/<[a-zA-Z](?:"[^"]*"|'[^']*'|[^"'>])*>/g) ?? []
+}
+
+function classesOf(tag) {
+    const match = tag.match(/\sclass="([^"]*)"/)
+    return match ? match[1].split(/\s+/).filter(Boolean) : []
+}
+
+function pixelsOf(value) {
+    return value.endsWith('rem') ? parseFloat(value) * 16 : parseFloat(value)
+}
+
+const vueFiles = readdirSync(new URL('../app', import.meta.url), {
+    recursive: true
+})
+    .map(file => {
+        return file.replaceAll('\\', '/')
+    })
+    .filter(file => {
+        return file.endsWith('.vue')
+    })
 
 const sidebar = sourceOf('components/layout/Sidebar.vue')
 const header = sourceOf('components/layout/HeaderBar.vue')
@@ -93,6 +116,86 @@ test('notification, theme and zoom controls use the shared track without own hei
     }
 })
 
+test('every control track keeps a gap and never clips its items', () => {
+    const sharedStyles = [
+        'account-menu',
+        'details-mobile',
+        'inbox',
+        'notifications',
+        'responsive',
+        'themes'
+    ].map(name => {
+        return sourceOf(`assets/css/${name}.css`)
+    })
+    const consumers = []
+
+    for (const file of vueFiles) {
+        const source = sourceOf(file)
+        const lists = tagsOf(source).map(classesOf)
+        const tracks = lists.filter(classes => {
+            return classes.includes('control-track')
+        })
+        const items = lists.filter(classes => {
+            return classes.includes('control-track-item')
+        })
+        if (!tracks.length && !items.length) {
+            continue
+        }
+        consumers.push(file.split('/').at(-1))
+        assert.equal(tracks.length, 1, file)
+        assert.ok(items.length, file)
+
+        const [track] = tracks
+        const styles = [...sharedStyles, source.split('<style').slice(1).join('')].join('\n')
+        const rules = Array.from(styles.matchAll(/([^{};]+)\{([^{}]*)\}/g), match => {
+            return {
+                selector: match[1],
+                body: match[2]
+            }
+        })
+        const mentions = (selector, classes) => {
+            return classes.some(name => {
+                return selector.split(/[^\w-]+/).includes(name)
+            })
+        }
+
+        const gaps = track.flatMap(name => {
+            const match = name.match(/(?:^|:)gap-(?:[xy]-)?(.+)$/)
+            return match ? [match[1] === 'px' ? 1 : Number(match[1]) * 4] : []
+        })
+        for (const { selector, body } of rules) {
+            const isTrack = selector.split(',').some(part => {
+                return mentions(part.trim().split(/\s+/).at(-1), track)
+            })
+            if (isTrack) {
+                for (const match of body.matchAll(/(?:^|[\s;])(?:row-|column-)?gap:\s*([^;]+);/g)) {
+                    gaps.push(...match[1].split(/\s+/).map(pixelsOf))
+                }
+            }
+            if (mentions(selector, items.flat()) || (!isTrack && mentions(selector, track))) {
+                assert.doesNotMatch(body, /(?:^|[\s;])overflow(?:-[xy])?:/, `${file}: ${selector}`)
+            }
+        }
+        assert.ok(gaps.length, `${file} has no gap`)
+        for (const gap of gaps) {
+            assert.ok(gap >= 2, `${file} has a ${gap}px gap`)
+        }
+        for (const name of items.flat()) {
+            assert.doesNotMatch(name, /(?:^|:)!?(?:overflow-|truncate\b|line-clamp-)/, file)
+        }
+    }
+
+    assert.deepEqual(consumers.sort(), [
+        'AccountMenu.vue',
+        'DetailsInfoCard.vue',
+        'ImageViewer.vue',
+        'ItemFilters.vue',
+        'MarkdownEditor.vue',
+        'NotificationCenter.vue',
+        'ViewSwitcher.vue'
+    ])
+})
+
 test('wrapped filters do not clip or overlap their touch hit areas', () => {
     const start = responsive.indexOf('@media (max-width: 1100px), (pointer: coarse) {')
     assert.notEqual(start, -1)
@@ -128,7 +231,28 @@ test('both layouts leave room for focus outlines at the edges of main', () => {
     assert.match(userLayout, /<main class="user-content /)
     assert.match(adminLayout, /class="admin-content /)
     assert.deepEqual(declarationsOf(responsive, ':is(.user-content, .admin-content)'), [
-        'margin: -0.375rem',
-        'padding: 0.375rem'
+        'margin: -0.375rem calc(-1 * var(--page-gutter)) -0.375rem -0.375rem',
+        'padding: 0.375rem 0 0.375rem 0.375rem'
     ])
+    assert.deepEqual(declarationsOf(responsive, ':is(.user-content, .admin-content) > *'), [
+        'max-width: var(--page-width)'
+    ])
+})
+
+test('main leaves no room below the sticky selection dock', () => {
+    assert.match(
+        responsive,
+        /\.user-content:has\(\.selection-region\) \{\s+margin-bottom: 0;\s+padding-bottom: 0;\s+\}/
+    )
+})
+
+test('dialog and panel close buttons do not depend on the interface language', () => {
+    const sized = /\b(?:close-button|clouse-button|inbox-icon|navigation-close|details-bar-button)\b/
+    for (const file of vueFiles) {
+        for (const tag of tagsOf(sourceOf(file))) {
+            if (/aria-label="\$msg\('Close/.test(tag)) {
+                assert.match(tag, sized, file)
+            }
+        }
+    }
 })
