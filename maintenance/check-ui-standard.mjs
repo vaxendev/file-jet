@@ -15,12 +15,14 @@ const allowedRadii = new Set([
     'var(--radius-control)',
     'var(--radius-small)',
     '0',
+    '0px',
     '50%',
+    '100%',
     '999px',
     '9999px',
     'inherit'
 ])
-const iconSets = new Set(['solar', 'material-symbols'])
+const iconSets = new Set(['solar', 'material-symbols', 'lucide', 'mdi'])
 
 // The first alternative consumes strings, URLs and tags, so comment marks inside them are kept.
 const cssCommentPattern =

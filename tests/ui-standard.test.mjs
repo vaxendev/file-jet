@@ -165,6 +165,25 @@ test('guard ignores other uses of the word', () => {
     assert.deepEqual(valuesOf('a.vue', source), [])
 })
 
+test('guard accepts zero with a unit and full percentages', () => {
+    const source = [
+        '.a { border-radius: 0px; }',
+        '.b { border-radius: 100%; }',
+        '.c { border-radius: 0px 100% 10px; }'
+    ].join('\n')
+    assert.deepEqual(locationsOf('a.css', source), ['3 0px 100% 10px'])
+})
+
+test('guard skips lucide and mdi icon names', () => {
+    const source = [
+        '<template>',
+        '    <Icon :name="open ? \'lucide:rounded-corner\' : \'mdi:rounded-corner\'" />',
+        '    <div :class="open ? \'hover:rounded-xl\' : \'\'" />',
+        '</template>'
+    ].join('\n')
+    assert.deepEqual(locationsOf('a.vue', source), ['3 rounded-xl'])
+})
+
 test('guard ignores comments but keeps line numbers', () => {
     const source = [
         '<template>',
