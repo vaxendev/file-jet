@@ -186,6 +186,62 @@ test('guard ignores comments but keeps line numbers', () => {
     assert.deepEqual(locationsOf('a.vue', source), ['4 rounded-md', '9 rounded-lg', '14 6px'])
 })
 
+test('guard does not treat slashes in markup attributes as comments', () => {
+    const source = [
+        '<template>',
+        '    <p title="a // b" class="rounded-xl" />',
+        '    <p title="a /* b" class="rounded-lg" />',
+        '    <p title="<!-- a" class="rounded-md" />',
+        '    <p title="b */ -->" />',
+        '</template>'
+    ].join('\n')
+    assert.deepEqual(locationsOf('a.vue', source), ['2 rounded-xl', '3 rounded-lg', '4 rounded-md'])
+})
+
+test('guard does not treat comment marks inside script strings as comments', () => {
+    const source = [
+        'const open = "a /* b"',
+        'const box = "rounded-xl"',
+        "const text = 'a // b'; const card = 'rounded-lg'",
+        "const mark = `a /* b // c`; const style = { borderRadius: '10px' }",
+        '/* end */'
+    ].join('\n')
+    assert.deepEqual(locationsOf('a.ts', source), ['2 rounded-xl', '3 rounded-lg', '4 10px'])
+})
+
+test('guard ignores script comments wherever they appear', () => {
+    const source = [
+        "const first = 1;// 'rounded-xl' don't",
+        "const second = 1/* { borderRadius: '10px' }",
+        "'rounded-xl' */",
+        "// it's a comment before a regex",
+        "/['\"]/.test(name) // 'rounded-xl'",
+        "const box = `${/* 'rounded-xl' */ 'rounded-lg'}`"
+    ].join('\n')
+    assert.deepEqual(locationsOf('a.ts', source), ['6 rounded-lg'])
+    const bound = '<template><p :class="/* \'rounded-xl\' */ box" /></template>'
+    assert.deepEqual(valuesOf('a.vue', bound), [])
+})
+
+test('guard keeps CSS after URLs and quoted comment marks', () => {
+    const source = [
+        '@import url(//cdn.example.com/a.css); .a { border-radius: 1px; }',
+        '.b { background: url(https://example.com/*.png); border-radius: 2px; }',
+        '.c { content: "a /* b"; border-radius: 3px; }',
+        ".d { width: 1px/* it's border-radius: 4px */; border-radius: 5px; }"
+    ].join('\n')
+    assert.deepEqual(locationsOf('a.css', source), ['1 1px', '2 2px', '3 3px', '4 5px'])
+})
+
+test('guard ignores radius type declarations', () => {
+    const source = [
+        'type Box = { borderRadius: string }',
+        "type Card = { 'border-radius': string | number; color: string }",
+        'const box = { borderRadius: 12 }'
+    ].join('\n')
+    assert.deepEqual(locationsOf('a.ts', source), ['3 12'])
+})
+
 test('guard honours exceptions for the matching file and line only', () => {
     const line = '.a { border-radius: 3px; }'
     const exceptions = [

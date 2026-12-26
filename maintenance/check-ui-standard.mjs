@@ -22,21 +22,30 @@ const allowedRadii = new Set([
 ])
 const iconSets = new Set(['solar', 'material-symbols'])
 
-const commentPattern =
-    /<!--[\s\S]*?-->|(?<![\w"'`*])\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/[^\n]*/gm
-const cssCommentPattern = /<!--[\s\S]*?-->|(?<![\w"'`*])\/\*[\s\S]*?\*\//g
+// The first alternative consumes strings, URLs and tags, so comment marks inside them are kept.
+const cssCommentPattern =
+    /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|url\([^)"']*\)|(\/\*[\s\S]*?\*\/)/g
+const htmlCommentPattern = /<\/?[a-zA-Z](?:"[^"]*"|'[^']*'|[^"'>])*>|(<!--[\s\S]*?-->)/g
 const sectionPattern = /<!--[\s\S]*?-->|<(script|style)\b[^>]*>([\s\S]*?)<\/\1\s*>/g
 const attributePattern = /(?<=[\s"'])([:@#\w][^\s"'<>=]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
 const applyPattern = /@apply\s+([^;}]*)/g
 const radiusPattern =
     /(?<![\w-])(?:-webkit-|-moz-)?(?:border-(?:[a-z]+-[a-z]+-)?radius|border(?:[A-Z][a-z]+[A-Z][a-z]+)?Radius)(['"]?)\s*:\s*/g
 const regexPrefixPattern = /(?:^|[(,=:[!&|?{};<>+\-*%~]|\b(?:return|typeof|case|in|of))\s*$/
+const radiusTypePattern =
+    /^(?:string|number|null|undefined)(?:\s*\|\s*(?:string|number|null|undefined))*$/
 
 const classMessage = 'Yalnızca rounded-panel, rounded-control veya rounded-small kullanın.'
 const radiusMessage = 'Yarıçap için --radius-panel, --radius-control veya --radius-small kullanın.'
 
 function blank(text) {
     return text.replace(/[^\r\n]/g, ' ')
+}
+
+function blankComments(text, pattern) {
+    return text.replace(pattern, (match, comment) => {
+        return comment ? blank(comment) : match
+    })
 }
 
 function splitSections(filePath, source) {
@@ -83,10 +92,25 @@ function splitSections(filePath, source) {
     return sections
 }
 
-/* Collects string literals. Template expressions are blanked in their literal and read separately. */
+/*
+ * Collects string literals and blanks comments in one pass, so neither is mistaken for the other.
+ * Template expressions are blanked in their literal and read separately.
+ */
 
-function collectStrings(code, offset = 0) {
+function readScript(source, offset = 0) {
     const strings = []
+    let code = source
+
+    function blankComment(start) {
+        const isLine = code[start + 1] === '/'
+        const close = code.indexOf(isLine ? '\n' : '*/', start + 2)
+        let end = code.length
+        if (close !== -1) {
+            end = isLine ? close : close + 2
+        }
+        code = code.slice(0, start) + blank(code.slice(start, end)) + code.slice(end)
+        return end
+    }
 
     function readQuoted(start) {
         const quote = code[start]
@@ -154,6 +178,10 @@ function collectStrings(code, offset = 0) {
                 index = readTemplate(index)
                 continue
             }
+            if (character === '/' && /[/*]/.test(code[index + 1] ?? '')) {
+                index = blankComment(index)
+                continue
+            }
             if (
                 character === '/' &&
                 regexPrefixPattern.test(code.slice(Math.max(0, index - 200), index))
@@ -176,18 +204,13 @@ function collectStrings(code, offset = 0) {
     }
 
     readCode(0, false)
-    return strings
+    return {
+        strings,
+        code
+    }
 }
 
 function collectClassRegions(section) {
-    if (section.kind === 'script') {
-        return collectStrings(section.text, section.offset).map(string => {
-            return {
-                ...string,
-                isClassList: false
-            }
-        })
-    }
     if (section.kind === 'style') {
         return Array.from(section.text.matchAll(applyPattern), match => {
             return {
@@ -206,7 +229,7 @@ function collectClassRegions(section) {
         const name = match[1].replace(/^(?::|v-bind:)/, '')
         const isClassList = /^(?:class|ui)$|-class$|[a-z]Class$/.test(name)
         if (isBound) {
-            for (const string of collectStrings(value, offset)) {
+            for (const string of readScript(value, offset).strings) {
                 regions.push({
                     ...string,
                     isClassList
@@ -278,7 +301,7 @@ function readRadiusValue(source, match) {
         return rest.slice(1).split(quote)[0]
     }
     if (match[1] || match[0].includes('Radius')) {
-        return rest.match(/^[^,}"\r\n]*/)[0]
+        return rest.match(/^[^,;}"\r\n]*/)[0]
     }
     const value = rest.match(/^[^;}"'`<\]]*/)[0]
     // Tailwind writes spaces as underscores in arbitrary properties.
@@ -292,9 +315,11 @@ function findRadiusHits(source) {
             .replace(/\s*!important\s*$/, '')
             .replace(/\s+/g, ' ')
             .trim()
-        const isAllowed = value.split(/[\s/]+/).every(part => {
-            return allowedRadii.has(part)
-        })
+        const isAllowed =
+            radiusTypePattern.test(value) ||
+            value.split(/[\s/]+/).every(part => {
+                return allowedRadii.has(part)
+            })
         if (!isAllowed) {
             hits.push({
                 index: match.index,
@@ -306,20 +331,45 @@ function findRadiusHits(source) {
     return hits
 }
 
+/* Returns the section text without comments and the texts that may hold classes. */
+
+function readSection(section) {
+    if (section.kind === 'script') {
+        const script = readScript(section.text, section.offset)
+        return {
+            text: script.code,
+            regions: script.strings.map(string => {
+                return {
+                    ...string,
+                    isClassList: false
+                }
+            })
+        }
+    }
+    const pattern = section.kind === 'style' ? cssCommentPattern : htmlCommentPattern
+    const text = blankComments(section.text, pattern)
+    return {
+        text,
+        regions: collectClassRegions({
+            ...section,
+            text
+        })
+    }
+}
+
 export function findUiViolations(filePath, source, exceptions = []) {
     const file = filePath.replaceAll('\\', '/')
     const sourceLines = source.split('\n')
     const hits = []
     for (const section of splitSections(file, source)) {
-        const pattern = section.kind === 'style' ? cssCommentPattern : commentPattern
-        section.text = section.text.replace(pattern, blank)
-        for (const hit of findRadiusHits(section.text)) {
+        const { text, regions } = readSection(section)
+        for (const hit of findRadiusHits(text)) {
             hits.push({
                 ...hit,
                 index: section.offset + hit.index
             })
         }
-        for (const region of collectClassRegions(section)) {
+        for (const region of regions) {
             hits.push(...findClassHits(region))
         }
     }
