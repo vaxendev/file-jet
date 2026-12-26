@@ -169,12 +169,8 @@
 
     .user-content .selection-region {
         position: sticky;
-        bottom: 0.375rem;
-        z-index: 30;
-    }
-
-    .is-detail-page .user-content .selection-region {
         bottom: 0;
+        z-index: 30;
     }
 
     .user-content .view-content {
