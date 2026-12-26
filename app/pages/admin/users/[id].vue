@@ -13,7 +13,8 @@
         <div
             v-if="error"
             role="alert"
-            class="rounded-panel border border-danger-border bg-danger-surface p-5 text-sm text-danger"
+            class="rounded-panel border border-danger-border bg-danger-surface p-5 text-sm text-danger
+                max-mobile:p-4"
         >
             {{
                 error.statusCode === 404

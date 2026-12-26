@@ -568,6 +568,14 @@ watch(activeTag, () => {
     .contents-display-controls :deep(.view-switcher) {
         width: 5.5rem;
     }
+
+    /* Each half keeps a 44px wide hit area here. */
+
+    @media (max-width: 1100px), (pointer: coarse) {
+        .contents-display-controls :deep(.view-switcher) {
+            width: 6rem;
+        }
+    }
 }
 .contents-actions :deep(button) {
     height: var(--spacing-control);
