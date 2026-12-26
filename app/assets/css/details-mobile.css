@@ -13,7 +13,7 @@
     padding: 0.375rem;
     overflow: auto;
     border: 1px solid var(--color-divider);
-    border-radius: 1rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
     color: var(--color-foreground);
     box-shadow: 0 12px 36px #0005;
@@ -24,7 +24,7 @@
     align-items: center;
     gap: 0.75rem;
     width: 100%;
-    min-height: 2.875rem;
+    min-height: var(--spacing-control);
     padding: 0.625rem 0.75rem;
     border: 0;
     background: transparent;
@@ -67,8 +67,8 @@
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: var(--spacing-control);
+    height: var(--spacing-control);
     padding: 0;
     border: 0;
     background: transparent;
@@ -166,13 +166,13 @@
         z-index: 61;
         display: flex;
         max-height: calc(100dvh - 0.75rem - env(safe-area-inset-top));
-        padding: 0 max(0.75rem, env(safe-area-inset-right))
-            max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+        padding: 0 max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+            max(1rem, env(safe-area-inset-left));
         overflow-y: auto;
         overscroll-behavior: contain;
         background: var(--color-surface);
         border: 1px solid var(--color-divider);
-        border-radius: 1.25rem 1.25rem 0 0;
+        border-radius: var(--radius-panel) var(--radius-panel) 0 0;
         box-shadow: 0 -12px 48px #0003;
     }
 

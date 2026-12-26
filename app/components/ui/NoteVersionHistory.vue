@@ -210,7 +210,7 @@ const diffLineMarker = (kind: string) => {
 }
 </script>
 <template>
-    <section class="note-version-history rounded-xl border border-divider bg-surface p-4">
+    <section class="note-version-history rounded-panel border border-divider bg-surface p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="m-0 text-sm font-semibold text-foreground">
                 {{ $msg('Note version history') }}
@@ -347,7 +347,7 @@ const diffLineMarker = (kind: string) => {
             >
                 <div
                     v-if="selected"
-                    class="flex min-h-0 flex-1 flex-col gap-3 p-5 max-phone:p-3"
+                    class="flex min-h-0 flex-1 flex-col gap-3 p-5 max-phone:p-4"
                 >
                     <header class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
@@ -367,7 +367,10 @@ const diffLineMarker = (kind: string) => {
                         </div>
                         <button
                             type="button"
-                            class="inbox-button shrink-0"
+                            class="grid size-8 shrink-0 cursor-pointer place-items-center
+                                rounded-control border border-control-border bg-surface p-0
+                                text-label hover:bg-surface-hover focus-visible:outline-2
+                                focus-visible:outline-offset-3 focus-visible:outline-accent"
                             :aria-label="$msg('Close note version')"
                             @click="close"
                         >
@@ -434,8 +437,8 @@ const diffLineMarker = (kind: string) => {
                             }}
                         </p>
                         <div
-                            class="min-h-0 flex-1 overflow-auto rounded-lg border border-divider
-                                bg-input p-2 font-mono text-xs leading-6"
+                            class="min-h-0 flex-1 overflow-auto rounded-control border
+                                border-divider bg-input p-4 font-mono text-xs leading-6"
                             :aria-label="$msg('Note differences')"
                         >
                             <div
@@ -460,8 +463,8 @@ const diffLineMarker = (kind: string) => {
                     </template>
                     <textarea
                         v-else
-                        class="min-h-0 w-full flex-1 resize-none rounded-lg border border-divider
-                            bg-input p-3 font-mono text-sm leading-6 text-content"
+                        class="min-h-0 w-full flex-1 resize-none rounded-control border
+                            border-divider bg-input p-4 font-mono text-sm leading-6 text-content"
                         :value="selected.content"
                         readonly
                         :aria-label="$msg('Saved note content')"
@@ -474,7 +477,7 @@ const diffLineMarker = (kind: string) => {
 <style scoped>
 @reference "~/assets/css/tailwind.css";
 .note-version-dialog {
-    @apply fixed inset-0 m-auto flex h-[min(90dvh,52rem)] w-[min(64rem,calc(100vw-2rem))] max-w-none flex-col overflow-hidden rounded-2xl border border-divider bg-surface p-0 text-foreground shadow-2xl;
+    @apply fixed inset-0 m-auto flex h-[min(90dvh,52rem)] w-[min(64rem,calc(100vw-2rem))] max-w-none flex-col overflow-hidden rounded-panel border border-divider bg-surface p-0 text-foreground shadow-2xl;
 }
 .note-version-dialog:not([open]) {
     display: none;

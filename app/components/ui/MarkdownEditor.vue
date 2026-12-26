@@ -8,7 +8,7 @@
                 {{ $msg('Content') }}
             </label>
             <div
-                class="flex gap-1 rounded-lg border border-control-border bg-control p-1"
+                class="control-track flex gap-1 border border-control-border bg-control"
                 :aria-label="$msg('Markdown editor mode')"
             >
                 <button
@@ -17,8 +17,8 @@
                     type="button"
                     :aria-pressed="preview === mode.value"
                     :disabled="disabled"
-                    class="cursor-pointer rounded-md px-3 py-1 text-xs text-muted hover:text-foreground
-                        disabled:cursor-wait"
+                    class="control-track-item cursor-pointer px-3 py-1 text-xs text-muted
+                        hover:text-foreground disabled:cursor-wait"
                     :class="{ 'bg-raised text-foreground': preview === mode.value }"
                     @click="preview = mode.value"
                 >
@@ -34,16 +34,16 @@
             :disabled="disabled"
             :rows="rows"
             :aria-describedby="`${id}-help`"
-            class="min-h-40 w-full min-w-0 flex-1 resize-y rounded-md border border-control-border
-                bg-control p-3 font-mono text-sm leading-7 text-content outline-none
-                focus:border-accent disabled:cursor-wait disabled:opacity-60"
+            class="min-h-40 w-full min-w-0 flex-1 resize-y rounded-control border
+                border-control-border bg-control p-4 font-mono text-sm leading-7 text-content
+                outline-none focus:border-accent disabled:cursor-wait disabled:opacity-60"
             :placeholder="$msg('Write your note in Markdown…')"
             spellcheck="true"
         />
         <div
             v-if="preview"
-            class="markdown-editor-preview min-h-40 min-w-0 flex-1 overflow-auto rounded-md border
-                border-control-border bg-control p-3"
+            class="markdown-editor-preview min-h-40 min-w-0 flex-1 overflow-auto rounded-control
+                border border-control-border bg-control p-4"
             role="region"
             :aria-label="$msg('Markdown preview')"
         >

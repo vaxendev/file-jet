@@ -27,7 +27,7 @@ const open = async () => {
 }
 </script>
 <template>
-    <div class="rounded-xl border border-divider bg-surface p-4">
+    <div class="rounded-panel border border-divider bg-surface p-4">
         <h2 class="m-0 text-sm font-semibold text-foreground">
             {{ $msg('Offline notes') }}
         </h2>

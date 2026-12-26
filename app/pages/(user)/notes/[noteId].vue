@@ -50,8 +50,8 @@
         </template>
         <article
             v-if="!isEditing"
-            class="note-reader flex min-h-0 min-w-0 flex-1 flex-col justify-start gap-4 overflow-auto
-                overscroll-contain p-5 text-left max-phone:p-3"
+            class="note-reader flex min-h-0 min-w-0 flex-1 flex-col justify-start gap-4
+                overflow-auto overscroll-contain p-5 text-left max-phone:p-4"
         >
             <div
                 class="reader-heading m-0 flex w-full min-w-0 shrink-0 flex-wrap items-baseline
@@ -94,7 +94,7 @@
         </article>
         <form
             v-else
-            class="note-editor flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-5 max-phone:p-3"
+            class="note-editor flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-5 max-phone:p-4"
             @submit.prevent="save"
         >
             <div class="editor-heading flex flex-wrap items-center justify-between gap-3">
@@ -113,8 +113,8 @@
                 </span>
             </div>
             <input
-                class="min-w-0 rounded-md border border-control-border bg-control px-3 py-2.5
-                    text-content focus:border-accent focus:outline-none"
+                class="h-control min-w-0 rounded-control border border-control-border bg-control
+                    px-3 text-content focus:border-accent focus:outline-none"
                 id="note-title"
                 ref="titleInput"
                 v-model="draftTitle"
@@ -144,9 +144,9 @@
             </p>
             <div class="editor-actions flex flex-wrap items-center justify-end gap-3">
                 <button
-                    class="min-w-0 cursor-pointer rounded-md border border-control-border bg-control
-                        px-3 py-2.5 text-content hover:enabled:bg-divider disabled:cursor-not-allowed
-                        disabled:opacity-60"
+                    class="min-h-control min-w-0 cursor-pointer rounded-control border
+                        border-control-border bg-control px-3 py-1.5 text-content
+                        hover:enabled:bg-divider disabled:cursor-not-allowed disabled:opacity-60"
                     type="button"
                     :disabled="busy"
                     @click="cancel"
@@ -155,9 +155,9 @@
                 </button>
                 <button
                     type="submit"
-                    class="primary min-w-0 cursor-pointer rounded-md border border-primary bg-primary
-                        px-3 py-2.5 text-on-primary hover:enabled:bg-primary/85
-                        disabled:cursor-not-allowed disabled:opacity-60"
+                    class="primary min-h-control min-w-0 cursor-pointer rounded-control border
+                        border-primary bg-primary px-3 py-1.5 text-on-primary
+                        hover:enabled:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
                     :disabled="busy || !dirty"
                 >
                     {{ isSaving ? $msg('Saving...') : $msg('Save') }}
@@ -177,8 +177,8 @@
                     {{ $msg('Note title') }}
                 </label>
                 <input
-                    class="min-w-0 rounded-md border border-control-border bg-control px-3 py-2.5
-                        text-content focus:border-accent focus:outline-none"
+                    class="h-control min-w-0 rounded-control border border-control-border
+                        bg-control px-3 text-content focus:border-accent focus:outline-none"
                     id="note-edit-title"
                     v-model="draftTitle"
                     maxlength="32"
@@ -200,9 +200,10 @@
                 </p>
                 <div class="editor-actions flex flex-wrap items-center justify-end gap-3">
                     <button
-                        class="min-w-0 cursor-pointer rounded-md border border-control-border bg-control
-                            px-3 py-2.5 text-content hover:enabled:bg-divider
-                            disabled:cursor-not-allowed disabled:opacity-60"
+                        class="min-h-control min-w-0 cursor-pointer rounded-control border
+                            border-control-border bg-control px-3 py-1.5 text-content
+                            hover:enabled:bg-divider disabled:cursor-not-allowed
+                            disabled:opacity-60"
                         type="button"
                         :disabled="isDeleting"
                         @click="cancel"
@@ -211,9 +212,10 @@
                     </button>
                     <button
                         type="submit"
-                        class="primary min-w-0 cursor-pointer rounded-md border border-primary
-                            bg-primary px-3 py-2.5 text-on-primary hover:enabled:bg-primary/85
-                            disabled:cursor-not-allowed disabled:opacity-60"
+                        class="primary min-h-control min-w-0 cursor-pointer rounded-control border
+                            border-primary bg-primary px-3 py-1.5 text-on-primary
+                            hover:enabled:bg-primary/85 disabled:cursor-not-allowed
+                            disabled:opacity-60"
                         :disabled="busy || !dirty"
                     >
                         {{ isSaving ? $msg('Saving...') : $msg('Save') }}
@@ -224,7 +226,7 @@
     </DetailsWorkspace>
     <div
         v-else
-        class="detail-error p-5 text-content"
+        class="detail-error rounded-panel border border-divider bg-surface p-6 text-content"
     >
         <h1>
             {{ $msg('Unable to load note') }}
@@ -233,8 +235,9 @@
             {{ $msg('The note could not be found or accessed.') }}
         </p>
         <button
-            class="min-w-0 cursor-pointer rounded-md border border-control-border bg-control px-3 py-2.5
-                text-content hover:enabled:bg-divider disabled:cursor-not-allowed disabled:opacity-60"
+            class="min-h-control min-w-0 cursor-pointer rounded-control border
+                border-control-border bg-control px-3 py-1.5 text-content hover:enabled:bg-divider
+                disabled:cursor-not-allowed disabled:opacity-60"
             type="button"
             @click="refresh()"
         >
