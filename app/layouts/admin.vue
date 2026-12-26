@@ -1,7 +1,10 @@
 <template>
-    <div class="admin-shell flex h-dvh min-h-0 bg-canvas text-foreground">
+    <div
+        class="admin-shell flex h-dvh min-h-0 gap-5 bg-canvas p-5 text-foreground max-laptop:gap-0
+            max-laptop:p-3 max-mobile:p-2"
+    >
         <aside
-            class="hidden w-64 shrink-0 border-r border-divider bg-surface min-[1101px]:block"
+            class="min-h-0 shrink-0 max-laptop:hidden"
             :aria-label="$msg('Administration sidebar')"
         >
             <AdminNavigation />
@@ -9,33 +12,33 @@
         <dialog
             ref="navigationDialog"
             :aria-label="$msg('Administration menu')"
-            class="admin-navigation-dialog"
+            class="navigation-dialog"
             @click.self="closeNavigation"
             @close="mobileMenuOpen = false"
         >
             <div
-                class="relative h-full"
+                class="navigation-sheet"
                 @click="onNavigationClick"
             >
                 <button
                     type="button"
                     :aria-label="$msg('Close administration menu')"
-                    class="admin-header-button absolute top-3 right-3"
+                    class="navigation-close"
                     @click="closeNavigation"
                 >
                     <Icon
                         name="solar:close-circle-linear"
-                        size="20"
+                        size="24"
                         aria-hidden="true"
                     />
                 </button>
                 <AdminNavigation />
             </div>
         </dialog>
-        <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
             <header
-                class="flex min-h-20 shrink-0 items-center justify-between gap-3 border-b border-divider
-                    bg-surface/60 px-8 max-mobile:min-h-17 max-mobile:px-4"
+                class="flex h-16 shrink-0 items-center justify-between gap-3 rounded-panel border
+                    border-divider bg-surface px-4"
             >
                 <div class="flex min-w-0 items-center gap-3">
                     <button
@@ -64,8 +67,9 @@
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
                     <span
-                        class="rounded-md border border-accent/20 bg-accent/8 px-2.5 py-1 text-[0.65rem]
-                            font-semibold tracking-wider text-accent uppercase max-mobile:hidden"
+                        class="rounded-control border border-accent/20 bg-accent/8 px-2.5 py-1
+                            text-[0.65rem] font-semibold tracking-wider text-accent uppercase
+                            max-mobile:hidden"
                     >
                         {{ $msg('Admin console') }}
                     </span>
@@ -94,7 +98,7 @@
             </header>
             <main
                 id="admin-content"
-                class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-8 max-mobile:p-4"
+                class="admin-content min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain"
             >
                 <div class="mx-auto w-full max-w-360">
                     <slot />
@@ -155,25 +159,7 @@ watch(isWide, wide => {
 @reference "~/assets/css/tailwind.css";
 @layer components {
     .admin-header-button {
-        @apply grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-control-border bg-surface text-muted hover:bg-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50;
+        @apply grid size-control shrink-0 cursor-pointer place-items-center rounded-control border border-control-border bg-surface text-muted hover:bg-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50;
     }
-}
-.admin-navigation-dialog {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: min(18rem, calc(100vw - 2rem));
-    height: 100dvh;
-    max-height: 100dvh;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-right: 1px solid var(--color-divider);
-    background: var(--color-surface);
-    color: var(--color-foreground);
-    overflow-y: auto;
-}
-.admin-navigation-dialog::backdrop {
-    background: rgb(0 0 0 / 60%);
 }
 </style>

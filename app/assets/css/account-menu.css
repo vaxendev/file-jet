@@ -10,7 +10,7 @@
     min-height: 4rem;
     padding: 0.625rem;
     border: 1px solid transparent;
-    border-radius: 12px;
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--color-foreground);
     text-align: left;
@@ -36,7 +36,7 @@
     width: 2.5rem;
     height: 2.5rem;
     border: 1px solid #ffffff14;
-    border-radius: 12px;
+    border-radius: var(--radius-control);
     background: var(--color-primary);
     color: var(--color-on-primary);
     font-size: 0.8125rem;
@@ -85,7 +85,7 @@
 
 .account-menu--header .account-trigger {
     width: auto;
-    min-height: 2.75rem;
+    min-height: var(--spacing-control);
     gap: 0.5rem;
     padding: 0.25rem 0.5rem 0.25rem 0.25rem;
     border-color: var(--color-control-border);
@@ -95,7 +95,7 @@
 .account-menu--header .account-avatar {
     width: 2rem;
     height: 2rem;
-    border-radius: 9px;
+    border-radius: var(--radius-small);
     font-size: 0.75rem;
 }
 
@@ -111,7 +111,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     border: 1px solid var(--color-control-border);
-    border-radius: 16px;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
     color: var(--color-foreground);
     box-shadow:
@@ -133,7 +133,7 @@
 .account-avatar--large {
     width: 2.75rem;
     height: 2.75rem;
-    border-radius: 14px;
+    border-radius: var(--radius-control);
 }
 
 .account-identity-text strong {
@@ -146,9 +146,9 @@
 
 .account-storage {
     margin: 0 1rem 0.875rem;
-    padding: 0.75rem;
+    padding: 1rem;
     border: 1px solid var(--color-divider);
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     background: var(--color-canvas);
 }
 
@@ -210,7 +210,7 @@
     min-height: 2.75rem;
     padding: 0.625rem 0.75rem;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--color-secondary);
     font-size: 0.8125rem;

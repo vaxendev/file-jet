@@ -1,15 +1,15 @@
 <template>
     <header
-        class="header-bar flex h-16 w-full items-center justify-between border border-divider bg-surface
-            px-4"
-        :class="route.path === '/home' ? 'rounded-[0.75rem]' : 'rounded-2xl'"
+        class="header-bar flex h-16 w-full items-center justify-between rounded-panel border
+            border-divider bg-surface px-4"
     >
         <UButton
             type="button"
             color="neutral"
             variant="ghost"
             icon="solar:hamburger-menu-linear"
-            class="navigation-toggle mr-2 hidden size-11 shrink-0 justify-center max-laptop:inline-flex"
+            class="navigation-toggle mr-2 hidden size-control shrink-0 justify-center
+                max-laptop:inline-flex"
             :aria-label="$msg('Open navigation')"
             aria-controls="mobile-navigation"
             aria-haspopup="dialog"

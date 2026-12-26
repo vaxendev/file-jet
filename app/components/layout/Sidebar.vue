@@ -1,14 +1,10 @@
 <template>
-    <aside
-        class="sidebar-area flex h-full min-h-0 shrink-0 flex-col gap-5 overflow-hidden border
-            border-divider bg-surface"
-        :class="isDashboard ? 'w-64 rounded-[0.75rem] p-4' : 'w-58 rounded-2xl p-3'"
-    >
+    <aside class="sidebar-panel">
         <NuxtLink
             to="/home"
             :aria-label="$msg('FileJet home')"
-            class="logo-area flex h-12 w-fit items-center gap-1 overflow-hidden rounded-md px-2
-                no-underline"
+            class="logo-area flex h-12 w-fit items-center gap-1 overflow-hidden rounded-control
+                px-2 no-underline"
         >
             <BrandMark />
             <span class="text-xl font-bold tracking-tight text-foreground">
@@ -28,22 +24,23 @@
                 <span class="menu-title mx-3 mb-1 text-xs leading-normal font-medium text-muted">
                     {{ section.label }}
                 </span>
-                <UButton
+                <NuxtLink
                     v-for="item in section.items"
                     :key="item.to"
                     :to="item.to"
-                    color="neutral"
-                    variant="ghost"
-                    block
-                    :active="isActive(item.to)"
-                    active-color="primary"
-                    :active-variant="isDashboard ? 'solid' : 'soft'"
-                    class="min-h-10 justify-start gap-2.5 px-3"
-                    :class="navigationClasses(item)"
+                    class="sidebar-item"
                     :aria-current="isActive(item.to) ? 'page' : undefined"
-                    :leading-icon="isActive(item.to) ? item.activeIcon : item.icon"
-                    :label="item.label"
-                />
+                >
+                    <Icon
+                        :name="isActive(item.to) ? item.activeIcon : item.icon"
+                        size="20"
+                        class="shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span class="min-w-0 truncate">
+                        {{ item.label }}
+                    </span>
+                </NuxtLink>
             </div>
         </nav>
         <div class="sidebar-account shrink-0 border-t border-divider pt-3 max-laptop:hidden">
@@ -57,9 +54,6 @@ import AccountMenu from './AccountMenu.vue'
 import BrandMark from '~/components/ui/BrandMark.vue'
 
 const route = useRoute()
-const isDashboard = computed(() => {
-    return route.path === '/home'
-})
 const isActive = (path: string) => {
     return route.path === path || route.path.startsWith(path + '/')
 }
@@ -166,16 +160,4 @@ const navigation = computed(() => {
             : [])
     ]
 })
-
-const navigationClasses = (item: {
-    to: string
-}) => {
-    if (isDashboard.value) {
-        return 'rounded-[0.375rem]'
-    }
-    if (isActive(item.to)) {
-        return 'bg-accent/12 text-accent hover:bg-accent/16'
-    }
-    return undefined
-}
 </script>
