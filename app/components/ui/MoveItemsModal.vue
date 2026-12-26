@@ -182,7 +182,7 @@
                             type="button"
                             class="primary inline-flex min-h-control cursor-pointer items-center
                                 justify-center gap-2 rounded-control border border-primary
-                                bg-primary px-3 py-0 text-sm text-on-primary
+                                bg-primary px-3 py-2 text-sm text-on-primary
                                 focus-visible:outline-2 focus-visible:-outline-offset-2
                                 focus-visible:outline-accent hover:enabled:bg-primary/85
                                 disabled:cursor-not-allowed disabled:opacity-40"
@@ -479,7 +479,7 @@ const move = async () => {
     }
 
     .move-button {
-        @apply inline-flex min-h-control items-center justify-center gap-2 px-3 py-0;
+        @apply inline-flex min-h-control items-center justify-center gap-2 px-3 py-2;
         @apply cursor-pointer rounded-control border border-control-border bg-raised text-sm;
         @apply text-content;
         @apply hover:enabled:bg-control-border disabled:cursor-not-allowed disabled:opacity-40;

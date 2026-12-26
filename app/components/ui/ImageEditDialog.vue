@@ -600,7 +600,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding: 0.75rem 1rem;
+    padding: 1rem;
     border-top: 1px solid var(--color-divider);
     max-height: 40dvh;
     overflow: auto;

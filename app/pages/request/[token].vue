@@ -215,7 +215,7 @@
                                 v-for="(file, index) in files"
                                 :key="index"
                                 class="flex min-w-0 items-center gap-3 rounded-control border
-                                    border-divider px-4 py-3"
+                                    border-divider p-4"
                             >
                                 <Icon
                                     name="solar:document-linear"

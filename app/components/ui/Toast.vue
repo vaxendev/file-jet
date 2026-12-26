@@ -8,8 +8,8 @@
                 type,
                 { 'toast--trash-inline': actionVariant === 'trash-undo' },
                 actionVariant === 'trash-undo'
-                    ? 'min-h-16 w-100 max-w-[calc(100vw_-_2rem)] flex-nowrap gap-4 rounded-panel border-toast-border bg-toast-surface px-4 py-3 text-content shadow-none'
-                    : 'w-max max-w-[min(28rem,_calc(100vw_-_2rem))] gap-[0.6rem] rounded-panel border-info-border bg-info-surface px-4 py-3 text-info-content shadow-[0_0.25rem_1rem_#00000026]'
+                    ? 'w-100 max-w-[calc(100vw_-_2rem)] flex-nowrap gap-4 rounded-panel border-toast-border bg-toast-surface p-4 text-content shadow-none'
+                    : 'w-max max-w-[min(28rem,_calc(100vw_-_2rem))] gap-[0.6rem] rounded-panel border-info-border bg-info-surface p-4 text-info-content shadow-[0_0.25rem_1rem_#00000026]'
             ]
         "
     >

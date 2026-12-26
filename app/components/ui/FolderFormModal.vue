@@ -87,7 +87,7 @@
                         type="button"
                         class="cancel-button inline-flex min-h-control cursor-pointer items-center
                             justify-center gap-2 rounded-control border border-control-border
-                            bg-raised px-[0.9rem] py-0 text-sm leading-[inherit] text-content
+                            bg-raised px-[0.9rem] py-2 text-sm leading-[inherit] text-content
                             focus-visible:outline-2 focus-visible:outline-offset-3
                             focus-visible:outline-accent hover:enabled:bg-control-border
                             disabled:cursor-not-allowed disabled:opacity-50"
@@ -100,7 +100,7 @@
                         type="submit"
                         class="save-button inline-flex min-h-control cursor-pointer items-center
                             justify-center gap-2 rounded-control border border-primary bg-primary
-                            px-[0.9rem] py-0 text-sm leading-[inherit] text-on-primary
+                            px-[0.9rem] py-2 text-sm leading-[inherit] text-on-primary
                             focus-visible:outline-2 focus-visible:outline-offset-3
                             focus-visible:outline-accent hover:enabled:bg-primary/85
                             disabled:cursor-not-allowed disabled:opacity-50"
