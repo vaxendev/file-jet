@@ -2,7 +2,7 @@
     <aside
         v-if="waiting || (unfinished && !active)"
         role="status"
-        class="fixed top-20 right-4 z-1000 w-80 max-w-[calc(100vw_-_2rem)] rounded-xl border
+        class="fixed top-20 right-4 z-1000 w-80 max-w-[calc(100vw_-_2rem)] rounded-panel border
             border-divider bg-surface p-4 text-sm text-foreground shadow-xl"
     >
         <p class="font-semibold">

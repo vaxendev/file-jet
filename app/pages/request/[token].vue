@@ -3,7 +3,7 @@
         :style="inboxAccent"
         class="flex min-h-dvh items-center justify-center bg-canvas p-4 text-foreground"
     >
-        <section class="w-full max-w-xl rounded-2xl border border-divider bg-surface p-6 sm:p-8">
+        <section class="w-full max-w-xl rounded-panel border border-divider bg-surface p-6 sm:p-8">
             <div class="mb-7 flex items-center gap-2">
                 <BrandMark
                     accent-color="indigo"
@@ -12,7 +12,7 @@
                 <span class="text-lg font-bold">
                     FileJet
                 </span>
-                <span class="ml-auto rounded-md bg-accent/10 px-2 py-1 text-xs text-accent">
+                <span class="ml-auto rounded-control bg-accent/10 px-2 py-1 text-xs text-accent">
                     {{ $msg('File request') }}
                 </span>
             </div>
@@ -48,7 +48,8 @@
             </div>
             <template v-else>
                 <span
-                    class="mb-4 grid size-12 place-items-center rounded-xl bg-accent/10 text-accent"
+                    class="mb-4 grid size-12 place-items-center rounded-control bg-accent/10
+                        text-accent"
                 >
                     <Icon
                         name="solar:inbox-in-linear"
@@ -74,7 +75,8 @@
                 <div
                     v-if="uploadedCount"
                     role="status"
-                    class="mt-6 rounded-xl border border-accent/30 bg-accent/10 p-5 text-center"
+                    class="mt-6 rounded-control border border-accent/30 bg-accent/10 p-5
+                        text-center"
                 >
                     <Icon
                         name="solar:check-circle-linear"
@@ -146,7 +148,7 @@
                         </button>
                     </p>
                     <div
-                        class="rounded-xl border border-dashed p-6 text-center"
+                        class="rounded-control border border-dashed p-6 text-center"
                         :class="
                             dragging
                                 ? 'border-accent bg-accent/10'
@@ -212,8 +214,8 @@
                             <li
                                 v-for="(file, index) in files"
                                 :key="index"
-                                class="flex min-w-0 items-center gap-3 rounded-lg border border-divider
-                                    px-3 py-2"
+                                class="flex min-w-0 items-center gap-3 rounded-control border
+                                    border-divider px-4 py-3"
                             >
                                 <Icon
                                     name="solar:document-linear"

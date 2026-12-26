@@ -14,7 +14,7 @@
                     :aria-labelledby="titleId"
                     :aria-describedby="messageId"
                     class="confirm-modal max-h-[calc(100dvh_-_2rem)] w-full max-w-100 overflow-y-auto
-                        rounded-xl border border-divider bg-surface p-6 shadow-2xl"
+                        rounded-panel border border-divider bg-surface p-6 shadow-2xl"
                     @keydown.esc.prevent.stop="emit('cancel')"
                     @keydown.tab="trapFocus"
                 >
@@ -34,8 +34,8 @@
                         <button
                             ref="cancelButton"
                             type="button"
-                            class="cancel-button h-10 cursor-pointer rounded-lg border
-                                border-control-border bg-control px-4 text-xs font-medium
+                            class="cancel-button min-h-control cursor-pointer rounded-control border
+                                border-control-border bg-control px-4 py-2 text-xs font-medium
                                 text-secondary hover:bg-raised focus-visible:outline-2
                                 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             @click="emit('cancel')"
@@ -44,9 +44,10 @@
                         </button>
                         <button
                             type="button"
-                            class="confirm-button h-10 cursor-pointer rounded-lg border px-4 text-xs
-                                font-medium text-on-primary focus-visible:outline-2
-                                focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            class="confirm-button min-h-control cursor-pointer rounded-control
+                                border px-4 py-2 text-xs font-medium text-on-primary
+                                focus-visible:outline-2 focus-visible:outline-offset-2
+                                focus-visible:outline-accent"
                             :class="
                                 variant === 'danger'
                                     ? 'border-red-700 bg-red-700 hover:bg-red-600'

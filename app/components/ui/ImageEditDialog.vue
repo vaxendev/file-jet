@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
     margin: auto;
     padding: 0;
     border: 1px solid var(--color-divider);
-    border-radius: 1rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
     color: var(--color-foreground);
     overflow: hidden;
@@ -520,7 +520,7 @@ onBeforeUnmount(() => {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    padding: 0.75rem;
+    padding: 0.75rem 1rem;
 }
 .image-edit-tools [aria-pressed='true'] {
     border-color: var(--color-accent);

@@ -3,7 +3,7 @@
         <dialog
             ref="dialog"
             class="move-modal max-h-[calc(100dvh_-_2rem)] w-[min(34rem,_calc(100vw_-_2rem))]
-                overflow-y-auto rounded-[20px] border border-control-border bg-surface p-0
+                overflow-y-auto rounded-panel border border-control-border bg-surface p-0
                 text-foreground shadow-[0_24px_80px_#0008] backdrop:bg-[#0009]"
             @cancel.prevent="close"
             v-on="backdrop"
@@ -27,8 +27,8 @@
                     </div>
                     <button
                         type="button"
-                        class="close-button inline-flex min-h-8 w-8 shrink-0 cursor-pointer items-center
-                            justify-center gap-2 rounded-lg border-0 bg-transparent p-0 text-sm
+                        class="close-button inline-flex size-8 shrink-0 cursor-pointer items-center
+                            justify-center gap-2 rounded-control border-0 bg-transparent p-0 text-sm
                             text-content focus-visible:outline-2 focus-visible:-outline-offset-2
                             focus-visible:outline-accent hover:enabled:bg-control-border
                             disabled:cursor-not-allowed disabled:opacity-40"
@@ -68,13 +68,13 @@
                     </template>
                 </nav>
                 <label
-                    class="search-field flex min-h-10 items-center gap-2 rounded-lg border
+                    class="search-field flex min-h-control items-center gap-2 rounded-control border
                         border-control-border bg-canvas px-3 py-0 text-muted
                         focus-within:border-accent"
                 >
                     <Icon name="solar:magnifier-linear" />
                     <input
-                        class="min-w-0 flex-1 border-0 bg-transparent px-0 py-[0.6rem] text-sm
+                        class="min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-sm
                             leading-[inherit] text-foreground outline-none"
                         ref="searchInput"
                         v-model="search"
@@ -112,9 +112,9 @@
                             v-for="folder in childFolders"
                             :key="folder.id"
                             type="button"
-                            class="folder-row flex min-h-10 w-full cursor-pointer items-center
-                                justify-center gap-3 rounded-lg border-0 bg-transparent p-3 text-left
-                                text-sm text-content focus-visible:outline-2
+                            class="folder-row flex min-h-control w-full cursor-pointer items-center
+                                justify-center gap-3 rounded-control border-0 bg-transparent px-4
+                                py-2 text-left text-sm text-content focus-visible:outline-2
                                 focus-visible:-outline-offset-2 focus-visible:outline-accent
                                 hover:enabled:bg-control-border disabled:cursor-not-allowed
                                 disabled:opacity-40"
@@ -180,12 +180,12 @@
                         </button>
                         <button
                             type="button"
-                            class="primary inline-flex min-h-10 cursor-pointer items-center
-                                justify-center gap-2 rounded-lg border border-primary bg-primary px-3
-                                py-0 text-sm text-on-primary focus-visible:outline-2
-                                focus-visible:-outline-offset-2 focus-visible:outline-accent
-                                hover:enabled:bg-primary/85 disabled:cursor-not-allowed
-                                disabled:opacity-40"
+                            class="primary inline-flex min-h-control cursor-pointer items-center
+                                justify-center gap-2 rounded-control border border-primary
+                                bg-primary px-3 py-0 text-sm text-on-primary
+                                focus-visible:outline-2 focus-visible:-outline-offset-2
+                                focus-visible:outline-accent hover:enabled:bg-primary/85
+                                disabled:cursor-not-allowed disabled:opacity-40"
                             :disabled="!canMove"
                             @click="move"
                         >
@@ -472,15 +472,16 @@ const move = async () => {
 @layer components {
     .move-breadcrumb {
         @apply inline-flex min-h-8 items-center justify-center gap-2 px-2 py-0;
-        @apply shrink-0 cursor-pointer rounded-lg border-0 bg-transparent text-sm text-accent;
+        @apply shrink-0 cursor-pointer rounded-small border-0 bg-transparent text-sm text-accent;
         @apply max-w-56 hover:enabled:bg-control-border disabled:cursor-not-allowed disabled:opacity-40;
         @apply focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent;
         @apply truncate;
     }
 
     .move-button {
-        @apply inline-flex min-h-10 items-center justify-center gap-2 px-3 py-0;
-        @apply cursor-pointer rounded-lg border border-control-border bg-raised text-sm text-content;
+        @apply inline-flex min-h-control items-center justify-center gap-2 px-3 py-0;
+        @apply cursor-pointer rounded-control border border-control-border bg-raised text-sm;
+        @apply text-content;
         @apply hover:enabled:bg-control-border disabled:cursor-not-allowed disabled:opacity-40;
         @apply focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent;
     }

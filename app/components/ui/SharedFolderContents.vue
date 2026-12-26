@@ -5,9 +5,9 @@
                 <button
                     v-if="history.length"
                     type="button"
-                    class="folder-button cursor-pointer rounded-md border border-control-border
-                        bg-control px-3 py-2.5 text-sm leading-[inherit] text-content no-underline
-                        hover:brightness-110"
+                    class="folder-button inline-flex min-h-control cursor-pointer items-center
+                        rounded-control border border-control-border bg-control px-3 py-2 text-sm
+                        leading-[inherit] text-content no-underline hover:brightness-110"
                     @click="goBack"
                 >
                     {{ $msg('Back') }}
@@ -21,9 +21,9 @@
                 </h1>
             </div>
             <a
-                class="folder-button primary cursor-pointer rounded-md border border-primary bg-primary
-                    px-3 py-2.5 text-sm leading-[inherit] text-on-primary no-underline
-                    hover:brightness-110"
+                class="folder-button primary inline-flex min-h-control cursor-pointer items-center
+                    rounded-control border border-primary bg-primary px-3 py-2 text-sm
+                    leading-[inherit] text-on-primary no-underline hover:brightness-110"
                 :href="resourceUrl('download', currentFolder)"
             >
                 {{ $msg('Download Folder') }}
@@ -36,9 +36,9 @@
             {{ $msg('Folder contents could not be loaded.') }}
             <button
                 type="button"
-                class="folder-button cursor-pointer rounded-md border border-control-border bg-control
-                    px-3 py-2.5 text-sm leading-[inherit] text-content no-underline
-                    hover:brightness-110"
+                class="folder-button inline-flex min-h-control cursor-pointer items-center
+                    rounded-control border border-control-border bg-control px-3 py-2 text-sm
+                    leading-[inherit] text-content no-underline hover:brightness-110"
                 @click="refresh()"
             >
                 {{ $msg('Try again') }}
@@ -60,8 +60,8 @@
         <Transition name="preview">
             <div
                 v-if="selected"
-                class="preview-overlay fixed inset-3 z-1100 flex flex-col overflow-hidden rounded-xl
-                    border border-divider bg-canvas"
+                class="preview-overlay fixed inset-3 z-1100 flex flex-col overflow-hidden
+                    rounded-panel border border-divider bg-canvas"
                 @keydown.esc="selected = null"
                 v-on="backdrop"
             >
@@ -73,9 +73,10 @@
                     </h2>
                     <div class="folder-path flex min-w-0 flex-wrap items-center gap-3">
                         <a
-                            class="folder-button primary cursor-pointer rounded-md border border-primary
-                                bg-primary px-3 py-2.5 text-sm leading-[inherit] text-on-primary
-                                no-underline hover:brightness-110"
+                            class="folder-button primary inline-flex min-h-control cursor-pointer
+                                items-center rounded-control border border-primary bg-primary px-3
+                                py-2 text-sm leading-[inherit] text-on-primary no-underline
+                                hover:brightness-110"
                             :href="resourceUrl('download', selected)"
                         >
                             {{ $msg('Download') }}
@@ -83,8 +84,9 @@
                         <button
                             ref="closeButton"
                             type="button"
-                            class="folder-button cursor-pointer rounded-md border border-control-border
-                                bg-control px-3 py-2.5 text-sm leading-[inherit] text-content
+                            class="folder-button inline-flex min-h-control cursor-pointer
+                                items-center rounded-control border border-control-border
+                                bg-control px-3 py-2 text-sm leading-[inherit] text-content
                                 no-underline hover:brightness-110"
                             @click="selected = null"
                         >

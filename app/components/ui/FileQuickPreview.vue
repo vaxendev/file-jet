@@ -79,7 +79,7 @@
                         :key="previewUrl"
                         :src="previewUrl"
                         :alt="item?.name ?? ''"
-                        class="rounded-lg"
+                        class="rounded-control"
                         @load="loading = false"
                         @error="failed"
                     />
@@ -98,7 +98,7 @@
                         :key="previewUrl"
                         :src="previewUrl"
                         :title="$msg('PDF preview')"
-                        class="h-full min-h-80 w-full rounded-lg border-0 bg-white"
+                        class="h-full min-h-80 w-full rounded-control border-0 bg-white"
                         referrerpolicy="no-referrer"
                         @load="loading = false"
                     />
@@ -109,7 +109,7 @@
                         controls
                         playsinline
                         preload="metadata"
-                        class="mx-auto max-h-full w-full rounded-lg bg-black"
+                        class="mx-auto max-h-full w-full rounded-control bg-black"
                         @loadedmetadata="loading = false"
                         @error="failed"
                     />
@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
     padding: 0;
     overflow: hidden;
     border: 1px solid var(--color-divider);
-    border-radius: 1rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
     color: var(--color-foreground);
 }
