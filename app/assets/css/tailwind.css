@@ -233,7 +233,11 @@
     @apply disabled:cursor-not-allowed disabled:opacity-50;
 }
 
-/* With a 1px border, track and items equal one control height; touch items fill it. */
+/*
+ * With a 1px border, track and items equal one control height. On touch screens the
+ * item's pseudo-element covers the track's padding and border, so the whole height taps.
+ * Tracks need a gap of at least 2px and must not clip their items.
+ */
 
 @utility control-track {
     @apply rounded-control p-0.75;
@@ -241,11 +245,15 @@
 }
 
 @utility control-track-item {
-    @apply rounded-small;
+    @apply relative rounded-small;
     min-height: calc(var(--spacing-control) - 0.5rem);
 
     @media (max-width: 1100px), (pointer: coarse) {
-        min-height: var(--spacing-control);
+        &::before {
+            position: absolute;
+            inset: -0.25rem -1px;
+            content: '';
+        }
     }
 }
 
@@ -267,8 +275,4 @@
     @apply disabled:opacity-100 disabled:[-webkit-text-fill-color:var(--color-foreground)];
     @apply disabled:cursor-pointer;
     @apply is-active:border-accent is-active:px-1 is-active:py-0;
-}
-
-@utility details-action-icons {
-    @apply [&_svg]:size-[0.95rem] [&_svg]:shrink-0 [&_.icon]:size-[0.95rem] [&_.icon]:shrink-0;
 }

@@ -181,14 +181,14 @@
                             }}
                         </span>
                     </div>
-                    <div class="account-theme-controls">
+                    <div class="account-theme-controls control-track">
                         <button
                             v-for="option in themeModes"
                             :key="option.value"
                             type="button"
                             role="menuitemradio"
                             tabindex="-1"
-                            class="account-theme-button"
+                            class="account-theme-button control-track-item"
                             :aria-checked="theme === option.value"
                             :disabled="!preferencesLoaded"
                             @click="setTheme(option.value)"

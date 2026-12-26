@@ -73,12 +73,13 @@
                 </header>
                 <div class="notification-controls">
                     <div
-                        class="notification-tabs"
+                        class="notification-tabs control-track"
                         role="group"
                         :aria-label="$msg('Notification filter')"
                     >
                         <button
                             type="button"
+                            class="control-track-item"
                             :aria-pressed="filter === 'all'"
                             @click="filter = 'all'"
                         >
@@ -86,6 +87,7 @@
                         </button>
                         <button
                             type="button"
+                            class="control-track-item"
                             :aria-pressed="filter === 'unread'"
                             @click="filter = 'unread'"
                         >

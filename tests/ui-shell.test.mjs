@@ -21,10 +21,14 @@ function declarationsOf(stylesheet, selector) {
 const sidebar = sourceOf('components/layout/Sidebar.vue')
 const header = sourceOf('components/layout/HeaderBar.vue')
 const adminNavigation = sourceOf('components/admin/AdminNavigation.vue')
+const accountMenu = sourceOf('components/layout/AccountMenu.vue')
+const notificationCenter = sourceOf('components/layout/NotificationCenter.vue')
+const imageViewer = sourceOf('components/ui/ImageViewer.vue')
 const userLayout = sourceOf('layouts/user.vue')
 const adminLayout = sourceOf('layouts/admin.vue')
 const responsive = sourceOf('assets/css/responsive.css')
 const notifications = sourceOf('assets/css/notifications.css')
+const themes = sourceOf('assets/css/themes.css')
 
 test('sidebar and header look the same on every route', () => {
     assert.doesNotMatch(sidebar, /isDashboard/)
@@ -66,11 +70,41 @@ test('both sidebar logos leave room for the drawer close button', () => {
     )
 })
 
-test('notification filters fill the control height on compact and touch screens', () => {
-    const start = notifications.indexOf('@media (max-width: 1100px), (pointer: coarse) {')
+test('notification, theme and zoom controls use the shared track without own heights', () => {
+    for (const source of [accountMenu, notificationCenter, imageViewer]) {
+        assert.match(source, /\bcontrol-track\b(?!-)/)
+        assert.match(source, /\bcontrol-track-item\b/)
+    }
+
+    for (const rule of [
+        declarationsOf(notifications, '.notification-tabs'),
+        declarationsOf(notifications, '.notification-tabs button'),
+        declarationsOf(themes, '.account-theme-controls'),
+        declarationsOf(themes, '.account-theme-button'),
+        declarationsOf(imageViewer, '.image-zoom-controls'),
+        declarationsOf(imageViewer, '.image-zoom-controls button')
+    ]) {
+        assert.ok(
+            rule.every(declaration => {
+                return !/^(min-height|height|border-radius|position: static|overflow)/.test(declaration)
+            }),
+            rule.join('; ')
+        )
+    }
+})
+
+test('wrapped filters do not clip or overlap their touch hit areas', () => {
+    const start = responsive.indexOf('@media (max-width: 1100px), (pointer: coarse) {')
     assert.notEqual(start, -1)
-    const block = notifications.slice(start, notifications.indexOf('\n}', start))
-    assert.match(block, /\.notification-tabs button \{\s+min-height: var\(--spacing-control\);/)
+    const block = responsive.slice(start, responsive.indexOf('\n}', start))
+    assert.match(
+        block,
+        /\.item-filters \{\s+flex-wrap: wrap;\s+row-gap: 0\.5rem;\s+overflow: visible;/
+    )
+    assert.doesNotMatch(
+        responsive,
+        /\.(?:filter-btn|detail-tabs button)[^{}]*\{[^}]*height: var\(--spacing-control\)/
+    )
 })
 
 test('drawer scrolls as a whole so the footer stays reachable', () => {

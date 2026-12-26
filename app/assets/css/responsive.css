@@ -218,7 +218,17 @@
     }
 
     .navigation-sheet a {
-        min-height: 2.75rem;
+        min-height: var(--spacing-control);
+    }
+}
+
+/* Filters wrap here: scrolling would clip their hit areas, and rows need room for them. */
+
+@media (max-width: 1100px), (pointer: coarse) {
+    .item-filters {
+        flex-wrap: wrap;
+        row-gap: 0.5rem;
+        overflow: visible;
     }
 }
 
@@ -291,29 +301,6 @@
 
     .toolbar-actions > .sort-dropdown {
         margin-right: auto;
-    }
-
-    .item-filters {
-        width: 100%;
-        flex-wrap: nowrap;
-        gap: 0.25rem;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scroll-padding-inline: 0.25rem;
-        scrollbar-width: none;
-    }
-
-    .item-filters::-webkit-scrollbar {
-        display: none;
-    }
-
-    .item-filters .filter-btn {
-        flex: 1 0 auto;
-        min-width: max-content;
-        height: var(--spacing-control);
-        padding-inline: 0.875rem;
-        font-size: 0.8125rem;
-        white-space: nowrap;
     }
 
     .sort-trigger {
@@ -471,16 +458,12 @@
 @media (max-width: 800px) {
     .item-filters {
         width: 100%;
-        flex-wrap: wrap;
-        overflow: visible;
     }
 
     .item-filters .filter-btn {
         flex: 1 1 auto;
         min-width: 0;
         max-width: 100%;
-        min-height: var(--spacing-control);
-        height: auto;
         padding: 0.25rem 0.75rem;
         white-space: normal;
         overflow-wrap: anywhere;
@@ -603,7 +586,7 @@
         grid-column: 2;
         grid-row: 1;
         min-width: 2rem;
-        min-height: 2.75rem;
+        min-height: var(--spacing-control);
         place-items: center;
     }
 
@@ -704,7 +687,7 @@
         min-height: var(--spacing-control);
     }
 
-    :is(.menu-item, .detail-tabs button, .settings-button, .account-save, .account-cancel) {
+    :is(.menu-item, .settings-button, .account-save, .account-cancel) {
         min-height: var(--spacing-control);
     }
 

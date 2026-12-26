@@ -276,12 +276,18 @@ test('controls grow to 44px on small and touch screens', () => {
     assert.match(media, /:root \{\s*--spacing-control: 2\.75rem;\s*\}/)
 })
 
-test('control tracks follow the control height and items fill it on touch screens', () => {
+test('control tracks keep the control height and touch items get a full height hit area', () => {
     const track = blockOf('@utility control-track')
     const item = blockOf('@utility control-track-item')
     const [base, touch] = item.split('@media (max-width: 1100px), (pointer: coarse) {')
     assert.match(track, /min-height: var\(--spacing-control\);/)
     assert.doesNotMatch(track, /(?<!min-)height:/)
+    assert.match(track, /\bp-0\.75\b/)
+    assert.match(base, /\brelative\b/)
     assert.match(base, /min-height: calc\(var\(--spacing-control\) - 0\.5rem\);/)
-    assert.match(touch ?? '', /min-height: var\(--spacing-control\);/)
+    assert.doesNotMatch(touch ?? '', /height:/)
+    assert.match(
+        touch ?? '',
+        /&::before \{\s*position: absolute;\s*inset: -0\.25rem -1px;\s*content: '';\s*\}/
+    )
 })

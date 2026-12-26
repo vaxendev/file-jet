@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
         </div>
         <div
             v-if="interactive"
-            class="image-zoom-controls"
+            class="image-zoom-controls control-track"
             role="group"
             :aria-label="$msg('Image zoom')"
             @pointerdown.stop
@@ -333,6 +333,7 @@ onBeforeUnmount(() => {
         >
             <button
                 type="button"
+                class="control-track-item"
                 :aria-label="$msg('Zoom out')"
                 :disabled="transform.scale <= 1"
                 @click="changeZoom(-0.5)"
@@ -341,7 +342,7 @@ onBeforeUnmount(() => {
             </button>
             <button
                 type="button"
-                class="image-zoom-reset"
+                class="image-zoom-reset control-track-item"
                 :aria-label="$msg('Fit image to screen')"
                 @click="reset"
             >
@@ -349,6 +350,7 @@ onBeforeUnmount(() => {
             </button>
             <button
                 type="button"
+                class="control-track-item"
                 :aria-label="$msg('Zoom in')"
                 :disabled="transform.scale >= 5"
                 @click="changeZoom(0.5)"
@@ -393,10 +395,9 @@ onBeforeUnmount(() => {
     bottom: 0.75rem;
     left: 50%;
     display: flex;
+    gap: 2px;
     transform: translateX(-50%);
-    padding: 0.125rem;
     border: 1px solid var(--color-divider, #444);
-    border-radius: var(--radius-control);
     background: var(--color-surface, #1a1a1d);
     color: var(--color-foreground, white);
     box-shadow: 0 4px 18px #0004;
@@ -405,10 +406,8 @@ onBeforeUnmount(() => {
     display: grid;
     place-items: center;
     min-width: var(--spacing-control);
-    min-height: var(--spacing-control);
     padding: 0 0.625rem;
     border: 0;
-    border-radius: var(--radius-small);
     background: transparent;
     color: inherit;
     font-size: 1.25rem;
@@ -454,6 +453,9 @@ onBeforeUnmount(() => {
     cursor: default;
 }
 .image-gallery-position {
+    display: flex;
+    align-items: center;
+    min-height: var(--spacing-control);
     margin-left: auto;
     padding: 0.5rem 0.75rem;
     border-radius: var(--radius-control);

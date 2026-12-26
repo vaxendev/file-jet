@@ -124,10 +124,7 @@
 .account-theme-controls {
     display: flex;
     gap: 3px;
-    min-height: var(--spacing-control);
-    padding: 3px;
     border: 1px solid var(--color-divider);
-    border-radius: var(--radius-control);
     background: var(--color-canvas);
 }
 
@@ -138,19 +135,11 @@
     justify-content: center;
     gap: 5px;
     min-width: 0;
-    min-height: calc(var(--spacing-control) - 0.5rem);
     border: 0;
-    border-radius: var(--radius-small);
     background: transparent;
     color: var(--color-muted);
     font-size: 0.6875rem;
     cursor: pointer;
-}
-
-@media (max-width: 1100px), (pointer: coarse) {
-    .account-theme-button {
-        min-height: var(--spacing-control);
-    }
 }
 
 .account-theme-button:hover {
