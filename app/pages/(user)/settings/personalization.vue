@@ -10,7 +10,7 @@
                 </p>
             </header>
             <form
-                class="overflow-hidden rounded-xl border border-divider bg-surface"
+                class="overflow-hidden rounded-panel border border-divider bg-surface"
                 @submit.prevent="save"
             >
                 <fieldset
@@ -57,7 +57,7 @@
                                         />
                                         <span
                                             class="flex min-h-24 flex-col items-center justify-center
-                                                gap-3 rounded-lg border border-control-border
+                                                gap-3 rounded-control border border-control-border
                                                 bg-control transition-colors
                                                 peer-focus-visible:outline-2
                                                 peer-focus-visible:outline-offset-3
@@ -101,7 +101,7 @@
                             <button
                                 type="button"
                                 :disabled="accentColor === 'indigo'"
-                                class="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-lg
+                                class="mt-5 inline-flex min-h-control cursor-pointer items-center gap-2 rounded-control
                                     py-2 text-xs text-label focus-visible:outline-2
                                     focus-visible:outline-offset-3 focus-visible:outline-accent
                                     hover:enabled:text-foreground disabled:cursor-not-allowed
@@ -140,7 +140,7 @@
                             </div>
                             <div
                                 :style="previewStyle"
-                                class="overflow-hidden rounded-lg border border-divider bg-canvas"
+                                class="overflow-hidden rounded-control border border-divider bg-canvas"
                                 :aria-label="$msg('File browser color preview')"
                             >
                                 <div
@@ -173,7 +173,7 @@
                                         <div
                                             v-for="item in previewNavigation"
                                             :key="item.label"
-                                            class="flex items-center gap-2 rounded-md px-2 py-2
+                                            class="flex items-center gap-2 rounded-small px-2 py-2
                                                 text-[10px]"
                                             :class="
                                                 item.label === 'Files'
@@ -194,7 +194,7 @@
                                                 {{ $msg('Files') }}
                                             </span>
                                             <span
-                                                class="inline-flex items-center gap-1 rounded-lg
+                                                class="inline-flex items-center gap-1 rounded-small
                                                     bg-primary px-2.5 py-1.5 text-[10px] font-medium
                                                     text-on-primary"
                                             >
@@ -206,7 +206,7 @@
                                             </span>
                                         </div>
                                         <div
-                                            class="overflow-hidden rounded-md border border-divider"
+                                            class="overflow-hidden rounded-small border border-divider"
                                         >
                                             <div
                                                 v-for="(item, index) in previewItems"
@@ -217,7 +217,7 @@
                                             >
                                                 <span
                                                     class="flex size-3.5 shrink-0 items-center
-                                                        justify-center rounded-sm border"
+                                                        justify-center rounded-small border"
                                                     :class="
                                                         index === 1
                                                             ? 'border-primary bg-primary text-on-primary'
@@ -233,7 +233,7 @@
                                                 </span>
                                                 <span
                                                     class="flex size-8 shrink-0 items-center
-                                                        justify-center rounded-md bg-accent/12
+                                                        justify-center rounded-small bg-accent/12
                                                         text-accent"
                                                 >
                                                     <Icon
@@ -288,7 +288,7 @@
                             <button
                                 type="button"
                                 :disabled="!dirty"
-                                class="h-10 cursor-pointer border border-control-border bg-control px-4
+                                class="h-control cursor-pointer border border-control-border bg-control px-4
                                     text-xs text-secondary transition-colors focus-visible:outline-2
                                     focus-visible:outline-offset-2 focus-visible:outline-accent
                                     hover:enabled:bg-raised disabled:cursor-not-allowed
@@ -300,7 +300,7 @@
                             <button
                                 type="submit"
                                 :disabled="!dirty"
-                                class="inline-flex h-10 cursor-pointer items-center gap-2 border
+                                class="inline-flex h-control cursor-pointer items-center gap-2 border
                                     border-primary bg-primary px-4 text-xs font-medium
                                     text-on-primary transition-[filter] focus-visible:outline-2
                                     focus-visible:outline-offset-2 focus-visible:outline-accent

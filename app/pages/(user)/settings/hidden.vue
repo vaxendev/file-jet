@@ -250,7 +250,7 @@ const icon = (item: LibraryItem) => {
             <div
                 v-if="error"
                 role="alert"
-                class="rounded-xl border border-divider bg-surface p-3"
+                class="rounded-panel border border-divider bg-surface p-4"
             >
                 <p class="text-sm text-danger">
                     {{ error }}
@@ -267,13 +267,13 @@ const icon = (item: LibraryItem) => {
             <p
                 v-if="pending && !access?.expiresAt"
                 role="status"
-                class="p-3 text-sm text-muted"
+                class="p-4 text-sm text-muted"
             >
                 {{ $msg('Loading...') }}
             </p>
             <form
                 v-else-if="changingPassword"
-                class="flex w-full max-w-md flex-col gap-3 rounded-xl border border-divider bg-surface
+                class="flex w-full max-w-md flex-col gap-3 rounded-panel border border-divider bg-surface
                     p-4"
                 @submit.prevent="changePassword"
             >
@@ -335,7 +335,7 @@ const icon = (item: LibraryItem) => {
             </form>
             <form
                 v-else-if="access && !access.expiresAt"
-                class="flex w-full max-w-md flex-col gap-3 rounded-xl border border-divider bg-surface
+                class="flex w-full max-w-md flex-col gap-3 rounded-panel border border-divider bg-surface
                     p-4"
                 @submit.prevent="submit"
             >
@@ -421,13 +421,13 @@ const icon = (item: LibraryItem) => {
                 <p
                     v-if="pending"
                     role="status"
-                    class="p-3 text-sm text-muted"
+                    class="p-4 text-sm text-muted"
                 >
                     {{ $msg('Loading...') }}
                 </p>
                 <p
                     v-else-if="!items.length"
-                    class="rounded-xl border border-dashed border-divider p-5 text-center text-sm
+                    class="rounded-panel border border-dashed border-divider p-5 text-center text-sm
                         text-muted"
                 >
                     {{
@@ -438,7 +438,7 @@ const icon = (item: LibraryItem) => {
                 </p>
                 <ul
                     v-else
-                    class="divide-y divide-divider rounded-xl border border-divider bg-surface px-4"
+                    class="divide-y divide-divider rounded-panel border border-divider bg-surface px-4"
                 >
                     <li
                         v-for="item in paginatedItems"

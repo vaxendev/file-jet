@@ -36,7 +36,7 @@
                     :alt="$msg('QR code to upload files to this request')"
                     width="240"
                     height="240"
-                    class="size-60 max-w-full rounded-lg bg-white"
+                    class="size-60 max-w-full rounded-control bg-white"
                 />
                 <p
                     v-else
@@ -132,7 +132,7 @@ watch(
     max-height: calc(100dvh - 2rem);
     overflow: auto;
     border: 1px solid var(--color-divider);
-    border-radius: 1rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
     color: var(--color-foreground);
 }

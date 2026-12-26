@@ -43,14 +43,14 @@ const links = computed(() => {
     <div class="min-h-0 flex-1 overflow-y-auto">
         <nav
             :aria-label="$msg('Settings')"
-            class="max-w-2xl divide-y divide-divider rounded-xl border border-divider bg-surface"
+            class="max-w-2xl divide-y divide-divider rounded-panel border border-divider bg-surface"
         >
             <NuxtLink
                 v-for="link in links"
                 :key="link.to"
                 :to="link.to"
                 class="flex items-center gap-3 px-4 py-3 text-sm font-medium text-foreground
-                    first:rounded-t-xl last:rounded-b-xl hover:bg-control"
+                    first:rounded-t-panel last:rounded-b-panel hover:bg-control"
             >
                 <Icon
                     :name="link.icon"

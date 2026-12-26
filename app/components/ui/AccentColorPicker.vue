@@ -1,7 +1,7 @@
 <template>
     <section
         aria-labelledby="accent-color-heading"
-        class="rounded-xl border border-divider bg-surface px-5 py-4"
+        class="rounded-panel border border-divider bg-surface px-5 py-4"
     >
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -33,7 +33,7 @@
                             class="peer sr-only"
                         />
                         <span
-                            class="flex min-w-15 flex-col items-center gap-2 rounded-lg border
+                            class="flex min-w-15 flex-col items-center gap-2 rounded-control border
                                 border-transparent p-2 peer-checked:border-accent/40
                                 peer-checked:bg-accent/10 peer-focus-visible:outline-2
                                 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"

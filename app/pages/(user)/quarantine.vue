@@ -119,7 +119,7 @@ onMounted(() => {
 </script>
 <template>
     <div class="flex min-h-0 flex-1 flex-col gap-3">
-        <div class="rounded-xl border border-divider bg-surface p-4 text-sm text-content">
+        <div class="rounded-panel border border-divider bg-surface p-4 text-sm text-content">
             <h2 class="m-0 flex items-center gap-2 font-semibold text-foreground">
                 <Icon
                     name="solar:shield-warning-linear"
@@ -164,7 +164,7 @@ onMounted(() => {
                 <Icon name="solar:refresh-linear" />{{ $msg('Refresh') }}
             </button>
         </div>
-        <div class="min-h-0 flex-1 overflow-y-auto rounded-xl border border-divider bg-surface p-3">
+        <div class="min-h-0 flex-1 overflow-y-auto rounded-panel border border-divider bg-surface p-4">
             <p
                 v-if="loadError"
                 role="alert"
@@ -193,7 +193,7 @@ onMounted(() => {
                 <li
                     v-for="item in items"
                     :key="item.id"
-                    class="min-w-0 rounded-xl border border-divider p-4"
+                    class="min-w-0 rounded-control border border-divider p-4"
                 >
                     <div class="flex flex-wrap justify-between gap-3">
                         <div class="min-w-0">

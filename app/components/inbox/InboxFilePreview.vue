@@ -57,7 +57,7 @@
             >
                 <aside
                     v-if="upload?.senderName || upload?.senderNote"
-                    class="mb-4 rounded-lg border border-divider bg-surface p-3 text-sm"
+                    class="mb-4 rounded-control border border-divider bg-surface p-4 text-sm"
                 >
                     <p class="text-muted">
                         {{ $msg('From') }} {{ upload.senderName || $msg('Anonymous sender') }}
@@ -73,7 +73,7 @@
                 <p
                     v-if="loading"
                     role="status"
-                    class="absolute inset-x-4 top-4 z-10 rounded-lg bg-surface/90 p-3 text-center
+                    class="absolute inset-x-4 top-4 z-10 rounded-control bg-surface/90 p-4 text-center
                         text-sm text-muted"
                 >
                     {{ $msg('Loading preview…') }}
@@ -105,7 +105,7 @@
                         :key="previewUrl"
                         :src="previewUrl"
                         :alt="upload?.name"
-                        class="mx-auto max-h-full max-w-full rounded-lg object-contain"
+                        class="mx-auto max-h-full max-w-full rounded-control object-contain"
                         @load="loading = false"
                         @error="mediaFailed"
                     />
@@ -120,7 +120,7 @@
                         :key="previewUrl"
                         :src="previewUrl"
                         :title="$msg('PDF preview')"
-                        class="h-full min-h-80 w-full rounded-lg border-0 bg-white"
+                        class="h-full min-h-80 w-full rounded-control border-0 bg-white"
                         referrerpolicy="no-referrer"
                         @load="loading = false"
                     />
@@ -131,7 +131,7 @@
                         controls
                         playsinline
                         preload="metadata"
-                        class="mx-auto h-full max-h-full w-full rounded-lg bg-black"
+                        class="mx-auto h-full max-h-full w-full rounded-control bg-black"
                         @loadedmetadata="loading = false"
                         @error="mediaFailed"
                     />
@@ -353,7 +353,7 @@ onBeforeUnmount(() => {
     padding: 0;
     overflow: hidden;
     border: 1px solid var(--color-divider);
-    border-radius: 1rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
     color: var(--color-foreground);
 }

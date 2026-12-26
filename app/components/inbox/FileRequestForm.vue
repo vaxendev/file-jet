@@ -133,7 +133,7 @@
                     />
                 </div>
                 <p
-                    class="rounded-lg border border-divider bg-canvas p-3 text-xs leading-5 text-muted"
+                    class="rounded-control border border-divider bg-canvas p-4 text-xs leading-5 text-muted"
                 >
                     {{
                         $msg(
@@ -482,7 +482,7 @@ const save = async () => {
     overflow: auto;
     padding: 0;
     border: 1px solid var(--color-divider);
-    border-radius: 1rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
     color: var(--color-foreground);
 }

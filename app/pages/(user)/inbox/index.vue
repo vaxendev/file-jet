@@ -41,7 +41,7 @@
         <div
             v-else-if="loadError"
             role="alert"
-            class="rounded-xl border border-divider bg-surface p-8 text-center"
+            class="rounded-panel border border-divider bg-surface p-8 text-center"
         >
             <p class="text-sm text-danger">
                 {{ $msg(loadError || '') }}
@@ -55,7 +55,7 @@
         </div>
         <div
             v-else-if="!filteredRequests.length"
-            class="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border
+            class="flex min-h-64 flex-col items-center justify-center gap-3 rounded-panel border
                 border-dashed border-divider p-6 text-center"
         >
             <Icon
@@ -96,14 +96,14 @@
                 :key="item.id"
                 :to="`/inbox/${item.id}`"
                 :aria-label="$msg('Open inbox {p0}', { p0: item.title })"
-                class="group flex min-w-0 flex-col gap-4 rounded-xl border border-divider bg-surface p-5
+                class="group flex min-w-0 flex-col gap-4 rounded-panel border border-divider bg-surface p-5
                     no-underline hover:border-accent/50 hover:bg-surface-hover
                     focus-visible:outline-2 focus-visible:outline-offset-2
                     focus-visible:outline-accent"
             >
                 <div class="flex items-center justify-between gap-3">
                     <span
-                        class="grid size-11 place-items-center rounded-xl bg-accent/10 text-accent"
+                        class="grid size-11 place-items-center rounded-control bg-accent/10 text-accent"
                     >
                         <Icon
                             name="solar:inbox-in-linear"
@@ -111,7 +111,7 @@
                         />
                     </span>
                     <span
-                        class="rounded-md px-2 py-1 text-xs"
+                        class="rounded-control px-2 py-1 text-xs"
                         :class="
                             getInboxStatus(item, now) === 'Open'
                                 ? 'bg-accent/10 text-accent'
@@ -144,7 +144,7 @@
                     </span>
                     <span
                         v-if="item.pendingCount"
-                        class="rounded-md bg-warning/10 px-2 py-1 text-warning"
+                        class="rounded-control bg-warning/10 px-2 py-1 text-warning"
                     >
                         {{ item.pendingCount }} {{ $msg('pending') }}
                     </span>

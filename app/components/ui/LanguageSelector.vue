@@ -65,12 +65,12 @@ const selectedLocale = computed<FileJetLocale>({
 .language-selector :deep([role='combobox']) {
     width: 13rem;
     max-width: 100%;
-    height: 2.75rem;
-    min-height: 2.75rem;
-    padding: 0 0.65rem;
+    height: var(--spacing-control);
+    min-height: var(--spacing-control);
+    padding: 0 0.75rem;
     gap: 0.5rem;
     border-color: var(--color-divider);
-    border-radius: 10px;
+    border-radius: var(--radius-control);
     background: var(--color-control);
     color: var(--color-secondary);
 }
@@ -87,7 +87,7 @@ const selectedLocale = computed<FileJetLocale>({
 }
 .language-selector :deep(.form-select-menu) {
     padding: 0.375rem;
-    border-radius: 0.875rem;
+    border-radius: var(--radius-panel);
     background: var(--color-surface);
 }
 .language-selector :deep([role='option'][aria-selected='true']) {

@@ -13,7 +13,7 @@
         <div
             v-if="error"
             role="alert"
-            class="rounded-xl border border-danger-border bg-danger-surface p-5 text-sm text-danger"
+            class="rounded-panel border border-danger-border bg-danger-surface p-5 text-sm text-danger"
         >
             {{
                 error.statusCode === 404
@@ -56,7 +56,7 @@
                     {{ $msg('Refresh') }}
                 </button>
             </div>
-            <section class="rounded-2xl border border-divider bg-surface p-6 max-mobile:p-4">
+            <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-4">
                 <h2 class="text-sm font-semibold text-foreground">
                     {{ $msg('Account information') }}
                 </h2>
@@ -114,7 +114,7 @@
                 <section
                     v-for="stat in storageStats"
                     :key="stat.label"
-                    class="rounded-2xl border border-divider bg-surface p-5"
+                    class="rounded-panel border border-divider bg-surface p-5"
                 >
                     <h2 class="text-xs text-muted">
                         {{ stat.label }}
@@ -128,7 +128,7 @@
                 </section>
             </div>
             <div class="grid grid-cols-2 gap-5 max-[900px]:grid-cols-1">
-                <section class="rounded-2xl border border-divider bg-surface p-6 max-mobile:p-4">
+                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-4">
                     <h2 class="text-sm font-semibold text-foreground">
                         {{ $msg('Storage breakdown') }}
                     </h2>
@@ -158,7 +158,7 @@
                         {{ $msg('· Pending Inbox:') }} {{ formatFileSize(data.bytes.pending) }}
                     </p>
                 </section>
-                <section class="rounded-2xl border border-divider bg-surface p-6 max-mobile:p-4">
+                <section class="rounded-panel border border-divider bg-surface p-6 max-mobile:p-4">
                     <h2 class="text-sm font-semibold text-foreground">
                         {{ $msg('Content & sharing') }}
                     </h2>
@@ -166,7 +166,7 @@
                         <div
                             v-for="stat in counts"
                             :key="stat.label"
-                            class="rounded-xl bg-control/50 p-3"
+                            class="rounded-control bg-control/50 p-4"
                         >
                             <dt class="text-xs text-muted">
                                 {{ stat.label }}
@@ -178,7 +178,7 @@
                     </dl>
                 </section>
             </div>
-            <section class="overflow-hidden rounded-2xl border border-divider bg-surface">
+            <section class="overflow-hidden rounded-panel border border-divider bg-surface">
                 <div
                     class="flex flex-wrap items-center justify-between gap-3 border-b border-divider p-5"
                 >
@@ -213,7 +213,7 @@
                     />
                 </div>
             </section>
-            <section class="overflow-hidden rounded-2xl border border-divider bg-surface">
+            <section class="overflow-hidden rounded-panel border border-divider bg-surface">
                 <div class="border-b border-divider p-5">
                     <h2 class="text-sm font-semibold text-foreground">
                         {{ $msg('Recent files & notes') }}
@@ -255,7 +255,7 @@
                     </li>
                 </ul>
             </section>
-            <section class="rounded-2xl border border-danger-border bg-surface p-6 max-mobile:p-4">
+            <section class="rounded-panel border border-danger-border bg-surface p-6 max-mobile:p-4">
                 <h2 class="text-sm font-semibold text-danger">
                     {{ $msg('Delete account') }}
                 </h2>
@@ -289,7 +289,7 @@
                             type="text"
                             autocomplete="off"
                             :disabled="deleting"
-                            class="h-11 w-full max-w-100 rounded-lg border border-control-border
+                            class="h-control w-full max-w-100 rounded-control border border-control-border
                                 bg-input px-3 text-sm text-content outline-none focus:border-danger"
                         />
                     </label>
@@ -552,7 +552,7 @@ const deleteUser = async () => {
 @reference "~/assets/css/tailwind.css";
 @layer components {
     .admin-button {
-        @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-control-border bg-raised px-4 text-sm text-content hover:bg-control disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex min-h-control cursor-pointer items-center justify-center rounded-control border border-control-border bg-raised px-4 text-sm text-content hover:bg-control disabled:cursor-not-allowed disabled:opacity-50;
     }
 }
 </style>

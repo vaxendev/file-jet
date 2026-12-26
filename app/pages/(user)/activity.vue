@@ -111,7 +111,7 @@ const getActivityIcon = (type: ActivityEntry['type']) => {
                 <Icon name="solar:refresh-linear" />{{ $msg('Refresh') }}
             </button>
         </div>
-        <div class="flex flex-wrap items-end gap-2 rounded-xl border border-divider bg-surface p-3">
+        <div class="flex flex-wrap items-end gap-2 rounded-panel border border-divider bg-surface p-4">
             <label class="flex min-w-0 flex-col gap-1 text-xs text-muted">
                 {{ $msg('Type') }}<select
                     v-model="type"
@@ -169,7 +169,7 @@ const getActivityIcon = (type: ActivityEntry['type']) => {
                 {{ $msg('Clear filters') }}
             </button>
         </div>
-        <div class="min-h-0 flex-1 overflow-y-auto rounded-xl border border-divider bg-surface p-4">
+        <div class="min-h-0 flex-1 overflow-y-auto rounded-panel border border-divider bg-surface p-4">
             <p class="mt-0 mb-4 text-xs leading-5 text-muted">
                 {{
                     $msg(
@@ -239,7 +239,7 @@ const getActivityIcon = (type: ActivityEntry['type']) => {
                             {{ $msg('Destination:') }} {{ item.location }}
                         </p>
                         <span
-                            class="mt-2 inline-block rounded bg-control px-2 py-1 text-[0.7rem]
+                            class="mt-2 inline-block rounded-control bg-control px-2 py-1 text-[0.7rem]
                                 text-muted"
                         >
                             {{ localizeItemType(item.type) }}
@@ -262,6 +262,6 @@ const getActivityIcon = (type: ActivityEntry['type']) => {
 <style scoped>
 @reference "~/assets/css/tailwind.css";
 .history-input {
-    @apply min-h-10 max-w-full rounded-lg border border-control-border bg-input px-3 py-2 text-sm text-content outline-none focus:border-accent;
+    @apply min-h-control max-w-full rounded-control border border-control-border bg-input px-3 py-2 text-sm text-content outline-none focus:border-accent;
 }
 </style>

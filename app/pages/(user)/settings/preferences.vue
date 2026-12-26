@@ -4,7 +4,7 @@
             <AccountSettings @state-change="accountState = $event" />
             <section
                 aria-labelledby="language-heading"
-                class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border
+                class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-panel border
                     border-divider bg-surface px-5 py-4"
             >
                 <div>
@@ -28,7 +28,7 @@
                     <AccentColorPicker v-model="draft.accentColor" />
                     <section
                         aria-labelledby="browser-heading"
-                        class="rounded-xl border border-divider bg-surface"
+                        class="rounded-panel border border-divider bg-surface"
                     >
                         <h2
                             id="browser-heading"
@@ -120,7 +120,7 @@
                                                     ? 'page-size-error'
                                                     : undefined
                                             "
-                                            class="h-10 w-28 rounded-lg border border-control-border
+                                            class="h-control w-28 rounded-control border border-control-border
                                                 bg-control px-3 text-sm text-secondary outline-none
                                                 focus:border-accent"
                                         />
@@ -140,7 +140,7 @@
                     <footer class="flex flex-wrap items-center justify-between gap-3">
                         <button
                             type="button"
-                            class="h-10 cursor-pointer text-xs text-label hover:text-foreground"
+                            class="h-control cursor-pointer text-xs text-label hover:text-foreground"
                             @click="reset"
                         >
                             {{ $msg('Reset preferences') }}
@@ -282,11 +282,11 @@ const save = () => {
     @apply flex flex-wrap items-center justify-between gap-3 border-b border-divider py-4;
 }
 .settings-select {
-    @apply h-10 w-52 cursor-pointer rounded-lg border border-control-border bg-control px-3 text-sm;
+    @apply h-control w-52 cursor-pointer rounded-control border border-control-border bg-control px-3 text-sm;
     @apply text-secondary outline-none focus:border-accent;
 }
 .settings-button {
-    @apply h-10 cursor-pointer rounded-lg border px-4 text-xs font-medium disabled:cursor-not-allowed;
+    @apply h-control cursor-pointer rounded-control border px-4 text-xs font-medium disabled:cursor-not-allowed;
     @apply focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40;
     @apply focus-visible:outline-accent;
 }
