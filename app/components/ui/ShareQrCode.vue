@@ -4,7 +4,7 @@
             bg-raised p-4"
     >
         <figcaption class="text-center text-sm font-medium text-foreground">
-            {{ $msg('Scan to open this') }} {{ itemType }}
+            {{ $msg(scanLabels[itemType]) }}
         </figcaption>
         <p
             v-if="loading"
@@ -16,7 +16,7 @@
         <template v-else-if="imageUrl">
             <img
                 :src="imageUrl"
-                :alt="$msg('QR code for the shared {p0}', { p0: itemType })"
+                :alt="$msg(imageLabels[itemType])"
                 width="240"
                 height="240"
                 class="block size-60 h-auto max-w-full rounded-small bg-white"
@@ -73,6 +73,16 @@ const props = defineProps<{
     itemType: SharedItemType
     hasPassword: boolean
 }>()
+const scanLabels: Record<SharedItemType, string> = {
+    file: 'Scan to open this file',
+    folder: 'Scan to open this folder',
+    note: 'Scan to open this note'
+}
+const imageLabels: Record<SharedItemType, string> = {
+    file: 'QR code for the shared file',
+    folder: 'QR code for the shared folder',
+    note: 'QR code for the shared note'
+}
 const imageUrl = ref('')
 const loading = ref(false)
 const errorMessage = ref('')

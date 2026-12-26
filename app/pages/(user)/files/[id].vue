@@ -14,7 +14,7 @@
         :busy="busy"
         :disabled-actions="disabledActions"
         :pending-actions="pendingActions"
-        :back-label="$msg('Back to {p0}', { p0: returnPage.name })"
+        :back-label="$msg('Back to {p0}', { p0: $msg(returnPage.name) })"
         :delete-label="$msg('Delete file')"
         :select-tab="selectTab"
         @back="goBack"
@@ -305,8 +305,7 @@
                     max-phone:pr-2 max-phone:pl-2"
                 @click="goBack"
             >
-                {{ $msg('Back to') }}
-                {{ returnPage.name }}
+                {{ $msg('Back to {p0}', { p0: $msg(returnPage.name) }) }}
             </button>
             <button
                 type="button"
@@ -909,30 +908,30 @@ const metadataRows = computed(() => {
             label,
             value:
                 value === null || value === undefined || value === ''
-                    ? 'Unavailable'
+                    ? localize('Unavailable')
                     : String(value)
         })
     }
 
     add(localize('Full filename'), displayFileName.value)
-    add('Extension', fileExtension.value || 'None')
+    add(localize('Extension'), fileExtension.value || localize('None'))
     add(localize('MIME type'), item.mime_type)
-    add('Size', formatFileSize(item.size))
-    add('Created', item.created_at ? formatDateTime(item.created_at) : null)
-    add('Modified', item.updated_at ? formatDateTime(item.updated_at) : null)
+    add(localize('Size'), formatFileSize(item.size))
+    add(localize('Created'), item.created_at ? formatDateTime(item.created_at) : null)
+    add(localize('Modified'), item.updated_at ? formatDateTime(item.updated_at) : null)
     add(
-        'Folder',
+        localize('Folder'),
         item.folder_id
             ? (item.folders?.name ??
                   folders.value.find(folder => {
                       return folder.id === item.folder_id
                   })?.name ??
                   item.folder_id)
-            : 'None'
+            : localize('None')
     )
     add(
         localize('Favorite status'),
-        isFileFavorite(item.id) ? 'Favorited' : localize('Not favorited')
+        isFileFavorite(item.id) ? localize('Favorited') : localize('Not favorited')
     )
     let sharingStatusLabel
     if (!shareStatus.value.url) {
@@ -949,19 +948,21 @@ const metadataRows = computed(() => {
     )
     add(
         localize('Link expiration'),
-        shareStatus.value.expiresAt ? formatDateTime(shareStatus.value.expiresAt) : 'Never'
+        shareStatus.value.expiresAt
+            ? formatDateTime(shareStatus.value.expiresAt)
+            : localize('Never')
     )
 
     if (isVideo.value) {
-        add('Resolution', dimensions ? `${dimensions.width} × ${dimensions.height}` : null)
+        add(localize('Resolution'), dimensions ? `${dimensions.width} × ${dimensions.height}` : null)
         add(
-            'Duration',
+            localize('Duration'),
             duration !== undefined && duration !== null
                 ? `${Math.floor(duration / 60)}:${String(Math.floor(duration % 60)).padStart(2, '0')}`
                 : null
         )
         add(
-            'FPS',
+            localize('FPS'),
             technical.fps
                 ? localize('{p0} fps', {
                       p0: Number(technical.fps.toFixed(3))
@@ -971,14 +972,14 @@ const metadataRows = computed(() => {
     }
 
     if (isImage.value) {
-        add('Width', dimensions?.width)
-        add('Height', dimensions?.height)
+        add(localize('Width'), dimensions?.width)
+        add(localize('Height'), dimensions?.height)
         add(localize('Image format'), technical.format || fileExtension.value)
     }
 
     if (item.mime_type?.startsWith('audio/')) {
         add(
-            'Duration',
+            localize('Duration'),
             technical.duration !== undefined
                 ? `${Math.floor(technical.duration / 60)}:${String(Math.floor(technical.duration % 60)).padStart(2, '0')}`
                 : null

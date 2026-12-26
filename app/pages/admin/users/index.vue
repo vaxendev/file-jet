@@ -66,7 +66,8 @@
                                 class="mt-1 text-xs leading-5 text-muted"
                             >
                                 {{ $msg('Currently using') }}
-                                {{ formatFileSize(selected.storageUsed) }}. Update this account below.
+                                {{ formatFileSize(selected.storageUsed) }}.
+                                {{ $msg('Update this account below.') }}
                             </p>
                         </div>
                         <button

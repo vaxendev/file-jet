@@ -249,7 +249,7 @@
                                                         {{ item.name }}
                                                     </p>
                                                     <p class="mt-0.5 text-[10px] text-muted">
-                                                        {{ item.type }}
+                                                        {{ $msg(item.type) }}
                                                     </p>
                                                 </div>
                                             </div>

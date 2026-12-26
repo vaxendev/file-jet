@@ -407,7 +407,7 @@ const categories = computed(() => {
     }
     return Object.entries(accountDetails.storage.categories).map(([label, bytes]) => {
         return {
-            label: label.charAt(0).toUpperCase() + label.slice(1),
+            label: localize(label.charAt(0).toUpperCase() + label.slice(1)),
             bytes
         }
     })

@@ -195,7 +195,7 @@
                                     class="item-meta-cell favorite-type h-[4.2rem] file-table-cell
                                         text-[0.85rem] text-secondary capitalize"
                                 >
-                                    {{ getItemType(item) }}
+                                    {{ $msg(getItemType(item)) }}
                                 </td>
                                 <td
                                     :data-label="$msg('Size')"
@@ -323,7 +323,7 @@
                         <template #metadata>
                             <span
                                 class="favorite-type min-w-0 truncate capitalize first:shrink-0"
-                            >{{ getItemType(item) }}</span> · <span class="min-w-0 truncate first:shrink-0">
+                            >{{ $msg(getItemType(item)) }}</span> · <span class="min-w-0 truncate first:shrink-0">
                                 {{ getItemSize(item) }}
                             </span> · <span class="min-w-0 truncate first:shrink-0">
                                 {{ formatFileTime(item.created_at) }}

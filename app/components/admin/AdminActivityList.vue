@@ -48,7 +48,7 @@ const date = (value: string) => {
                     {{ item.username }}
                 </NuxtLink>
                 <p class="mt-1 mb-0 text-sm break-all text-content">
-                    {{ item.name }}
+                    {{ localizeActivityName(item.type, item.name) }}
                 </p>
                 <p
                     v-if="item.previousName"
@@ -60,7 +60,7 @@ const date = (value: string) => {
                     v-if="item.location"
                     class="mt-1 mb-0 text-xs break-all text-muted"
                 >
-                    {{ $msg('Destination:') }} {{ item.location }}
+                    {{ $msg('Destination:') }} {{ localizeActivityLocation(item.location) }}
                 </p>
                 <span
                     class="mt-2 inline-block rounded-control bg-control px-2 py-1 text-[0.7rem] text-muted"

@@ -224,7 +224,11 @@
                             state.maxDownloads != null
                                 ? $msg('/ {p0} allowed', { p0: state.maxDownloads })
                                 : ''
-                        }}. Leave blank for unlimited downloads. Previews do not count. Each download start counts, including retries and downloads by you. A folder ZIP counts once; downloading a child separately counts once. The link closes when the limit is reached.
+                        }}. {{
+                            $msg(
+                                'Leave blank for unlimited downloads. Previews do not count. Each download start counts, including retries and downloads by you. A folder ZIP counts once; downloading a child separately counts once. The link closes when the limit is reached.'
+                            )
+                        }}
                     </p>
                 </div>
                 <p

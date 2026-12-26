@@ -182,7 +182,11 @@ export default defineEventHandler(async event => {
                     })
                 ])
 
-                const checkNames = (existing: string[], incoming: string[], label: string) => {
+                const checkNames = (
+                    existing: string[],
+                    incoming: string[],
+                    conflictMessage: (name: string) => string
+                ) => {
                     const names = new Set(
                         existing.map(name => {
                             return name.toLowerCase()
@@ -191,10 +195,7 @@ export default defineEventHandler(async event => {
 
                     for (const name of incoming) {
                         if (names.has(name.toLowerCase())) {
-                            throwError(
-                                409,
-                                `A ${label} named "${name}" already exists in the destination.`
-                            )
+                            throwError(409, conflictMessage(name))
                         }
 
                         names.add(name.toLowerCase())
@@ -212,7 +213,9 @@ export default defineEventHandler(async event => {
                     movingFolders.map(folder => {
                         return folder.name
                     }),
-                    'folder'
+                    name => {
+                        return `A folder named "${name}" already exists in the destination.`
+                    }
                 )
                 checkNames(
                     targetFiles.map(file => {
@@ -221,7 +224,9 @@ export default defineEventHandler(async event => {
                     movingFiles.map(file => {
                         return file.original_name
                     }),
-                    'file'
+                    name => {
+                        return `A file named "${name}" already exists in the destination.`
+                    }
                 )
                 checkNames(
                     targetNotes.map(note => {
@@ -230,7 +235,9 @@ export default defineEventHandler(async event => {
                     movingNotes.map(note => {
                         return note.title
                     }),
-                    'note'
+                    name => {
+                        return `A note named "${name}" already exists in the destination.`
+                    }
                 )
 
                 const updatedAt = new Date()

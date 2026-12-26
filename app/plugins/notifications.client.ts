@@ -39,7 +39,12 @@ export default defineNuxtPlugin(() => {
                         message:
                             status.level === 'full'
                                 ? localize('Free up some space before uploading more files.')
-                                : `${Math.floor(status.percent)}% of your storage is in use. Review your files or empty items you no longer need.`,
+                                : localize(
+                                    '{p0}% of your storage is in use. Review your files or empty items you no longer need.',
+                                    {
+                                        p0: Math.floor(status.percent)
+                                    }
+                                ),
                         kind: 'warning',
                         category: 'storage',
                         href: '/home',

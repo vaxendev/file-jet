@@ -11,7 +11,7 @@ export const useTrashActions = () => {
         }
 
         const trashIds = [...new Set(result.trashIds)]
-        const label = type ? type.charAt(0).toUpperCase() + type.slice(1) : 'Item'
+        const label = localizeItemType(type ?? 'item')
         const count = result.deletedIds.length
 
         openToast(

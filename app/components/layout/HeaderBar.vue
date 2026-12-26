@@ -32,7 +32,7 @@
                             size="1.2rem"
                         />
                         <span>
-                            {{ $msg('Back to') }} {{ $msg(fileHeader.returnName) }}
+                            {{ $msg('Back to {p0}', { p0: $msg(fileHeader.returnName) }) }}
                         </span>
                     </NuxtLink>
                     <span class="header-separator text-muted">

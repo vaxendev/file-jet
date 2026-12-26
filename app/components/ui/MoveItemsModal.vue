@@ -296,7 +296,7 @@ const destinationLabel = computed(() => {
 
     const destinationFolder = folderMap.value.get(destinationId.value)
 
-    return destinationFolder?.name ?? 'Folder'
+    return destinationFolder?.name ?? localize('Folder')
 })
 
 const breadcrumbs = computed(() => {

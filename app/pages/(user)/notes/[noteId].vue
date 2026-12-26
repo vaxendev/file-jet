@@ -247,7 +247,7 @@
             class="ml-3 text-accent"
             :to="returnPage.path"
         >
-            {{ $msg('Back to') }} {{ returnPage.name }}
+            {{ $msg('Back to {p0}', { p0: $msg(returnPage.name) }) }}
         </NuxtLink>
     </div>
 </template>
@@ -357,7 +357,7 @@ useDetailsHeader(
     'note',
     id,
     computed(() => {
-        return note.value?.title ?? 'Note'
+        return note.value?.title ?? localize('Note')
     }),
     returnPage
 )
@@ -497,13 +497,13 @@ const metadataRows = computed(() => {
             get label() {
                 return localize('Folder')
             },
-            value: item.folder?.name ?? 'None'
+            value: item.folder?.name ?? localize('None')
         },
         {
             get label() {
                 return localize('Favorite status')
             },
-            value: isFavorite.value ? 'Favorited' : localize('Not favorited')
+            value: isFavorite.value ? localize('Favorited') : localize('Not favorited')
         },
         {
             get label() {
@@ -523,7 +523,7 @@ const metadataRows = computed(() => {
             },
             value: sharing.expiresAt
                 ? new Date(sharing.expiresAt).toLocaleString(currentLocaleTag())
-                : 'Never'
+                : localize('Never')
         }
     ]
 })

@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
                         :key="kind"
                         :value="kind"
                     >
-                        {{ kind }}
+                        {{ $msg(kind) }}
                     </option>
                 </select>
             </label>

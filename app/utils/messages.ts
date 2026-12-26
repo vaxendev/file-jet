@@ -29,6 +29,30 @@ export const currentLocaleTag = () => {
 export const localizeItemType = (kind: string) => {
     return localize(itemTypeLabels[kind] ?? kind)
 }
+// The server stores these texts in English. Every other name belongs to the user and stays as it is.
+export const localizeActivityName = (type: string, name: string) => {
+    if (type !== 'batch') {
+        return name
+    }
+
+    const [, count = '', unit] = /^(\d+) uploaded (files|items)$/.exec(name) ?? []
+
+    if (unit === 'files') {
+        return localize('{p0} uploaded files', {
+            p0: count
+        })
+    }
+    if (unit === 'items') {
+        return localize('{p0} uploaded items', {
+            p0: count
+        })
+    }
+
+    return name
+}
+export const localizeActivityLocation = (location: string) => {
+    return location === 'Root' ? localize('Root') : location
+}
 export const localizeCount = (name: string, count: number) => {
     const i18n = activeApp()?.$i18n
     if (i18n) {

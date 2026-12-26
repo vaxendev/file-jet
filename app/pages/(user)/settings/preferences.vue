@@ -88,7 +88,7 @@
                                         v-if="draft.pageSize === 'auto'"
                                         class="mt-1 text-xs text-muted"
                                     >
-                                        12 in list view, 24 in grid view.
+                                        {{ $msg('12 in list view, 24 in grid view.') }}
                                     </p>
                                 </div>
                                 <div>

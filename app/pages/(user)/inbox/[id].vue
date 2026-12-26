@@ -373,7 +373,7 @@
                         </p>
                         <p class="mt-1 truncate text-xs text-muted">
                             {{ file.senderName || $msg('Anonymous sender') }} · <span :class="file.status === 'pending' ? 'text-warning' : ''">
-                                {{ reviewLabels[file.status] }}
+                                {{ $msg(reviewLabels[file.status]) }}
                             </span><span v-if="file.senderName"> {{ $msg('· self-reported') }}</span>
                         </p>
                         <p
@@ -482,7 +482,7 @@ const selectedIds = ref<string[]>([])
 
 const previewFile = ref<ReceivedFile | null>(null)
 const reviewLabels = {
-    pending: localize('Pending approval'),
+    pending: 'Pending approval',
     approved: 'Approved',
     rejected: 'Rejected'
 }

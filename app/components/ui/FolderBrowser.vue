@@ -183,7 +183,7 @@
                                     :data-label="$msg('Type')"
                                     class="item-meta-cell border-b border-b-divider px-4 py-3"
                                 >
-                                    {{ item.type }}
+                                    {{ $msg(item.type) }}
                                 </td>
                                 <td
                                     :data-label="$msg('Size')"

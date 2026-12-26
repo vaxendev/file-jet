@@ -257,7 +257,8 @@
                                                 {{ item.name }}
                                             </span>
                                             <span class="mt-1 block truncate text-xs text-muted">
-                                                {{ typeLabels[item.itemType] }} · {{ formatDate(item.createdAt, false) }}
+                                                {{ $msg(typeLabels[item.itemType]) }} ·
+                                                {{ formatDate(item.createdAt, false) }}
                                             </span>
                                         </div>
                                     </div>
@@ -286,7 +287,7 @@
                                             class="rounded-control px-2 py-1 text-xs"
                                             :class="statusClasses(item)"
                                         >
-                                            {{ statusLabels[itemStatus(item)] }}
+                                            {{ $msg(statusLabels[itemStatus(item)]) }}
                                         </span>
                                         <Icon
                                             v-if="item.hasPassword"
@@ -625,7 +626,7 @@ const typeLabels = {
 const statusLabels = {
     active: 'Active',
     expired: 'Expired',
-    limited: localize('Limit reached'),
+    limited: 'Limit reached',
     unavailable: 'Unavailable'
 }
 let requestId = 0

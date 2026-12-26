@@ -384,7 +384,7 @@ const busy = computed(() => {
 })
 
 const itemName = (item: TrashItem) => {
-    return item.original_name || item.name || 'Untitled'
+    return item.original_name || item.name || localize('Untitled')
 }
 const itemIcon = (item: TrashItem) => {
     if (item.item_type === 'folder') {
@@ -509,6 +509,12 @@ const emptyDescription = computed(() => {
     )
 })
 const deleteMessage = computed(() => {
+    if (emptyingTrash.value) {
+        return localize(
+            'Permanently delete everything in your trash? Folder contents will also be deleted. This cannot be undone.'
+        )
+    }
+
     const label =
         deleteTargets.value.length === 1
             ? `"${itemName(deleteTargets.value[0]!)}"`
@@ -518,7 +524,7 @@ const deleteMessage = computed(() => {
     return localize(
         'Permanently delete {p0}? Folder contents will also be deleted. This cannot be undone.',
         {
-            p0: emptyingTrash.value ? 'everything in your trash' : label
+            p0: label
         }
     )
 })

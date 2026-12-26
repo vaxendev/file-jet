@@ -91,7 +91,7 @@ const handleLogin = async () => {
 
     if (!result.success) {
         openToast(
-            localize(result.error.issues[0]?.message || localize('Geçersiz bilgiler.')),
+            localize(result.error.issues[0]?.message || 'Invalid credentials.'),
             'error'
         )
 

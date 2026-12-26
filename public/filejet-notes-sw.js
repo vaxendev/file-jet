@@ -1,4 +1,4 @@
-const CACHE = 'filejet-offline-shell-v7'
+const CACHE = 'filejet-offline-shell-v8'
 const ASSETS = [
     '/offline-notes.html',
     '/filejet-offline/store.js',

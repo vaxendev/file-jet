@@ -72,14 +72,28 @@ const scan = async (item: QuarantineEntry) => {
         busy.value = ''
     }
 }
+const confirmLabels: Record<QuarantineEntry['kind'], string> = {
+    file: 'Move to trash?',
+    version: 'Delete version?',
+    inbox: 'Reject file?',
+    trash: 'Delete permanently?',
+    upload: 'Discard upload?'
+}
+const locationLabel = (item: QuarantineEntry) => {
+    if (item.kind === 'inbox') {
+        return localize('Inbox · {p0}', {
+            p0: item.location.replace('Inbox · ', '')
+        })
+    }
+
+    return localize(item.location)
+}
 const remove = async (item: QuarantineEntry) => {
     if (
         busy.value ||
         !(await confirm({
             get title() {
-                return localize('{p0}?', {
-                    p0: item.deleteLabel
-                })
+                return localize(confirmLabels[item.kind])
             },
             message:
                 item.kind === 'file'
@@ -201,7 +215,7 @@ onMounted(() => {
                                 {{ item.name }}
                             </h3>
                             <p class="mt-1 mb-0 text-xs text-muted">
-                                {{ item.location }} · {{
+                                {{ locationLabel(item) }} · {{
                                     Number(item.size).toLocaleString(
                                         currentLocaleTag()
                                     )
