@@ -171,8 +171,8 @@
                         }}
                     </p>
                     <div
-                        class="rename-input-group flex min-w-0 items-stretch overflow-hidden
-                            rounded-control border border-control-border
+                        class="rename-input-group flex h-control min-w-0 items-stretch
+                            overflow-hidden rounded-control border border-control-border
                             focus-within:border-accent"
                     >
                         <input
@@ -180,7 +180,7 @@
                             ref="nameInput"
                             v-model="editingFileName"
                             type="text"
-                            class="name-input h-control w-full min-w-0 flex-1 rounded-none border-0
+                            class="name-input h-full w-full min-w-0 flex-1 rounded-none border-0
                                 bg-control px-3 py-2 text-sm leading-normal text-foreground
                                 outline-none focus:border-accent is-invalid:border-danger"
                             :class="{ invalid: Boolean(renameError) }"

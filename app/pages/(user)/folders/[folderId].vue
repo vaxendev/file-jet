@@ -173,7 +173,7 @@
                 <div class="edit-actions flex flex-wrap justify-end gap-3">
                     <button
                         class="min-h-control min-w-0 cursor-pointer rounded-control border
-                            border-control-border bg-control px-3 py-2 text-content
+                            border-control-border bg-control px-3 py-1.5 text-content
                             hover:enabled:bg-divider disabled:cursor-not-allowed
                             disabled:opacity-60"
                         type="button"
@@ -185,7 +185,7 @@
                     <button
                         type="submit"
                         class="primary min-h-control min-w-0 cursor-pointer rounded-control border
-                            border-primary bg-primary px-3 py-2 text-on-primary
+                            border-primary bg-primary px-3 py-1.5 text-on-primary
                             hover:enabled:bg-primary/85 disabled:cursor-not-allowed
                             disabled:opacity-60"
                         :disabled="busy || !dirty"
@@ -208,7 +208,7 @@
         </p>
         <button
             class="min-h-control min-w-0 cursor-pointer rounded-control border
-                border-control-border bg-control px-3 py-2 text-content hover:enabled:bg-divider
+                border-control-border bg-control px-3 py-1.5 text-content hover:enabled:bg-divider
                 disabled:cursor-not-allowed disabled:opacity-60"
             type="button"
             @click="refresh()"

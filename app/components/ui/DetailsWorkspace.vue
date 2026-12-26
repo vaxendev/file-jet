@@ -77,30 +77,10 @@
 </template>
 
 <script setup lang="ts">
-import type { DetailTab } from '~/utils/detailTabs'
+import type { DetailsInfoCardProps, DetailTab } from '~/utils/detailTabs'
 import type { ShareState } from '~~/shared/types/share'
 
-type DetailAction = 'download' | 'favorite' | 'rename' | 'delete'
-
-const props = defineProps<{
-    title: string
-    summary: string
-    itemId: string
-    itemType: 'file' | 'folder' | 'note'
-    metadata: {
-        label: string
-        value: string | number | null
-    }[]
-    share: ShareState
-    tags?: string[]
-    isFavorite: boolean
-    busy: boolean
-    disabledActions?: Partial<Record<DetailAction | 'tabs', boolean>>
-    pendingActions?: Partial<Record<DetailAction, boolean>>
-    backLabel?: string
-    deleteLabel?: string
-    selectTab?: (tab: DetailTab) => void | Promise<void>
-}>()
+const props = defineProps<DetailsInfoCardProps>()
 
 defineEmits<{
     download: []

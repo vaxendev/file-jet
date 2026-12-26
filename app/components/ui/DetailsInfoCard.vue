@@ -194,30 +194,14 @@
 </template>
 
 <script setup lang="ts">
-import { detailTabs, nextDetailTab, type DetailTab } from '~/utils/detailTabs'
+import {
+    detailTabs,
+    nextDetailTab,
+    type DetailAction,
+    type DetailsInfoCardProps,
+    type DetailTab
+} from '~/utils/detailTabs'
 import type { ShareState } from '~~/shared/types/share'
-
-type DetailAction = 'download' | 'favorite' | 'rename' | 'delete'
-
-interface DetailsInfoCardProps {
-    title: string
-    summary: string
-    itemId: string
-    itemType: 'file' | 'folder' | 'note'
-    metadata: {
-        label: string
-        value: string | number | null
-    }[]
-    share: ShareState
-    tags?: string[]
-    isFavorite: boolean
-    busy: boolean
-    disabledActions?: Partial<Record<DetailAction | 'tabs', boolean>>
-    pendingActions?: Partial<Record<DetailAction, boolean>>
-    backLabel?: string
-    deleteLabel?: string
-    selectTab?: (tab: DetailTab) => void | Promise<void>
-}
 
 const props = defineProps<DetailsInfoCardProps>()
 
