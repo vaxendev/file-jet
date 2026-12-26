@@ -41,6 +41,15 @@
     width: 100%;
     border: 0;
     border-radius: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* The drawer scrolls as a whole, so the footer stays reachable on short screens. */
+
+.navigation-sheet .sidebar-panel > nav {
+    flex: 1 0 auto;
+    overflow: visible;
 }
 
 .navigation-sheet .logo-area {
@@ -68,6 +77,26 @@
 
 .sidebar-panel .logo-area {
     flex-shrink: 0;
+}
+
+/* Desktop sidebars normally scroll only their links; very short windows scroll it all. */
+
+@media (max-height: 31.25rem) {
+    .sidebar-panel {
+        overflow-y: auto;
+    }
+
+    .sidebar-panel > nav {
+        flex: 1 0 auto;
+        overflow: visible;
+    }
+}
+
+/* Room for focus outlines at the clipped edges, without moving the content. */
+
+:is(.user-content, .admin-content) {
+    margin: -0.375rem;
+    padding: 0.375rem;
 }
 
 .search-box {
@@ -117,6 +146,13 @@
         overscroll-behavior-y: contain;
     }
 
+    /* Detail pages fill the screen here, so their main area has no outer margin. */
+
+    .is-detail-page .user-content {
+        margin: 0;
+        padding: 0;
+    }
+
     /* The page owns vertical scrolling on compact screens, including detail panels. */
 
     .user-content > * {
@@ -133,8 +169,12 @@
 
     .user-content .selection-region {
         position: sticky;
-        bottom: 0;
+        bottom: 0.375rem;
         z-index: 30;
+    }
+
+    .is-detail-page .user-content .selection-region {
+        bottom: 0;
     }
 
     .user-content .view-content {

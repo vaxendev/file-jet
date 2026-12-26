@@ -72,3 +72,29 @@ test('notification filters fill the control height on compact and touch screens'
     const block = notifications.slice(start, notifications.indexOf('\n}', start))
     assert.match(block, /\.notification-tabs button \{\s+min-height: var\(--spacing-control\);/)
 })
+
+test('drawer scrolls as a whole so the footer stays reachable', () => {
+    const panel = declarationsOf(responsive, '.navigation-sheet .sidebar-panel')
+    assert.ok(panel.includes('overflow-y: auto'))
+
+    const navigation = declarationsOf(responsive, '.navigation-sheet .sidebar-panel > nav')
+    assert.ok(navigation.includes('flex: 1 0 auto'))
+    assert.ok(navigation.includes('overflow: visible'))
+})
+
+test('desktop sidebars scroll as a whole only in very short windows', () => {
+    const start = responsive.indexOf('@media (max-height: 31.25rem) {')
+    assert.notEqual(start, -1)
+    const block = responsive.slice(start, responsive.indexOf('\n}', start))
+    assert.match(block, /\.sidebar-panel \{\s+overflow-y: auto;/)
+    assert.match(block, /\.sidebar-panel > nav \{\s+flex: 1 0 auto;\s+overflow: visible;/)
+})
+
+test('both layouts leave room for focus outlines at the edges of main', () => {
+    assert.match(userLayout, /<main class="user-content /)
+    assert.match(adminLayout, /class="admin-content /)
+    assert.deepEqual(declarationsOf(responsive, ':is(.user-content, .admin-content)'), [
+        'margin: -0.375rem',
+        'padding: 0.375rem'
+    ])
+})

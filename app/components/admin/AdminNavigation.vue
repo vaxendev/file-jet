@@ -3,7 +3,8 @@
         <NuxtLink
             to="/admin"
             :aria-label="$msg('FileJet administration home')"
-            class="logo-area flex items-center gap-2 rounded-control no-underline"
+            class="logo-area flex h-12 w-fit items-center gap-1 overflow-hidden rounded-control
+                px-2 no-underline"
         >
             <BrandMark />
             <div>
@@ -63,36 +64,38 @@
                     </p>
                 </div>
             </div>
-            <NuxtLink
-                to="/home"
-                class="sidebar-item"
-            >
-                <Icon
-                    name="solar:arrow-left-linear"
-                    size="20"
-                    class="shrink-0"
-                    aria-hidden="true"
-                />
-                <span class="min-w-0 truncate">
-                    {{ $msg('Back to workspace') }}
-                </span>
-            </NuxtLink>
-            <button
-                type="button"
-                class="sidebar-item text-danger!"
-                :disabled="isSigningOut"
-                @click="requestLogout"
-            >
-                <Icon
-                    name="solar:logout-2-linear"
-                    size="20"
-                    class="shrink-0"
-                    aria-hidden="true"
-                />
-                <span class="min-w-0 truncate">
-                    {{ isSigningOut ? $msg('Logging out…') : $msg('Log out') }}
-                </span>
-            </button>
+            <div class="flex flex-col gap-1">
+                <NuxtLink
+                    to="/home"
+                    class="sidebar-item"
+                >
+                    <Icon
+                        name="solar:arrow-left-linear"
+                        size="20"
+                        class="shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span class="min-w-0 truncate">
+                        {{ $msg('Back to workspace') }}
+                    </span>
+                </NuxtLink>
+                <button
+                    type="button"
+                    class="sidebar-item text-danger!"
+                    :disabled="isSigningOut"
+                    @click="requestLogout"
+                >
+                    <Icon
+                        name="solar:logout-2-linear"
+                        size="20"
+                        class="shrink-0"
+                        aria-hidden="true"
+                    />
+                    <span class="min-w-0 truncate">
+                        {{ isSigningOut ? $msg('Logging out…') : $msg('Log out') }}
+                    </span>
+                </button>
+            </div>
         </div>
     </div>
 </template>
