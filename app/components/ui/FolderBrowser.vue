@@ -553,10 +553,14 @@ watch(activeTag, () => {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 0.5rem;
     }
-    .contents-search {
-        grid-column: 1 / -1;
-    }
-    .is-read-only .contents-display-controls {
+
+    /*
+     * Search and the tag filter share the first row; sort and view fill the second.
+     * Server-rendered search boxes miss scoped rules, so the layout must not need them.
+     */
+
+    .is-read-only .contents-search,
+    .contents-display-controls {
         grid-column: 1 / -1;
     }
 }
