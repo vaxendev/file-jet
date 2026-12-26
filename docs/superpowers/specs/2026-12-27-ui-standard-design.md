@@ -30,7 +30,7 @@ Değerler tek yerde, `app/assets/css/tailwind.css` içinde tanımlanır:
 - **Izgara kartı:** Görsel kenara yakın kalır, metin 16px içeriden başlar.
 - **Kenar çubuğu:** Her rotada 256px, 16px köşe, 16px iç boşluk; etkin öğe yumuşak vurgu rengindedir. Yönetim çubuğu aynı ortak sınıfları kullanır.
 - **Mobil çekmece:** Kullanıcı ve yönetim için `min(20rem, 100vw - 3rem)`, köşesiz; içindeki çubukta ikinci bir çerçeve olmaz.
-- **Kontroller:** Satır ve kart içindeki küçük ikon butonları 32px, diğerleri kontrol yüksekliğindedir. Dokunmatikte 44px'lik dokunma alanı korunur. Metin alanlarının yüksekliği değişmez.
+- **Kontroller:** Satır ve kart içindeki küçük ikon butonları 32px, diğerleri kontrol yüksekliğindedir. Dokunmatikte 44px'lik dokunma alanı korunur. Sekme ve seçim şeritlerinin dış yüksekliği her ekranda komşu kontrollerle aynıdır; içindeki öğe şeritten 8px kısadır, dokunma alanı ise şeridin 44px'lik yüksekliğinin tamamını kaplar. Metin alanlarının yüksekliği değişmez.
 - **Detay sayfaları:** Dosya, klasör ve not aynı çerçeveyi (`DetailsWorkspace`) ve aynı bilgi kartını (`DetailsInfoCard`) kullanır. Dosyaya özgü yeniden adlandırma, tarama, sürüm geçmişi ve görsel düzenleme davranışı korunur.
 - **Mobil alt panel:** Yalnızca üst köşeler 16px'tir.
 - **Diğer ekranlar:** Giriş, herkese açık paylaşım, dosya isteği, hata sayfası ve çevrimdışı düzenleyici de aynı değerleri kullanır.

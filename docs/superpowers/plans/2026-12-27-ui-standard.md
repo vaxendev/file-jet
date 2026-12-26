@@ -136,15 +136,25 @@ git diff --stat                                                      # only this
 
 /* Track and items together equal one control height. */
 @utility control-track {
-    @apply min-h-control rounded-control p-0.75;
+    @apply rounded-control p-0.75;
+    min-height: var(--spacing-control);
 }
 
 @utility control-track-item {
-    @apply min-h-[calc(var(--spacing-control)-0.5rem)] rounded-small;
+    @apply relative rounded-small;
+    min-height: calc(var(--spacing-control) - 0.5rem);
+
+    @media (max-width: 1100px), (pointer: coarse) {
+        &::before {
+            position: absolute;
+            inset: -0.25rem -1px;
+            content: '';
+        }
+    }
 }
 ```
 
-`control-track` assumes a 1px border from its consumer: 32 + 6 + 2 = 40px.
+`control-track` assumes a 1px border from its consumer: 32 + 6 + 2 = 40px, and 36 + 6 + 2 = 44px on touch. The pseudo-element covers the track's padding and border, so each item keeps a 44px-high hit area. A track needs an item gap of at least 2px and must not clip its items.
 
   Existing rules: base buttons and fields `rounded-control`; base checkbox and `file-checkbox` `rounded-small`; `:where(dialog, …)` `rounded-panel`; `grid-name-input` `rounded-small`.
 - [ ] **Step 6: Run the checks** with `app/assets/css/tailwind.css` as the file. The full guard scan still fails here; that is the worklist.
@@ -189,12 +199,12 @@ git diff --stat                                                      # only this
   - `.header-bar` at 600px: `padding-inline: 1rem`.
   - Delete the 600px `padding`, `gap` and `border-radius` of `.items-grid .file-card`, the `border-radius` of `.items-grid .file-preview`, and the `.file-information`, `.folder-heading`, `.preview-heading` paddings of 0.75rem. Tasks 3, 4 and 6 set the final values in the components.
   - Mobile table row: panel radius; its first thumbnail: control radius; `.shared-table` input: control radius. `.mobile-item-table .file-table-cell`: padding `0.5rem 1rem`.
-  - `.filter-btn`: both heights become `calc(var(--spacing-control) - 0.5rem)`; `padding-block: 0.25rem` in the 800px rule.
+  - `.filter-btn`: no own height, `control-track-item` supplies it; `padding-block: 0.25rem` in the 800px rule. At 1100px or on touch `.item-filters` wraps with `row-gap: 0.5rem` instead of scrolling, so hit areas are neither clipped nor overlapping.
   - `.page-button`: at 600px only `min-width: 2rem; flex-shrink: 1`; delete the `~ .pagination .page-button` size and radius rule. `Pagination.vue` supplies the token size.
   - Touch block: replace `2.75rem` with `var(--spacing-control)`, add `.trash-icon-button` and `.dismiss-button` to the icon-button list, and remove `.detail-tabs button` from the menu-item list because the track supplies its height.
   - `.toast--trash-inline` at 500px: `padding-inline: 1rem`.
 - [ ] **Step 8: `account-menu.css`.** Popover: panel. Trigger, menu item, storage box, normal and large avatar: control; header avatar: small. Storage box padding `1rem`. Header trigger `min-height: var(--spacing-control)`. Avatar sizes stay.
-- [ ] **Step 9: `notifications.css`.** Panel: panel radius. Theme shortcut and trigger: control radius and token size, also in the 1100px rule. Tab track: control radius, `min-height: var(--spacing-control)`. Tab buttons: small radius, `min-height: calc(var(--spacing-control) - 0.5rem)`; remove their touch `min-height`. Icon button: `2rem`, control radius. Count badge and empty-state tile: control. Entry icon (36px): small. Touch paddings: heading and entry `1rem`.
+- [ ] **Step 9: `notifications.css`.** Panel: panel radius. Theme shortcut and trigger: control radius and token size, also in the 1100px rule. Tab track: `control-track`. Tab buttons: `control-track-item`, no own height or radius. Icon button: `2rem`, control radius. Count badge and empty-state tile: control. Entry icon (36px): small. Touch paddings: heading and entry `1rem`.
 - [ ] **Step 10: Run the shell tests and the task checks.** Expected: PASS.
 - [ ] **Step 11: Commit** `Unify sidebars, headers and mobile drawers`.
 
@@ -276,7 +286,7 @@ interface DetailsInfoCardProps {
   - Note version dialog: `rounded-panel`, content `max-phone:p-4`; diff and textarea `rounded-control p-4`.
   - `MarkdownEditor`: mode switch `control-track` with `control-track-item`; textarea and preview `rounded-control p-4`.
   - `MarkdownContent`: inline code small; `pre` and images control.
-  - `ImageViewer`: zoom bar control radius, its buttons small; tool buttons and position label control; `2.75rem` becomes `var(--spacing-control)`.
+  - `ImageViewer`: zoom bar `control-track`, its buttons `control-track-item` with a 2px gap; tool buttons and position label control; `2.75rem` becomes `var(--spacing-control)`.
 - [ ] **Step 8: `details-mobile.css`.** Menu: panel radius. Sheet: `var(--radius-panel) var(--radius-panel) 0 0`, inline and bottom padding `max(1rem, env(...))`. `.details-bar-button` and menu buttons: token size.
 - [ ] **Step 9: Run the details tests and the task checks.** Then compare against `git show HEAD:"app/pages/(user)/files/[id].vue"` and confirm: Escape cancels rename; Edit by click focuses and selects the name; Edit by arrow key leaves focus on the tab; no tab change while saving; image edit, gallery, scan and version history are still wired.
 - [ ] **Step 10: Commit** `Share one details card across files, folders and notes`.
@@ -295,7 +305,7 @@ interface DetailsInfoCardProps {
 - [ ] **Step 2: Shared controls.**
   - `SearchBox`: `ui.base` is `h-control bg-surface ring-divider`. `UploadButton` and sort trigger: `h-control`. `TagFilter`: `h-control rounded-control`.
   - `SortDropdown`: `ui` is `content: 'min-w-40 rounded-panel'`, `item: 'px-3'`.
-  - `ViewSwitcher`: `control-track h-control`; buttons keep `h-full` and take `rounded-small`.
+  - `ViewSwitcher`: `control-track items-stretch`; buttons `control-track-item rounded-small!`.
   - `ItemFilters`: `control-track items-stretch`, replacing `items-center`, `p-1` and the radius; buttons `control-track-item` without `h-9`.
   - `Pagination`: buttons `size-control rounded-control`.
 - [ ] **Step 3: `ItemGridCard`.** Card `rounded-panel p-2`; media `rounded-control`; `.file-details` `px-2 pb-2`. With the 8px card padding the text starts 16px from the edge.
@@ -330,7 +340,7 @@ interface DetailsInfoCardProps {
 
 - [ ] **Step 1: Run the guard on these files** and keep the output. Expected: exit 1.
 - [ ] **Step 2: `inbox.css`.** Button and input: control radius, `min-height: var(--spacing-control)`; input padding `0.5rem 0.75rem` (the old padding forces 44px). Icon: control radius, `2rem` square, and `var(--spacing-control)` under `(pointer: coarse), (max-width: 600px)`.
-- [ ] **Step 3: `themes.css`.** Choice card and account theme track: control. Theme sample and account theme button: small. Sample lines: `999px`. Account theme button `min-height: calc(var(--spacing-control) - 0.5rem)`.
+- [ ] **Step 3: `themes.css`.** Choice card: control. Theme sample: small. Sample lines: `999px`. Account theme track and buttons: `control-track` and `control-track-item`, no own height or radius.
 - [ ] **Step 4: User pages.**
   - `activity.vue`: filter bar and list `rounded-panel p-4`; `.history-input` `min-h-control`; type badge `rounded-control`.
   - `quarantine.vue`: outer list box `rounded-panel p-4`; inner items `rounded-control`.
@@ -370,7 +380,7 @@ interface DetailsInfoCardProps {
   - `shared/[token].vue`: cards, content boxes and image `rounded-panel`; icon tiles, badges and status `rounded-control`; password input `h-control`; visibility toggle and fullscreen button `size-control`; `.download-btn` `min-h-control px-4 py-2`; download message `short-screen:p-4`.
   - `SharedFolderContents`: overlay `rounded-panel`; `.folder-button` `inline-flex min-h-control items-center px-3 py-2`. Heading paddings stay `p-5`.
   - `error.vue`: card panel radius; link control radius, `min-height: var(--spacing-control)`, `padding-block: 0.5rem`.
-- [ ] **Step 6: Offline editor.** In `:root` add `--radius-panel: 16px; --radius-control: 12px; --radius-small: 8px; --control: 40px`, and set `--control: 44px` under `(max-width: 1100px), (pointer: coarse)`. Buttons and fields: `border-radius: var(--radius-control)`; `button`, `input`, `select`: `min-height: var(--control)` with `padding: 8px 12px`; textarea keeps its padding and height. At 650px, horizontal padding of `header`, `#status`, `main` and `footer` becomes 16px; vertical stays 12px.
+- [ ] **Step 6: Offline editor.** In `:root` add `--radius-panel: 16px; --radius-control: 12px; --radius-small: 8px; --control: 40px`, and set `--control: 44px` under `(max-width: 1100px), (pointer: coarse)`. Buttons and fields: `border-radius: var(--radius-control)`; `button`, `input`, `select`: `min-height: var(--control)` with `padding: 8px 12px`; textarea keeps its padding and height. At 650px, the padding of `header`, `#status`, `main` and `footer` becomes 16px on all sides.
 - [ ] **Step 7: Set `CACHE` in `filejet-notes-sw.js` to `filejet-offline-shell-v7`.** Without it, installed clients keep the old stylesheet.
 - [ ] **Step 8: Run the task checks.** Expected: exit 0.
 - [ ] **Step 9: Commit** `Apply UI standard to dialogs, public pages and offline editor`.
