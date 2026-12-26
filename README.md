@@ -395,7 +395,7 @@ npm run build
 npm run preview
 ```
 
-Use the focused Node test suites, source-style checks, type checking and a production build to validate changes. Tests use isolated dependencies and do not access the real database. Browser and service integration checks still require a development instance.
+Use the focused Node test suites, source-style checks, type checking and a production build to validate changes. `npm run check:style` also rejects corner radii outside the shared panel, control and small sizes. Tests use isolated dependencies and do not access the real database. Browser and service integration checks still require a development instance.
 
 To recover journaled files left by interrupted uploads, first stop **all** FileJet instances and workers, then run from the project root:
 

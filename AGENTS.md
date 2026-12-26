@@ -38,6 +38,9 @@ Temel ilke: **Okunabilirlik > Kısalık.** Mevcut mimariyi, özellikleri ve davr
 - `pre`/`textarea` içeriğini ve anlamlı inline metin boşluklarını koru; gerekli inline istisnaları açıkça kaydet. Formatter elementleri sıkıştırırsa çok satırlı biçimi sonradan koru.
 - Class sırasını tutarlı tut. Tekrarları/etkisiz utility'leri ve özel CSS'i ancak kullanım ve tam eşdeğerlik doğrulanınca kaldır.
 - Arbitrary değerleri yalnızca birebir standart eşdeğeri varsa değiştir. Renk, ölçü, spacing, animasyon, responsive sınır, tema/dark mode ve tasarımı koru.
+- Köşeler: kart, panel, pencere ve menüde `rounded-panel` (16px); buton, giriş, rozet ve iç kutuda `rounded-control` (12px); onay kutusu, şerit içi öğe ve küçük resimde `rounded-small` (8px). `npm run check:style` başka köşe değerlerini reddeder.
+- Kutu metni kenardan en az 16px içeride başlar; tek satırlık çubukta dikey boşluk 12px olabilir. Kenar çubuğu `sidebar` (256px), buton, giriş ve sekme `control` (40px; 1100px ve altında ya da dokunmatikte 44px) ölçüsünü kullanır.
+- Sekme ve seçim şeritleri `control-track` ile `control-track-item` kullanır. Şerit her ekranda komşu kontrollerle aynı yüksekliktedir; öğelerin arasında en az 2px boşluk bırak ve öğeleri kırpma, dokunma alanı şeridi kaplar.
 - Ortak fontlar için mevcut global sistemi kullan; monospace/özel fontları koru.
 - Localization anahtarları, çeviri metinleri, interpolation ve çoğul yapıları korunmalıdır. Generated katalogları elle değiştirme.
 
