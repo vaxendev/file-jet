@@ -28,8 +28,8 @@
         >
             <NuxtLink
                 v-if="folder.parent"
-                class="parent-link flex items-center gap-2 pt-5 pr-5 pb-0 pl-5 text-sm leading-[inherit]
-                    text-accent no-underline"
+                class="parent-link flex items-center gap-2 pt-5 pr-5 pb-0 pl-5 text-sm
+                    leading-[inherit] text-accent no-underline max-phone:px-4"
                 :to="`/folders/${folder.parent.id}`"
             >
                 <Icon name="solar:arrow-left-linear" />
@@ -79,9 +79,9 @@
             </FolderBrowser>
             <div
                 v-if="isDragging && !busy && !pending"
-                class="folder-drop-overlay pointer-events-none absolute inset-2 z-20 flex items-center
-                    justify-center rounded-[18px] border-2 border-dashed border-accent bg-canvas p-4
-                    text-foreground"
+                class="folder-drop-overlay pointer-events-none absolute inset-2 z-20 flex
+                    items-center justify-center rounded-control border-2 border-dashed
+                    border-accent bg-canvas p-4 text-foreground"
             >
                 <div
                     class="folder-drop-message flex max-w-full flex-col items-center gap-[0.65rem]
@@ -149,8 +149,8 @@
                     {{ $msg('Folder name') }}
                 </label>
                 <input
-                    class="min-w-0 rounded-md border border-control-border bg-control px-3 py-2.5
-                        text-content focus:border-accent focus:outline-none"
+                    class="h-control min-w-0 rounded-control border border-control-border
+                        bg-control px-3 text-content focus:border-accent focus:outline-none"
                     id="folder-name"
                     ref="nameInput"
                     v-model="draftName"
@@ -172,9 +172,10 @@
                 </p>
                 <div class="edit-actions flex flex-wrap justify-end gap-3">
                     <button
-                        class="min-w-0 cursor-pointer rounded-md border border-control-border bg-control
-                            px-3 py-2.5 text-content hover:enabled:bg-divider
-                            disabled:cursor-not-allowed disabled:opacity-60"
+                        class="min-h-control min-w-0 cursor-pointer rounded-control border
+                            border-control-border bg-control px-3 py-2 text-content
+                            hover:enabled:bg-divider disabled:cursor-not-allowed
+                            disabled:opacity-60"
                         type="button"
                         :disabled="busy"
                         @click="cancelRename"
@@ -183,9 +184,10 @@
                     </button>
                     <button
                         type="submit"
-                        class="primary min-w-0 cursor-pointer rounded-md border border-primary
-                            bg-primary px-3 py-2.5 text-on-primary hover:enabled:bg-primary/85
-                            disabled:cursor-not-allowed disabled:opacity-60"
+                        class="primary min-h-control min-w-0 cursor-pointer rounded-control border
+                            border-primary bg-primary px-3 py-2 text-on-primary
+                            hover:enabled:bg-primary/85 disabled:cursor-not-allowed
+                            disabled:opacity-60"
                         :disabled="busy || !dirty"
                     >
                         {{ isSaving ? $msg('Saving...') : $msg('Save') }}
@@ -196,7 +198,7 @@
     </DetailsWorkspace>
     <div
         v-else
-        class="detail-error p-5 text-content"
+        class="detail-error rounded-panel border border-divider bg-surface p-6 text-content"
     >
         <h1>
             {{ $msg('Unable to load folder') }}
@@ -205,8 +207,9 @@
             {{ $msg('The folder could not be found or accessed.') }}
         </p>
         <button
-            class="min-w-0 cursor-pointer rounded-md border border-control-border bg-control px-3 py-2.5
-                text-content hover:enabled:bg-divider disabled:cursor-not-allowed disabled:opacity-60"
+            class="min-h-control min-w-0 cursor-pointer rounded-control border
+                border-control-border bg-control px-3 py-2 text-content hover:enabled:bg-divider
+                disabled:cursor-not-allowed disabled:opacity-60"
             type="button"
             @click="refresh()"
         >

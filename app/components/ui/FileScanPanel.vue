@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
 </script>
 <template>
     <section
-        class="file-scan-panel rounded-xl border border-divider bg-surface p-4"
+        class="file-scan-panel rounded-panel border border-divider bg-surface p-4"
         :class="{ 'border-danger!': state?.status === 'infected' }"
     >
         <div class="flex flex-wrap items-center justify-between gap-2">

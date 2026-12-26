@@ -3,7 +3,7 @@
         :class="
             embedded
                 ? 'mt-4 border-t border-divider pt-4'
-                : 'rounded-xl border border-divider bg-surface p-4'
+                : 'rounded-panel border border-divider bg-surface p-4'
         "
     >
         <h2 class="font-semibold text-foreground">
@@ -20,8 +20,8 @@
             <li
                 v-for="tag in current"
                 :key="tag"
-                class="flex max-w-full items-center gap-1 rounded-md bg-accent/10 px-2 py-1 text-xs
-                    text-accent"
+                class="flex max-w-full items-center gap-1 rounded-control bg-accent/10 px-2 py-1
+                    text-xs text-accent"
             >
                 <span
                     class="truncate"
@@ -33,7 +33,7 @@
                     type="button"
                     :aria-label="$msg('Remove tag {p0}', { p0: tag })"
                     :disabled="saving"
-                    class="shrink-0 rounded p-1 hover:bg-accent/10"
+                    class="shrink-0 rounded-small p-1 hover:bg-accent/10"
                     @click="
                         save(
                             current.filter(value => {

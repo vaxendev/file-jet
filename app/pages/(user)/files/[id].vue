@@ -1,518 +1,273 @@
 <template>
-    <div
+    <DetailsWorkspace
         v-if="file"
-        class="file-page grid size-full min-h-0 min-w-0 grid-cols-[minmax(0,_1fr)_27rem] gap-4
-            max-preview:h-auto max-preview:min-h-full max-preview:grid-cols-1
-            details-middle:grid-cols-[minmax(0,_1fr)_22rem] details-middle:gap-3"
+        ref="workspace"
+        v-model="activeTab"
+        :title="displayFileName"
+        :summary="summary"
+        :item-id="file.id"
+        item-type="file"
+        :metadata="metadataRows"
+        :share="shareStatus"
+        :tags="file.tags"
+        :is-favorite="isFileFavorite(file.id)"
+        :busy="busy"
+        :disabled-actions="disabledActions"
+        :pending-actions="pendingActions"
+        :back-label="$msg('Back to {p0}', { p0: returnPage.name })"
+        :delete-label="$msg('Delete file')"
+        :select-tab="selectTab"
+        @back="goBack"
+        @download="handleDownload(file.id)"
+        @favorite="handleFavorite(file)"
+        @rename="startRename"
+        @delete="handleDelete(file.id)"
+        @scan="scanFromMenu"
+        @share-changed="handleShareChanged"
+        @tags-changed="file.tags = $event"
     >
-        <DetailsMobileBar
-            :title="displayFileName"
-            item-type="file"
-            :is-favorite="isFileFavorite(file.id)"
-            :busy="isDeleting || isSavingRename || isDownloading || isUpdatingFavorite"
-            :inert="mobilePanelOpen"
-            @back="goBack"
-            @select="selectMobileTab"
-            @download="handleDownload(file.id)"
-            @favorite="handleFavorite(file)"
-            @delete="handleDelete(file.id)"
-            @scan="scanFromMenu"
-        />
-        <section
-            :inert="mobilePanelOpen"
-            class="file-workspace flex min-h-0 min-w-0 flex-col gap-3"
+        <div
+            class="preview-content flex min-h-0 min-w-0 flex-1 items-center justify-center
+                overflow-auto p-5 max-phone:p-4 text-preview:block
+                text-preview:overscroll-contain"
+            :class="{ 'text-preview': isText && !previewError }"
         >
             <div
-                class="preview-card flex min-h-0 flex-1 overflow-hidden rounded-3xl border
-                    border-divider bg-surface max-preview:h-144 max-preview:flex-none max-phone:h-96"
+                v-if="
+                    scanState &&
+                    ['infected', 'error', 'scanning'].includes(scanState.status)
+                "
+                class="preview-message flex max-w-96 flex-col items-center gap-3 text-center
+                    text-sm text-content"
             >
-                <div
-                    class="preview-content flex min-h-0 min-w-0 flex-1 items-center justify-center
-                        overflow-auto p-5 max-phone:p-3 text-preview:block
-                        text-preview:overscroll-contain"
-                    :class="{ 'text-preview': isText && !previewError }"
+                <Icon
+                    name="solar:shield-check-linear"
+                    size="3rem"
+                    :class="scanState.status === 'infected' ? 'text-danger' : 'text-accent'"
+                />
+                <strong>
+                    {{
+                        scanDescription
+                    }}
+                </strong>
+                <p
+                    v-if="scanState.message"
+                    class="text-xs leading-5 text-muted"
                 >
-                    <div
-                        v-if="
-                            scanState &&
-                            ['infected', 'error', 'scanning'].includes(scanState.status)
-                        "
-                        class="preview-message flex max-w-96 flex-col items-center gap-3 text-center
-                            text-sm text-content"
-                    >
-                        <Icon
-                            name="solar:shield-check-linear"
-                            size="3rem"
-                            :class="scanState.status === 'infected' ? 'text-danger' : 'text-accent'"
-                        />
-                        <strong>
-                            {{
-                                scanDescription
-                            }}
-                        </strong>
-                        <p
-                            v-if="scanState.message"
-                            class="text-xs leading-5 text-muted"
-                        >
-                            {{ scanState.message }}
-                        </p>
-                        <button
-                            type="button"
-                            class="inbox-button"
-                            @click="showVirusProtection"
-                        >
-                            {{ $msg('Virus protection') }}
-                        </button>
-                    </div>
-                    <div
-                        v-else-if="previewError"
-                        class="preview-message flex max-w-96 flex-col items-center gap-3 text-center
-                            text-[0.8125rem] leading-normal text-muted"
-                    >
-                        <Icon
-                            class="text-accent"
-                            name="solar:document-linear"
-                            size="3rem"
-                        />
-                        <p class="m-0 text-sm leading-[inherit] text-content">
-                            {{ previewError }}
-                        </p>
-                        <span>
-                            {{ $msg('Use the Download button to download this file.') }}
-                        </span>
-                    </div>
-                    <ImageViewer
-                        class="rounded-md"
-                        v-else-if="isImage"
-                        :src="previewUrl"
-                        :alt="displayFileName"
-                        :editable="canEditImage"
-                        :previous="galleryIndex > 0"
-                        :next="galleryIndex >= 0 && galleryIndex < galleryImages.length - 1"
-                        :position="
-                            galleryImages.length > 1
-                                ? `${galleryIndex + 1} / ${galleryImages.length}`
-                                : undefined
-                        "
-                        @edit="imageEditorOpen = true"
-                        @navigate="navigateImage"
-                        @load="captureImageMetadata"
-                        @error="handlePreviewError"
-                    />
-                    <pre
-                        class="m-0 font-mono text-[0.85rem] leading-[1.7] wrap-anywhere
-                            whitespace-pre-wrap text-content"
-                        v-else-if="isText"
-                        >{{ textContent }}</pre
-                    >
-                    <iframe
-                        class="block size-full min-h-0 rounded-md border-0 object-contain"
-                        v-else-if="isPdf"
-                        :src="previewUrl"
-                        :title="$msg('PDF preview')"
-                    />
-                    <video
-                        class="block size-full min-h-0 rounded-md border-0 bg-black object-contain"
-                        v-else-if="isVideo"
-                        ref="videoPreview"
-                        :src="previewUrl"
-                        controls
-                        :muted="false"
-                        playsinline
-                        preload="metadata"
-                        @loadedmetadata="captureVideoMetadata"
-                        @error="handlePreviewError"
-                    />
-                    <div
-                        v-else
-                        class="preview-message flex max-w-96 flex-col items-center gap-3 text-center
-                            text-[0.8125rem] leading-normal text-muted"
-                    >
-                        <Icon
-                            class="text-accent"
-                            :name="getFileIcon(file.mime_type, file.original_name)"
-                            size="3.75rem"
-                        />
-                        <p class="m-0 text-sm leading-[inherit] text-content">
-                            {{ $msg('Preview is not available for this file type.') }}
-                        </p>
-                        <span>
-                            {{ $msg('Use the Download button to download this file.') }}
-                        </span>
-                    </div>
-                </div>
+                    {{ scanState.message }}
+                </p>
+                <button
+                    type="button"
+                    class="inbox-button"
+                    @click="showVirusProtection"
+                >
+                    {{ $msg('Virus protection') }}
+                </button>
             </div>
-        </section>
-        <DetailsActionPanel
-            v-model="mobilePanelOpen"
-            :title="displayFileName"
-            class="file-panel flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto overscroll-contain
-                max-preview:overflow-visible"
-        >
-            <section
-                class="file-information flex min-w-0 flex-none flex-col gap-3 rounded-xl border
-                    border-divider bg-surface p-3.5 max-preview:flex-none max-phone:p-3"
+            <div
+                v-else-if="previewError"
+                class="preview-message flex max-w-96 flex-col items-center gap-3 text-center
+                    text-[0.8125rem] leading-normal text-muted"
             >
-                <div class="file-heading flex items-start gap-3">
-                    <div class="file-heading-text min-w-0 flex-1">
-                        <h1
-                            class="m-0 text-xl leading-[1.35] font-semibold wrap-anywhere
-                                text-foreground"
-                            id="file-detail-title"
-                        >
-                            {{ displayFileName }}
-                        </h1>
-                        <p
-                            class="file-summary m-0 mt-1.5 flex flex-wrap items-center gap-1.5
-                                text-[0.8125rem] leading-normal text-muted"
-                        >
-                            <span>
-                                {{ formatFileSize(file.size) }}
-                            </span>
-                            <template v-if="file.created_at">
-                                <span>
-                                    ·
-                                </span>
-                                <span>
-                                    {{ formatDateTime(file.created_at) }}
-                                </span>
-                            </template>
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        class="close-details grid size-7 shrink-0 cursor-pointer place-items-center
-                            border-0 bg-transparent p-0 text-content hover:bg-divider
-                            hover:text-foreground focus-visible:outline-2
-                            focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        :title="$msg('Back to {p0}', { p0: returnPage.name })"
-                        @click="goBack"
+                <Icon
+                    class="text-accent"
+                    name="solar:document-linear"
+                    size="3rem"
+                />
+                <p class="m-0 text-sm leading-[inherit] text-content">
+                    {{ previewError }}
+                </p>
+                <span>
+                    {{ $msg('Use the Download button to download this file.') }}
+                </span>
+            </div>
+            <ImageViewer
+                class="rounded-control"
+                v-else-if="isImage"
+                :src="previewUrl"
+                :alt="displayFileName"
+                :editable="canEditImage"
+                :previous="galleryIndex > 0"
+                :next="galleryIndex >= 0 && galleryIndex < galleryImages.length - 1"
+                :position="
+                    galleryImages.length > 1
+                        ? `${galleryIndex + 1} / ${galleryImages.length}`
+                        : undefined
+                "
+                @edit="imageEditorOpen = true"
+                @navigate="navigateImage"
+                @load="captureImageMetadata"
+                @error="handlePreviewError"
+            />
+            <pre
+                class="m-0 font-mono text-[0.85rem] leading-[1.7] wrap-anywhere
+                    whitespace-pre-wrap text-content"
+                v-else-if="isText"
+                >{{ textContent }}</pre
+            >
+            <iframe
+                class="block size-full min-h-0 rounded-control border-0 object-contain"
+                v-else-if="isPdf"
+                :src="previewUrl"
+                :title="$msg('PDF preview')"
+            />
+            <video
+                class="block size-full min-h-0 rounded-control border-0 bg-black object-contain"
+                v-else-if="isVideo"
+                ref="videoPreview"
+                :src="previewUrl"
+                controls
+                :muted="false"
+                playsinline
+                preload="metadata"
+                @loadedmetadata="captureVideoMetadata"
+                @error="handlePreviewError"
+            />
+            <div
+                v-else
+                class="preview-message flex max-w-96 flex-col items-center gap-3 text-center
+                    text-[0.8125rem] leading-normal text-muted"
+            >
+                <Icon
+                    class="text-accent"
+                    :name="getFileIcon(file.mime_type, file.original_name)"
+                    size="3.75rem"
+                />
+                <p class="m-0 text-sm leading-[inherit] text-content">
+                    {{ $msg('Preview is not available for this file type.') }}
+                </p>
+                <span>
+                    {{ $msg('Use the Download button to download this file.') }}
+                </span>
+            </div>
+        </div>
+        <ImageEditDialog
+            v-if="imageEditorOpen"
+            :src="previewUrl"
+            :name="displayFileName"
+            :file-id="file.id"
+            :revision="file.revision"
+            :mime-type="file.mime_type"
+            @close="imageEditorOpen = false"
+            @saved="imageSaved"
+        />
+        <template #edit>
+            <form
+                class="rename-form flex flex-col gap-4"
+                @submit.prevent="saveRename"
+            >
+                <div class="rename-field flex flex-col gap-2">
+                    <label
+                        class="text-sm leading-[inherit] font-medium text-foreground"
+                        for="file-rename-input"
                     >
-                        <svg
-                            viewBox="0 0 24 24"
-                            width="20"
-                            height="20"
-                            fill="none"
+                        {{ $msg('Filename') }}
+                    </label>
+                    <p class="m-0 text-[0.8125rem] leading-normal text-muted">
+                        {{
+                            $msg(
+                                'Update the filename. The existing extension is preserved automatically.'
+                            )
+                        }}
+                    </p>
+                    <div
+                        class="rename-input-group flex min-w-0 items-stretch overflow-hidden
+                            rounded-control border border-control-border
+                            focus-within:border-accent"
+                    >
+                        <input
+                            id="file-rename-input"
+                            ref="nameInput"
+                            v-model="editingFileName"
+                            type="text"
+                            class="name-input h-control w-full min-w-0 flex-1 rounded-none border-0
+                                bg-control px-3 py-2 text-sm leading-normal text-foreground
+                                outline-none focus:border-accent is-invalid:border-danger"
+                            :class="{ invalid: Boolean(renameError) }"
+                            maxlength="255"
+                            required
+                            autocomplete="off"
+                            :disabled="isSavingRename || isDeleting"
+                            @input="renameError = ''"
+                            @keydown.esc.prevent="cancelRename"
+                        />
+                        <span
+                            class="rename-extension flex max-w-[35%] shrink-0 items-center
+                                overflow-hidden border-l border-l-control-border bg-input
+                                px-2.5 py-0 text-[0.8125rem] whitespace-nowrap text-muted"
                         >
-                            <path
-                                d="m6 6 12 12M18 6 6 18"
-                                stroke="currentColor"
-                                stroke-width="1.5"
-                                stroke-linecap="round"
-                            />
-                        </svg>
-                    </button>
+                            {{ originalExtension || $msg('No extension') }}
+                        </span>
+                    </div>
+                    <p
+                        v-if="renameError"
+                        id="file-rename-error"
+                        class="rename-error m-0 text-[0.8125rem] leading-normal text-danger"
+                    >
+                        {{ renameError }}
+                    </p>
                 </div>
-                <div
-                    class="file-actions grid grid-cols-[minmax(0,_1fr)_repeat(3,_3.25rem)] gap-3
-                        max-phone:grid-cols-3 max-phone:gap-2 details-middle:gap-2"
-                >
+                <div class="edit-actions flex flex-wrap justify-end gap-2">
                     <button
                         type="button"
-                        class="action-button download-button inline-flex min-h-11 min-w-0 cursor-pointer
-                            items-center justify-center gap-2 rounded-md border border-primary
-                            bg-primary px-3.5 py-2 text-sm leading-normal font-medium text-on-primary
-                            transition-colors duration-200 focus-visible:outline-2
+                        class="action-button inline-flex min-h-control min-w-0 cursor-pointer
+                            items-center justify-center gap-2 rounded-control border
+                            border-control-border bg-control px-3.5 py-2 text-sm
+                            leading-normal font-medium text-content transition-colors
+                            duration-200 focus-visible:outline-2
+                            focus-visible:outline-offset-2 focus-visible:outline-accent
+                            hover:enabled:border-hover-border hover:enabled:bg-divider
+                            hover:enabled:text-foreground disabled:cursor-not-allowed
+                            disabled:opacity-60 max-phone:pr-2 max-phone:pl-2"
+                        :disabled="isSavingRename"
+                        @click="cancelRename"
+                    >
+                        {{ $msg('Cancel') }}
+                    </button>
+                    <button
+                        type="submit"
+                        class="action-button download-button inline-flex min-h-control min-w-0
+                            cursor-pointer items-center justify-center gap-2 rounded-control
+                            border border-primary bg-primary px-3.5 py-2 text-sm
+                            leading-normal font-medium text-on-primary transition-colors
+                            duration-200 focus-visible:outline-2
                             focus-visible:outline-offset-2 focus-visible:outline-accent
                             hover:enabled:border-primary hover:enabled:bg-primary/85
                             hover:enabled:text-on-primary disabled:cursor-not-allowed
-                            disabled:opacity-60 max-phone:col-span-full max-phone:pr-2 max-phone:pl-2
+                            disabled:opacity-60 max-phone:pr-2 max-phone:pl-2
                             busy:cursor-wait"
-                        :class="{ 'is-busy': isDownloading }"
-                        :disabled="isDownloading || isDeleting || isSavingRename"
-                        @click="handleDownload(file.id)"
+                        :class="{ 'is-busy': isSavingRename }"
+                        :disabled="!canSaveRename || isDeleting"
                     >
-                        <Icon
-                            name="solar:download-linear"
-                            size="1.25rem"
-                        />
-                        {{ isDownloading ? $msg('Downloading...') : $msg('Download') }}
-                    </button>
-                    <button
-                        type="button"
-                        class="action-button icon-action inline-flex min-h-11 w-13 min-w-0
-                            cursor-pointer items-center justify-center gap-2 rounded-md border
-                            border-control-border bg-control p-0 text-sm leading-normal font-medium
-                            text-content transition-colors duration-200 focus-visible:outline-2
-                            focus-visible:outline-offset-2 focus-visible:outline-accent
-                            hover:enabled:border-hover-border hover:enabled:bg-divider
-                            hover:enabled:text-foreground disabled:cursor-not-allowed
-                            disabled:opacity-60 max-phone:w-full max-phone:pr-2 max-phone:pl-2
-                            favorite:text-accent busy:cursor-wait"
-                        :class="
-                            {
-                                'is-favorite': isFileFavorite(file.id),
-                                'is-busy': isUpdatingFavorite
-                            }
-                        "
-                        :disabled="isUpdatingFavorite || isDeleting || isSavingRename"
-                        :title="
-                            isFileFavorite(file.id)
-                                ? $msg('Remove from favorites')
-                                : $msg('Add to favorites')
-                        "
-                        @click="handleFavorite(file)"
-                    >
-                        <Icon
-                            :name="
-                                isFileFavorite(file.id)
-                                    ? 'solar:star-bold'
-                                    : 'solar:star-linear'
-                            "
-                            size="1.25rem"
-                        />
-                    </button>
-                    <button
-                        type="button"
-                        class="action-button icon-action inline-flex min-h-11 w-13 min-w-0
-                            cursor-pointer items-center justify-center gap-2 rounded-md border
-                            border-control-border bg-control p-0 text-sm leading-normal font-medium
-                            text-content transition-colors duration-200 focus-visible:outline-2
-                            focus-visible:outline-offset-2 focus-visible:outline-accent
-                            hover:enabled:border-hover-border hover:enabled:bg-divider
-                            hover:enabled:text-foreground disabled:cursor-not-allowed
-                            disabled:opacity-60 max-phone:w-full max-phone:pr-2 max-phone:pl-2"
-                        :disabled="isDeleting || isSavingRename"
-                        :title="$msg('Rename')"
-                        @click="startRename"
-                    >
-                        <Icon
-                            name="solar:pen-linear"
-                            size="1.25rem"
-                        />
-                    </button>
-                    <button
-                        type="button"
-                        class="action-button icon-action delete-button inline-flex min-h-11 w-13 min-w-0
-                            cursor-pointer items-center justify-center gap-2 rounded-md border
-                            border-danger-border bg-danger-surface p-0 text-sm leading-normal
-                            font-medium text-danger transition-colors duration-200
-                            focus-visible:outline-2 focus-visible:outline-offset-2
-                            focus-visible:outline-accent hover:enabled:border-danger-border
-                            hover:enabled:bg-danger-surface hover:enabled:text-danger-hover
-                            disabled:cursor-not-allowed disabled:opacity-60 max-phone:w-full
-                            max-phone:pr-2 max-phone:pl-2 busy:cursor-wait"
-                        :class="{ 'is-busy': isDeleting }"
-                        :disabled="isDeleting || isSavingRename"
-                        :title="$msg('Delete file')"
-                        @click="handleDelete(file.id)"
-                    >
-                        <Icon
-                            name="solar:trash-bin-trash-linear"
-                            size="1.25rem"
-                        />
+                        {{ isSavingRename ? $msg('Saving...') : $msg('Save') }}
                     </button>
                 </div>
-                <div
-                    class="detail-tabs grid grid-cols-3 gap-1 rounded-md border border-divider bg-input
-                        p-1"
-                    @keydown="handleTabKeydown"
+            </form>
+            <div
+                v-if="canCopy"
+                class="copy-content mt-4 border-t border-t-divider pt-4"
+            >
+                <button
+                    type="button"
+                    class="action-button inline-flex min-h-control min-w-0 cursor-pointer
+                        items-center justify-center gap-2 rounded-control border
+                        border-control-border bg-control px-3.5 py-2 text-sm leading-normal
+                        font-medium text-content transition-colors duration-200
+                        focus-visible:outline-2 focus-visible:outline-offset-2
+                        focus-visible:outline-accent hover:enabled:border-hover-border
+                        hover:enabled:bg-divider hover:enabled:text-foreground
+                        disabled:cursor-not-allowed disabled:opacity-60 max-phone:pr-2
+                        max-phone:pl-2 busy:cursor-wait"
+                    :class="{ 'is-busy': isCopying }"
+                    :disabled="isCopying || isDeleting || isSavingRename"
+                    @click="handleCopy"
                 >
-                    <button
-                        class="detail-tab"
-                        id="file-details-tab"
-                        type="button"
-                        :tabindex="activeTab === 'details' ? 0 : -1"
-                        :disabled="isSavingRename"
-                        :class="{ active: activeTab === 'details' }"
-                        @click="selectTab('details')"
-                    >
-                        {{ $msg('Details') }}
-                    </button>
-                    <button
-                        class="detail-tab"
-                        id="file-edit-tab"
-                        type="button"
-                        :tabindex="activeTab === 'edit' ? 0 : -1"
-                        :disabled="isSavingRename"
-                        :class="{ active: activeTab === 'edit' }"
-                        @click="selectTab('edit')"
-                    >
-                        {{ $msg('Edit') }}
-                    </button>
-                    <button
-                        class="detail-tab"
-                        id="file-share-tab"
-                        type="button"
-                        :tabindex="activeTab === 'share' ? 0 : -1"
-                        :disabled="isSavingRename"
-                        :class="{ active: activeTab === 'share' }"
-                        @click="selectTab('share')"
-                    >
-                        {{ $msg('Share') }}
-                    </button>
-                </div>
-                <div
-                    v-show="activeTab === 'details'"
-                    id="file-details-panel"
-                    tabindex="0"
-                    class="tab-panel min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2
-                        focus-visible:outline-accent"
-                >
-                    <dl class="file-metadata m-0 overflow-hidden rounded-md border border-divider">
-                        <div
-                            v-for="row in metadataRows"
-                            :key="row.label"
-                            class="metadata-row grid grid-cols-[minmax(0,_3fr)_minmax(0,_2fr)]
-                                items-start gap-3 border-b border-b-divider px-3.5 py-2
-                                text-[0.8125rem] leading-normal last:border-b-0 max-phone:gap-2
-                                max-phone:px-2.5 max-phone:py-2"
-                        >
-                            <dt class="text-muted">
-                                {{ row.label }}
-                            </dt>
-                            <dd class="m-0 min-w-0 wrap-anywhere text-content">
-                                {{ row.value }}
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-                <div
-                    v-show="activeTab === 'edit'"
-                    id="file-edit-panel"
-                    tabindex="0"
-                    class="tab-panel edit-panel min-w-0 focus-visible:outline-2
-                        focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                    <form
-                        class="rename-form flex flex-col gap-4"
-                        @submit.prevent="saveRename"
-                    >
-                        <div class="rename-field flex flex-col gap-2">
-                            <label
-                                class="text-sm leading-[inherit] font-medium text-foreground"
-                                for="file-rename-input"
-                            >
-                                {{ $msg('Filename') }}
-                            </label>
-                            <p class="m-0 text-[0.8125rem] leading-normal text-muted">
-                                {{
-                                    $msg(
-                                        'Update the filename. The existing extension is preserved automatically.'
-                                    )
-                                }}
-                            </p>
-                            <div
-                                class="rename-input-group flex min-w-0 items-stretch overflow-hidden
-                                    rounded-md border border-control-border
-                                    focus-within:border-accent"
-                            >
-                                <input
-                                    id="file-rename-input"
-                                    ref="nameInput"
-                                    v-model="editingFileName"
-                                    type="text"
-                                    class="name-input min-h-11 w-full min-w-0 flex-1 rounded-md border-0
-                                        bg-control px-3 py-2.5 text-sm leading-normal text-foreground
-                                        outline-none focus:border-accent is-invalid:border-danger"
-                                    :class="{ invalid: Boolean(renameError) }"
-                                    maxlength="255"
-                                    required
-                                    autocomplete="off"
-                                    :disabled="isSavingRename || isDeleting"
-                                    @input="renameError = ''"
-                                    @keydown.esc.prevent="cancelRename"
-                                />
-                                <span
-                                    class="rename-extension flex max-w-[35%] shrink-0 items-center
-                                        overflow-hidden border-l border-l-control-border bg-input
-                                        px-2.5 py-0 text-[0.8125rem] whitespace-nowrap text-muted"
-                                >
-                                    {{ originalExtension || $msg('No extension') }}
-                                </span>
-                            </div>
-                            <p
-                                v-if="renameError"
-                                id="file-rename-error"
-                                class="rename-error m-0 text-[0.8125rem] leading-normal text-danger"
-                            >
-                                {{ renameError }}
-                            </p>
-                        </div>
-                        <div class="edit-actions flex flex-wrap justify-end gap-2">
-                            <button
-                                type="button"
-                                class="action-button inline-flex min-h-11 min-w-0 cursor-pointer
-                                    items-center justify-center gap-2 rounded-md border
-                                    border-control-border bg-control px-3.5 py-2 text-sm
-                                    leading-normal font-medium text-content transition-colors
-                                    duration-200 focus-visible:outline-2
-                                    focus-visible:outline-offset-2 focus-visible:outline-accent
-                                    hover:enabled:border-hover-border hover:enabled:bg-divider
-                                    hover:enabled:text-foreground disabled:cursor-not-allowed
-                                    disabled:opacity-60 max-phone:pr-2 max-phone:pl-2"
-                                :disabled="isSavingRename"
-                                @click="cancelRename"
-                            >
-                                {{ $msg('Cancel') }}
-                            </button>
-                            <button
-                                type="submit"
-                                class="action-button download-button inline-flex min-h-11 min-w-0
-                                    cursor-pointer items-center justify-center gap-2 rounded-md
-                                    border border-primary bg-primary px-3.5 py-2 text-sm
-                                    leading-normal font-medium text-on-primary transition-colors
-                                    duration-200 focus-visible:outline-2
-                                    focus-visible:outline-offset-2 focus-visible:outline-accent
-                                    hover:enabled:border-primary hover:enabled:bg-primary/85
-                                    hover:enabled:text-on-primary disabled:cursor-not-allowed
-                                    disabled:opacity-60 max-phone:pr-2 max-phone:pl-2
-                                    busy:cursor-wait"
-                                :class="{ 'is-busy': isSavingRename }"
-                                :disabled="!canSaveRename || isDeleting"
-                            >
-                                {{ isSavingRename ? $msg('Saving...') : $msg('Save') }}
-                            </button>
-                        </div>
-                    </form>
-                    <div
-                        v-if="canCopy"
-                        class="copy-content mt-4 border-t border-t-divider pt-4"
-                    >
-                        <button
-                            type="button"
-                            class="action-button inline-flex min-h-11 min-w-0 cursor-pointer
-                                items-center justify-center gap-2 rounded-md border
-                                border-control-border bg-control px-3.5 py-2 text-sm leading-normal
-                                font-medium text-content transition-colors duration-200
-                                focus-visible:outline-2 focus-visible:outline-offset-2
-                                focus-visible:outline-accent hover:enabled:border-hover-border
-                                hover:enabled:bg-divider hover:enabled:text-foreground
-                                disabled:cursor-not-allowed disabled:opacity-60 max-phone:pr-2
-                                max-phone:pl-2 busy:cursor-wait"
-                            :class="{ 'is-busy': isCopying }"
-                            :disabled="isCopying || isDeleting || isSavingRename"
-                            @click="handleCopy"
-                        >
-                            <Icon name="solar:copy-linear" />
-                            {{ isCopying ? $msg('Copying...') : $msg('Copy content') }}
-                        </button>
-                    </div>
-                </div>
-                <ItemTagsEditor
-                    v-show="activeTab === 'edit'"
-                    embedded
-                    :item-id="file.id"
-                    item-type="file"
-                    :tags="file.tags"
-                    @changed="file.tags = $event"
-                />
-                <div
-                    v-show="activeTab === 'share'"
-                    id="file-share-panel"
-                    tabindex="0"
-                    class="tab-panel min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2
-                        focus-visible:outline-accent"
-                >
-                    <ShareBox
-                        :item-id="file.id"
-                        item-type="file"
-                        :initial-state="shareStatus"
-                        embedded
-                        @changed="handleShareChanged"
-                    />
-                </div>
-            </section>
+                    <Icon name="solar:copy-linear" />
+                    {{ isCopying ? $msg('Copying...') : $msg('Copy content') }}
+                </button>
+            </div>
+        </template>
+        <template #extra>
             <FileScanPanel
                 ref="scanPanel"
                 :file-id="file.id"
@@ -527,21 +282,11 @@
                 :name="displayFileName"
                 @changed="versionChanged"
             />
-        </DetailsActionPanel>
-        <ImageEditDialog
-            v-if="imageEditorOpen"
-            :src="previewUrl"
-            :name="displayFileName"
-            :file-id="file.id"
-            :revision="file.revision"
-            :mime-type="file.mime_type"
-            @close="imageEditorOpen = false"
-            @saved="imageSaved"
-        />
-    </div>
+        </template>
+    </DetailsWorkspace>
     <div
         v-else
-        class="file-empty-state rounded-xl border border-divider bg-surface p-6 text-content"
+        class="file-empty-state rounded-panel border border-divider bg-surface p-6 text-content"
     >
         <h1 class="m-0 text-xl leading-[inherit] text-foreground">
             {{ $msg('Unable to load file') }}
@@ -552,9 +297,9 @@
         <div class="edit-actions flex flex-wrap justify-end gap-2">
             <button
                 type="button"
-                class="action-button inline-flex min-h-11 min-w-0 cursor-pointer items-center
-                    justify-center gap-2 rounded-md border border-control-border bg-control px-3.5
-                    py-2 text-sm leading-normal font-medium text-content transition-colors
+                class="action-button inline-flex min-h-control min-w-0 cursor-pointer items-center
+                    justify-center gap-2 rounded-control border border-control-border bg-control
+                    px-3.5 py-2 text-sm leading-normal font-medium text-content transition-colors
                     duration-200 hover:enabled:border-hover-border hover:enabled:bg-divider
                     hover:enabled:text-foreground disabled:cursor-not-allowed disabled:opacity-60
                     max-phone:pr-2 max-phone:pl-2"
@@ -565,12 +310,12 @@
             </button>
             <button
                 type="button"
-                class="action-button download-button inline-flex min-h-11 min-w-0 cursor-pointer
-                    items-center justify-center gap-2 rounded-md border border-primary bg-primary
-                    px-3.5 py-2 text-sm leading-normal font-medium text-on-primary transition-colors
-                    duration-200 hover:enabled:border-primary hover:enabled:bg-primary/85
-                    hover:enabled:text-on-primary disabled:cursor-not-allowed disabled:opacity-60
-                    max-phone:pr-2 max-phone:pl-2"
+                class="action-button download-button inline-flex min-h-control min-w-0
+                    cursor-pointer items-center justify-center gap-2 rounded-control border
+                    border-primary bg-primary px-3.5 py-2 text-sm leading-normal font-medium
+                    text-on-primary transition-colors duration-200 hover:enabled:border-primary
+                    hover:enabled:bg-primary/85 hover:enabled:text-on-primary
+                    disabled:cursor-not-allowed disabled:opacity-60 max-phone:pr-2 max-phone:pl-2"
                 @click="refresh()"
             >
                 {{ $msg('Try again') }}
@@ -585,6 +330,7 @@ import { getFileReturnPage } from '~/utils/fileNavigation'
 import { emptyShareState, type ShareState } from '~~/shared/types/share'
 import type { FileTechnicalMetadata } from '~~/shared/types/fileMetadata'
 import { editableImageType } from '~/utils/imageEdit'
+import type { DetailTab } from '~/utils/detailTabs'
 import type { FileScanState } from '~~/shared/types/fileScan'
 
 definePageMeta({
@@ -615,8 +361,6 @@ interface FileData {
     created_at: string | null
     updated_at: string | null
 }
-
-type DetailTab = 'details' | 'edit' | 'share'
 
 const route = useRoute()
 const router = useRouter()
@@ -758,20 +502,23 @@ const renameTargetName = computed(() => {
 })
 
 const activeTab = ref<DetailTab>('details')
-const mobilePanelOpen = ref(false)
+const workspace = ref<{
+    openDetails: () => Promise<void>
+    openPanel: () => Promise<void>
+} | null>(null)
 const scanPanel = ref<{
     scan: () => Promise<void>
     $el?: HTMLElement
 } | null>(null)
 const scanState = ref<FileScanState | null>(null)
-const showVirusProtection = async () => {
-    if (window.matchMedia('(max-width: 1100px)').matches) {
-        mobilePanelOpen.value = true
-    }
-    await nextTick()
+const scrollToScanPanel = () => {
     scanPanel.value?.$el?.scrollIntoView({
         block: 'nearest'
     })
+}
+const showVirusProtection = async () => {
+    await workspace.value?.openPanel()
+    scrollToScanPanel()
 }
 const scanStatusChanged = (state: FileScanState) => {
     const blocked =
@@ -792,25 +539,10 @@ const scanCompleted = async () => {
     }
 }
 const scanFromMenu = async () => {
-    activeTab.value = 'details'
-    await showVirusProtection()
+    await workspace.value?.openDetails()
+    scrollToScanPanel()
     scanPanel.value?.scan()
 }
-const selectMobileTab = async (tab: DetailTab) => {
-    await selectTab(tab)
-    mobilePanelOpen.value = true
-}
-watch(
-    activeTab,
-    (tab, previous) => {
-        if (tab === 'details' && previous === 'edit') {
-            mobilePanelOpen.value = false
-        }
-    },
-    {
-        flush: 'sync'
-    }
-)
 const isRenaming = ref(false)
 const editingFileName = ref(editableFileName.value)
 const nameInput = ref<HTMLInputElement | null>(null)
@@ -819,6 +551,35 @@ const isSavingRename = ref(false)
 const isCopying = ref(false)
 const isDownloading = ref(false)
 const isUpdatingFavorite = ref(false)
+
+const busy = computed(() => {
+    return (
+        isDeleting.value ||
+        isSavingRename.value ||
+        isDownloading.value ||
+        isUpdatingFavorite.value
+    )
+})
+
+const disabledActions = computed(() => {
+    const isLocked = isDeleting.value || isSavingRename.value
+
+    return {
+        download: isDownloading.value || isLocked,
+        favorite: isUpdatingFavorite.value || isLocked,
+        rename: isLocked,
+        delete: isLocked,
+        tabs: isSavingRename.value
+    }
+})
+
+const pendingActions = computed(() => {
+    return {
+        download: isDownloading.value,
+        favorite: isUpdatingFavorite.value,
+        delete: isDeleting.value
+    }
+})
 
 const canCopy = computed(() => {
     return canCopyFile(file.value?.mime_type, file.value?.original_name)
@@ -863,30 +624,6 @@ const selectTab = async (tab: DetailTab) => {
     } else {
         activeTab.value = tab
     }
-}
-
-const handleTabKeydown = async (event: KeyboardEvent) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || isSavingRename.value) {
-        return
-    }
-
-    event.preventDefault()
-    const tabs: DetailTab[] = ['details', 'edit', 'share']
-    const current = tabs.indexOf(activeTab.value)
-
-    let index
-    if (event.key === 'Home') {
-        index = 0
-    } else if (event.key === 'End') {
-        index = 2
-    } else {
-        index = (current + (event.key === 'ArrowRight' ? 1 : 2)) % 3
-    }
-
-    const tab = tabs[index]!
-    await selectTab(tab)
-    await nextTick()
-    document.getElementById(`file-${tab}-tab`)?.focus()
 }
 
 const cancelRename = () => {
@@ -1130,6 +867,20 @@ const formatDateTime = (date: string) => {
     })}`
 }
 
+const summary = computed(() => {
+    if (!file.value) {
+        return ''
+    }
+
+    const size = formatFileSize(file.value.size)
+
+    if (!file.value.created_at) {
+        return size
+    }
+
+    return `${size} · ${formatDateTime(file.value.created_at)}`
+})
+
 const metadataRows = computed(() => {
     if (!file.value) {
         return []
@@ -1270,17 +1021,3 @@ const scanDescription = computed(() => {
     return localize('Scan incomplete. File access is blocked.')
 })
 </script>
-
-<style scoped>
-@reference "~/assets/css/tailwind.css";
-
-@layer components {
-    .detail-tab {
-        @apply min-h-8 rounded-md border-0 bg-transparent px-2 py-1.5 text-muted;
-        @apply cursor-pointer text-sm leading-normal font-medium hover:text-foreground is-active:bg-raised;
-        @apply is-active:text-foreground;
-        @apply focus-visible:outline-2 disabled:cursor-wait is-active:font-semibold;
-        @apply focus-visible:outline-offset-2 focus-visible:outline-accent;
-    }
-}
-</style>

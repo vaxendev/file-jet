@@ -1,12 +1,13 @@
 <template>
     <section
-        class="share-box-card w-full rounded-3xl border border-divider bg-surface p-4 embedded:border-0
-            embedded:bg-transparent embedded:p-0"
+        class="share-box-card w-full rounded-panel border border-divider bg-surface p-4
+            embedded:border-0 embedded:bg-transparent embedded:p-0"
         :class="{ embedded }"
     >
         <div
             v-if="!embedded"
-            class="share-title mb-3 flex items-center gap-2 text-[0.9rem] font-semibold text-foreground"
+            class="share-title mb-3 flex items-center gap-2 text-[0.9rem] font-semibold
+                text-foreground"
         >
             <Icon name="solar:link-bold" />
             {{ $msg('Share') }}
@@ -23,20 +24,22 @@
                 class="share-link mb-2 flex gap-2"
             >
                 <input
-                    class="h-10 w-full min-w-0 flex-1 rounded-md border border-control-border bg-input
-                        px-3 py-0 text-sm leading-[inherit] text-content outline-none
-                        focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+                    class="h-control w-full min-w-0 flex-1 rounded-control border
+                        border-control-border bg-input px-3 py-0 text-sm leading-[inherit]
+                        text-content outline-none focus:border-accent disabled:cursor-not-allowed
+                        disabled:opacity-60"
                     :value="state.url"
                     type="text"
                     readonly
                 />
                 <button
                     type="button"
-                    class="copy-btn inline-flex min-h-10 w-10 shrink-0 cursor-pointer items-center
-                        justify-center gap-2 rounded-md border border-control-border bg-raised p-0
-                        text-sm leading-normal font-medium text-content hover:bg-raised
-                        hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2
-                        focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+                    class="copy-btn inline-flex size-control shrink-0 cursor-pointer items-center
+                        justify-center gap-2 rounded-control border border-control-border bg-raised
+                        p-0 text-sm leading-normal font-medium text-content hover:bg-raised
+                        hover:text-foreground focus-visible:outline-2
+                        focus-visible:outline-offset-2 focus-visible:outline-accent
+                        disabled:cursor-not-allowed disabled:opacity-60"
                     :title="$msg('Copy link')"
                     :aria-label="$msg('Copy share link')"
                     @click="copyShareLink"
@@ -45,11 +48,12 @@
                 </button>
                 <button
                     type="button"
-                    class="inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center
-                        gap-2 rounded-md border border-control-border bg-raised px-3 text-sm
-                        font-medium text-content hover:text-foreground focus-visible:outline-2
-                        focus-visible:outline-offset-2 focus-visible:outline-accent
-                        disabled:cursor-not-allowed disabled:opacity-60"
+                    class="inline-flex min-h-control shrink-0 cursor-pointer items-center
+                        justify-center gap-2 rounded-control border border-control-border bg-raised
+                        px-3 text-sm font-medium text-content hover:text-foreground
+                        focus-visible:outline-2 focus-visible:outline-offset-2
+                        focus-visible:outline-accent disabled:cursor-not-allowed
+                        disabled:opacity-60"
                     :disabled="busy || shareExpired || state.isLimitReached"
                     :aria-expanded="showQrCode && !busy && !shareExpired && !state.isLimitReached"
                     :aria-controls="qrPanelId"
@@ -82,11 +86,11 @@
                 @submit.prevent="saveSettings"
             >
                 <label
-                    class="password-toggle flex cursor-pointer items-center gap-2 text-sm leading-normal
-                        text-content"
+                    class="password-toggle flex cursor-pointer items-center gap-2 text-sm
+                        leading-normal text-content"
                 >
                     <input
-                        class="m-0 size-4 rounded-sm accent-primary disabled:cursor-not-allowed
+                        class="m-0 size-4 rounded-small accent-primary disabled:cursor-not-allowed
                             disabled:opacity-60"
                         v-model="passwordEnabled"
                         type="checkbox"
@@ -111,9 +115,10 @@
                         }}
                     </label>
                     <input
-                        class="h-10 w-full min-w-0 rounded-md border border-control-border bg-input px-3
-                            py-0 text-sm leading-[inherit] text-content outline-none
-                            focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+                        class="h-control w-full min-w-0 rounded-control border
+                            border-control-border bg-input px-3 py-0 text-sm leading-[inherit]
+                            text-content outline-none focus:border-accent
+                            disabled:cursor-not-allowed disabled:opacity-60"
                         :id="`share-password-${itemId}`"
                         v-model="password"
                         type="password"
@@ -140,9 +145,10 @@
                         {{ $msg('Link expiration') }}
                     </label>
                     <select
-                        class="h-10 w-full min-w-0 rounded-md border border-control-border bg-input px-3
-                            py-0 text-sm leading-[inherit] text-content outline-none
-                            focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+                        class="h-control w-full min-w-0 rounded-control border
+                            border-control-border bg-input px-3 py-0 text-sm leading-[inherit]
+                            text-content outline-none focus:border-accent
+                            disabled:cursor-not-allowed disabled:opacity-60"
                         :id="`share-expiration-${itemId}`"
                         v-model="expiration"
                         :disabled="busy"
@@ -164,9 +170,10 @@
                         </option>
                     </select>
                     <input
-                        class="h-10 w-full min-w-0 rounded-md border border-control-border bg-input px-3
-                            py-0 text-sm leading-[inherit] text-content outline-none
-                            focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+                        class="h-control w-full min-w-0 rounded-control border
+                            border-control-border bg-input px-3 py-0 text-sm leading-[inherit]
+                            text-content outline-none focus:border-accent
+                            disabled:cursor-not-allowed disabled:opacity-60"
                         v-if="expiration === 'custom'"
                         v-model="customExpiration"
                         type="datetime-local"
@@ -190,8 +197,9 @@
                         step="1"
                         :placeholder="$msg('Unlimited')"
                         :disabled="busy"
-                        class="h-10 w-full min-w-0 rounded-md border border-control-border bg-input px-3
-                            text-sm text-content outline-none focus:border-accent disabled:opacity-60"
+                        class="h-control w-full min-w-0 rounded-control border
+                            border-control-border bg-input px-3 text-sm text-content outline-none
+                            focus:border-accent disabled:opacity-60"
                     />
                     <div class="flex flex-wrap gap-2">
                         <button
@@ -245,12 +253,13 @@
                     <button
                         v-if="state.url && allowRemove"
                         type="button"
-                        class="remove-share-btn inline-flex min-h-10 cursor-pointer items-center
-                            justify-center gap-2 rounded-md border border-danger-border
-                            bg-transparent px-3 py-2 text-sm leading-normal font-medium text-danger
-                            focus-visible:outline-2 focus-visible:outline-offset-2
-                            focus-visible:outline-accent hover:enabled:bg-danger-surface
-                            disabled:cursor-not-allowed disabled:opacity-60"
+                        class="remove-share-btn inline-flex min-h-control cursor-pointer
+                            items-center justify-center gap-2 rounded-control border
+                            border-danger-border bg-transparent px-3 py-2 text-sm leading-normal
+                            font-medium text-danger focus-visible:outline-2
+                            focus-visible:outline-offset-2 focus-visible:outline-accent
+                            hover:enabled:bg-danger-surface disabled:cursor-not-allowed
+                            disabled:opacity-60"
                         :disabled="busy"
                         @click="removeShareLink"
                     >
@@ -640,8 +649,8 @@ const saveButtonLabel = computed(() => {
 
 @layer components {
     .create-share-btn {
-        @apply inline-flex min-h-10 items-center justify-center gap-2 px-3 py-2;
-        @apply cursor-pointer rounded-md bg-primary text-sm leading-normal font-medium text-on-primary;
+        @apply inline-flex min-h-control items-center justify-center gap-2 px-3 py-2;
+        @apply cursor-pointer rounded-control bg-primary text-sm leading-normal font-medium text-on-primary;
         @apply border border-primary hover:enabled:bg-primary/85 disabled:opacity-60;
         @apply focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed;
         @apply focus-visible:outline-offset-2;

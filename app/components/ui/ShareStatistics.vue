@@ -22,7 +22,7 @@
         </p>
         <template v-if="stats">
             <dl class="mt-3 grid grid-cols-2 gap-3">
-                <div class="rounded-lg border border-divider p-3">
+                <div class="rounded-control border border-divider p-4">
                     <dt class="text-xs text-muted">
                         {{ $msg('Views') }}
                     </dt>
@@ -33,7 +33,7 @@
                         {{ count(stats.views) }}
                     </dd>
                 </div>
-                <div class="rounded-lg border border-divider p-3">
+                <div class="rounded-control border border-divider p-4">
                     <dt class="text-xs text-muted">
                         {{ $msg('Downloads') }}
                     </dt>

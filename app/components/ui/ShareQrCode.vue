@@ -1,7 +1,7 @@
 <template>
     <figure
-        class="m-0 flex min-w-0 flex-col items-center gap-3 rounded-xl border border-divider bg-raised
-            p-4"
+        class="m-0 flex min-w-0 flex-col items-center gap-3 rounded-control border border-divider
+            bg-raised p-4"
     >
         <figcaption class="text-center text-sm font-medium text-foreground">
             {{ $msg('Scan to open this') }} {{ itemType }}
@@ -19,13 +19,13 @@
                 :alt="$msg('QR code for the shared {p0}', { p0: itemType })"
                 width="240"
                 height="240"
-                class="block size-60 h-auto max-w-full rounded-lg bg-white"
+                class="block size-60 h-auto max-w-full rounded-small bg-white"
             />
             <a
                 :href="imageUrl"
                 :download="`filejet-${itemType}-qr.png`"
-                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border
-                    border-control-border bg-surface px-3 text-sm font-medium text-content
+                class="inline-flex min-h-control items-center justify-center gap-2 rounded-control
+                    border border-control-border bg-surface px-3 text-sm font-medium text-content
                     no-underline hover:text-foreground focus-visible:outline-2
                     focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
@@ -45,7 +45,7 @@
             </p>
             <button
                 type="button"
-                class="mt-2 min-h-10 cursor-pointer rounded-md px-3 text-sm text-accent
+                class="mt-2 min-h-control cursor-pointer rounded-control px-3 text-sm text-accent
                     focus-visible:outline-2 focus-visible:outline-offset-2
                     focus-visible:outline-accent"
                 @click="generate"

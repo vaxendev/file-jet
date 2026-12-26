@@ -396,7 +396,7 @@ onBeforeUnmount(() => {
     transform: translateX(-50%);
     padding: 0.125rem;
     border: 1px solid var(--color-divider, #444);
-    border-radius: 0.875rem;
+    border-radius: var(--radius-control);
     background: var(--color-surface, #1a1a1d);
     color: var(--color-foreground, white);
     box-shadow: 0 4px 18px #0004;
@@ -404,11 +404,11 @@ onBeforeUnmount(() => {
 .image-zoom-controls button {
     display: grid;
     place-items: center;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
+    min-width: var(--spacing-control);
+    min-height: var(--spacing-control);
     padding: 0 0.625rem;
     border: 0;
-    border-radius: 0.625rem;
+    border-radius: var(--radius-small);
     background: transparent;
     color: inherit;
     font-size: 1.25rem;
@@ -438,11 +438,11 @@ onBeforeUnmount(() => {
     pointer-events: none;
 }
 .image-tool-button {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
+    min-width: var(--spacing-control);
+    min-height: var(--spacing-control);
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--color-divider);
-    border-radius: 0.75rem;
+    border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-foreground);
     font-size: 0.8125rem;
@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
 .image-gallery-position {
     margin-left: auto;
     padding: 0.5rem 0.75rem;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-control);
     background: var(--color-surface);
     color: var(--color-foreground);
     font-size: 0.75rem;

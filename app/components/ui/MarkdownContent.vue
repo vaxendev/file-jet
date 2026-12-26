@@ -84,7 +84,7 @@ const html = computed(() => {
     margin-bottom: 0;
 }
 .markdown-content :deep(code) {
-    border-radius: 0.25rem;
+    border-radius: var(--radius-small);
     background: var(--color-control);
     padding: 0.15rem 0.3rem;
     font-family: monospace;
@@ -94,7 +94,7 @@ const html = computed(() => {
     max-width: 100%;
     overflow-x: auto;
     border: 1px solid var(--color-divider);
-    border-radius: 0.6rem;
+    border-radius: var(--radius-control);
     background: var(--color-canvas);
     padding: 1rem;
     line-height: 1.6;
@@ -129,6 +129,6 @@ const html = computed(() => {
 .markdown-content :deep(img) {
     max-width: 100%;
     height: auto;
-    border-radius: 0.5rem;
+    border-radius: var(--radius-control);
 }
 </style>

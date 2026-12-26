@@ -1,5 +1,5 @@
 <template>
-    <section class="rounded-xl border border-divider bg-surface p-4">
+    <section class="rounded-panel border border-divider bg-surface p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-semibold text-foreground">
                 {{ $msg('Version history') }}
