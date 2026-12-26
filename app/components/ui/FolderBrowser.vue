@@ -577,6 +577,30 @@ watch(activeTag, () => {
         }
     }
 }
+/* Phones: the tag filter gets its own row and the sort button shortens its label if needed. */
+
+@container (max-width: 30rem) {
+    @media (max-width: 1100px) {
+        .contents-toolbar-top {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .folder-browser:not(.is-read-only) .contents-controls {
+            justify-content: flex-start;
+        }
+        .folder-browser:not(.is-read-only) .contents-display-controls {
+            justify-self: stretch;
+            justify-content: space-between;
+        }
+        .contents-display-controls {
+            min-width: 0;
+            max-width: 100%;
+        }
+        .contents-display-controls :deep(.sort-trigger) {
+            flex-shrink: 1;
+            min-width: 0;
+        }
+    }
+}
 .contents-actions :deep(button) {
     height: var(--spacing-control);
     min-height: var(--spacing-control);
