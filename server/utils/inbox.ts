@@ -4,6 +4,7 @@ import { getAuthSession } from './auth'
 import { throwError } from './error'
 import { isUuid } from './validation'
 import { assertRequestOpen } from './inboxValidation'
+import type { HiddenItems } from './hiddenItems'
 import type { file_requests } from '~~/src/generated/prisma/client'
 import type { FileRequestItem } from '~~/shared/types/inbox'
 
@@ -37,6 +38,60 @@ export async function publicFileRequest(event: H3Event) {
     }
     assertRequestOpen(request)
     return request
+}
+
+interface ApprovedUpload {
+    file_id: string | null
+    name: string
+    size: bigint
+}
+
+export function isHiddenInboxUpload(upload: ApprovedUpload, hidden: HiddenItems) {
+    if (upload.file_id) {
+        return hidden.files.some(file => {
+            return file.id === upload.file_id
+        })
+    }
+    // Moving a file to the trash cuts the link, only its name and size are left.
+    return [...hidden.files, ...hidden.trash].some(file => {
+        return file.original_name === upload.name && file.size === upload.size
+    })
+}
+
+export async function findHiddenInboxUploads(userId: string, hidden: HiddenItems) {
+    const files = [...hidden.files, ...hidden.trash]
+    if (!files.length) {
+        return []
+    }
+    const uploads = await prisma.request_uploads.findMany({
+        where: {
+            request: {
+                user_id: userId
+            },
+            status: 'approved',
+            OR: [
+                {
+                    file_id: null
+                },
+                {
+                    file_id: {
+                        in: hidden.files.map(file => {
+                            return file.id
+                        })
+                    }
+                }
+            ]
+        },
+        select: {
+            request_id: true,
+            file_id: true,
+            name: true,
+            size: true
+        }
+    })
+    return uploads.filter(upload => {
+        return isHiddenInboxUpload(upload, hidden)
+    })
 }
 
 export function fileRequestUrl(event: H3Event, token: string) {

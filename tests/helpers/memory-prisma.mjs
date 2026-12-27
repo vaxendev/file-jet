@@ -116,13 +116,11 @@ function matches(row, where = {}) {
             }
 
             if (name === 'NOT') {
-                return not(
-                    every(
-                        list(expected).map(part => {
-                            return matches(row, part)
-                        })
-                    )
-                )
+                if (Array.isArray(expected)) {
+                    throw new Error('Use one condition in NOT, a list has no obvious meaning.')
+                }
+
+                return not(matches(row, expected))
             }
 
             if (!Object.hasOwn(row, name)) {
@@ -281,12 +279,12 @@ export function memoryPrisma(rows = {}) {
         )
         const row = {
             id: randomUUID(),
-            ...(name === 'users' ? {} : { user_id: ownerId }),
+            user_id: ownerId,
             ...defaults[name],
             ...values
         }
 
-        if (name === 'request_uploads') {
+        if (name === 'request_uploads' || name === 'users') {
             delete row.user_id
         }
 

@@ -95,13 +95,17 @@ export async function startRoutes(t, { rows, routes, withActivity = false, stubs
     })
 
     const request = async (method, path, body, headers = {}) => {
+        const isJson = typeof body === 'object'
+        const sentHeaders = new Headers(headers)
+
+        if (isJson) {
+            sentHeaders.set('content-type', 'application/json')
+        }
+
         const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {
             method: method.toUpperCase(),
-            headers: {
-                ...(typeof body === 'object' ? { 'content-type': 'application/json' } : {}),
-                ...headers
-            },
-            body: typeof body === 'object' ? JSON.stringify(body) : body
+            headers: sentHeaders,
+            body: isJson ? JSON.stringify(body) : body
         })
         const text = await response.text()
 

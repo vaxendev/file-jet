@@ -4,7 +4,8 @@ import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
 import { requireHiddenUnlock } from '~~/server/utils/hiddenAccess'
-import { hiddenTrashRows, keepDeletedRowsHidden } from '~~/server/utils/hiddenItems'
+import { keepDeletedRowsHidden } from '~~/server/utils/hiddenHistory'
+import { hiddenTrashRows } from '~~/server/utils/hiddenItems'
 import { isUuid } from '~~/server/utils/validation'
 import { unlink } from 'node:fs/promises'
 import { resolveTrashStoragePath } from '~~/server/utils/trashStorage'
@@ -26,10 +27,11 @@ export default defineEventHandler(async event => {
         }
 
         let storageKeys: string[] = []
+        let deletedHiddenIds: string[] = []
 
         for (let attempt = 0; attempt < 3; attempt++) {
             try {
-                storageKeys = await prisma.$transaction(
+                const result = await prisma.$transaction(
                     async tx => {
                         const item = await tx.trash.findFirst({
                             where: {
@@ -248,7 +250,12 @@ export default defineEventHandler(async event => {
 
                         await keepDeletedRowsHidden(session.userId, hiddenRows, tx)
 
-                        return keys
+                        return {
+                            keys,
+                            deletedHiddenIds: hiddenRows.map(entry => {
+                                return entry.item_id
+                            })
+                        }
                     },
                     {
                         isolationLevel: 'Serializable',
@@ -256,6 +263,9 @@ export default defineEventHandler(async event => {
                         timeout: 30000
                     }
                 )
+
+                storageKeys = result.keys
+                deletedHiddenIds = result.deletedHiddenIds
 
                 break
             } catch (err: any) {
@@ -266,6 +276,8 @@ export default defineEventHandler(async event => {
                 throw err
             }
         }
+
+        event.context.deletedHiddenIds = deletedHiddenIds
 
         let diskDeleted = true
 

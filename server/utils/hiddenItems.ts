@@ -197,33 +197,45 @@ export async function requireVisibleShareTarget(
     }
 }
 
-// Rows that lose their hidden folder for good cannot be recognised by it any more.
-export async function keepDeletedRowsHidden(
-    userId: string,
-    deletedRows: {
-        item_type: string
-        item_id: string
-    }[],
-    db: Prisma.TransactionClient
-) {
-    const folderIds = deletedRows
-        .filter(row => {
-            return row.item_type === 'folder'
-        })
-        .map(row => {
-            return row.item_id
-        })
-    if (folderIds.length) {
-        await db.trash.updateMany({
+export async function findHiddenItems(userId: string, db: Prisma.TransactionClient = prisma) {
+    const folders = await findHiddenFolders(userId, db)
+    const folderIds = folders.map(folder => {
+        return folder.id
+    })
+    const where = {
+        user_id: userId,
+        OR: [
+            {
+                hidden: true
+            },
+            {
+                folder_id: {
+                    in: folderIds
+                }
+            }
+        ]
+    }
+    const [files, notes, trash] = await Promise.all([
+        db.files.findMany({
+            where,
+            select: {
+                id: true,
+                original_name: true,
+                size: true,
+                storage_key: true
+            }
+        }),
+        db.notes.findMany({
+            where,
+            select: {
+                id: true
+            }
+        }),
+        db.trash.findMany({
             where: {
                 user_id: userId,
-                hidden: false,
                 OR: [
-                    {
-                        folder_id: {
-                            in: folderIds
-                        }
-                    },
+                    ...where.OR,
                     {
                         parent_folder_id: {
                             in: folderIds
@@ -231,9 +243,21 @@ export async function keepDeletedRowsHidden(
                     }
                 ]
             },
-            data: {
-                hidden: true
+            select: {
+                item_id: true,
+                item_type: true,
+                original_name: true,
+                size: true,
+                storage_key: true
             }
         })
+    ])
+    return {
+        folders,
+        files,
+        notes,
+        trash
     }
 }
+
+export type HiddenItems = Awaited<ReturnType<typeof findHiddenItems>>

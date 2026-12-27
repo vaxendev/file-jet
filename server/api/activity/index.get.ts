@@ -1,6 +1,8 @@
 import type { Prisma } from '~~/src/generated/prisma/client'
 import { prisma } from '~~/server/utils/prisma'
 import { inboxOwner } from '~~/server/utils/inbox'
+import { isHiddenLocked } from '~~/server/utils/hiddenAccess'
+import { visibleHistory } from '~~/server/utils/hiddenHistory'
 import { throwError } from '~~/server/utils/error'
 import { isUuid } from '~~/server/utils/validation'
 import {
@@ -76,6 +78,7 @@ export default defineEventHandler(async event => {
     if (dates.gte || dates.lt) {
         where.created_at = dates
     }
+    const conditions: Prisma.activity_entriesWhereInput[] = []
     if (query.cursor) {
         try {
             if (typeof query.cursor !== 'string' || query.cursor.length > 256) {
@@ -87,27 +90,30 @@ export default defineEventHandler(async event => {
             if (!isUuid(cursor.id) || !Number.isFinite(date.getTime())) {
                 throw Error()
             }
-            where.AND = [
-                {
-                    OR: [
-                        {
-                            created_at: {
-                                lt: date
-                            }
-                        },
-                        {
-                            created_at: date,
-                            id: {
-                                lt: cursor.id
-                            }
+            conditions.push({
+                OR: [
+                    {
+                        created_at: {
+                            lt: date
                         }
-                    ]
-                }
-            ]
+                    },
+                    {
+                        created_at: date,
+                        id: {
+                            lt: cursor.id
+                        }
+                    }
+                ]
+            })
         } catch {
             throwError(400, 'Invalid history cursor.')
         }
     }
+    const history = (await isHiddenLocked(event, owner)) ? await visibleHistory(owner) : null
+    if (history) {
+        conditions.push(...history.filters)
+    }
+    where.AND = conditions
     const rows = await prisma.activity_entries.findMany({
         where,
         orderBy: [
@@ -125,7 +131,10 @@ export default defineEventHandler(async event => {
 
     setHeader(event, 'Cache-Control', 'no-store')
     return {
+        hiddenOmitted: history?.hiddenOmitted ?? false,
         items: items.map(row => {
+            const isHiddenLocation =
+                row.location !== null && history?.folderNames.has(row.location) === true
             return {
                 id: row.id,
                 itemId: row.item_id,
@@ -133,7 +142,7 @@ export default defineEventHandler(async event => {
                 action: row.action as ActivityAction,
                 name: row.name,
                 previousName: row.previous_name,
-                location: row.location,
+                location: isHiddenLocation ? null : row.location,
                 createdAt: row.created_at.toISOString()
             }
         }),

@@ -34,6 +34,7 @@ export interface ActivityEntry {
     createdAt: string
 }
 export interface ActivityPage {
+    hiddenOmitted: boolean
     items: ActivityEntry[]
     nextCursor: string | null
 }

@@ -7,6 +7,7 @@ import { isUuid } from './validation'
 import type { ActivityAction, ActivityKind } from '~~/shared/types/activity'
 import type { UploadManifest } from '~~/shared/utils/resumableUpload'
 import { ownedQuarantineRecord, stagedReference } from './quarantine'
+import { hiddenEntryKey } from './hiddenHistory'
 
 interface Target {
     id: string | null
@@ -488,7 +489,8 @@ export async function finishActivity(
     shareTarget?: {
         itemType: ActivityKind
         itemId: string
-    }
+    },
+    deletedHiddenIds: string[] = []
 ) {
     let targets = capture.targets
     let action = capture.action
@@ -658,7 +660,8 @@ export async function finishActivity(
             name: name.slice(0, 255),
             previous_name: previous?.slice(0, 255),
             location,
-            request_key: target.key
+            request_key:
+                target.id && deletedHiddenIds.includes(target.id) ? hiddenEntryKey() : target.key
         })
     }
     if (entries.length) {

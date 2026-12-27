@@ -22,7 +22,12 @@ export default defineNitroPlugin(nitro => {
             return
         }
         try {
-            await finishActivity(capture, response.body, event.context.activityShareTarget)
+            await finishActivity(
+                capture,
+                response.body,
+                event.context.activityShareTarget,
+                event.context.deletedHiddenIds
+            )
         } catch (error) {
             console.error('[ACTIVITY WRITE]', error)
         }

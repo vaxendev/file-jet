@@ -4,7 +4,8 @@ import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
 import { requireHiddenUnlock } from '~~/server/utils/hiddenAccess'
-import { hiddenTrashRows, keepDeletedRowsHidden } from '~~/server/utils/hiddenItems'
+import { keepDeletedRowsHidden } from '~~/server/utils/hiddenHistory'
+import { hiddenTrashRows } from '~~/server/utils/hiddenItems'
 import { isUuid } from '~~/server/utils/validation'
 import { unlink } from 'node:fs/promises'
 import { resolveTrashStoragePath } from '~~/server/utils/trashStorage'
@@ -247,6 +248,9 @@ export default defineEventHandler(async event => {
 
                 return {
                     deletedCount: deleted.count,
+                    deletedHiddenIds: hiddenRows.map(item => {
+                        return item.item_id
+                    }),
                     storageKeys: [...storageKeys]
                 }
             },
@@ -256,6 +260,8 @@ export default defineEventHandler(async event => {
                 timeout: 50000
             }
         )
+
+        event.context.deletedHiddenIds = result.deletedHiddenIds
 
         let diskDeleted = true
 

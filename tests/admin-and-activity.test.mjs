@@ -409,7 +409,8 @@ test('activity hooks persist only successful responses and always clear the capt
                 activityShareTarget: {
                     itemType: 'file',
                     itemId: targetId
-                }
+                },
+                deletedHiddenIds: [targetId]
             }
         }
 
@@ -420,7 +421,12 @@ test('activity hooks persist only successful responses and always clear the capt
         assert.equal(event.context.activityCapture, null)
         assert.equal(writes.length, expected)
         if (expected) {
-            assert.deepEqual(writes[0], [capture, body, event.context.activityShareTarget])
+            assert.deepEqual(writes[0], [
+                capture,
+                body,
+                event.context.activityShareTarget,
+                event.context.deletedHiddenIds
+            ])
         }
     }
 })
