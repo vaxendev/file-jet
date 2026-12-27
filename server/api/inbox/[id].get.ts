@@ -3,7 +3,7 @@ import {
     inboxOwner,
     inboxParam,
     fileRequestView,
-    isHiddenInboxUpload
+    hiddenInboxUploads
 } from '~~/server/utils/inbox'
 import { isHiddenLocked } from '~~/server/utils/hiddenAccess'
 import { findHiddenItems } from '~~/server/utils/hiddenItems'
@@ -56,11 +56,15 @@ export default defineEventHandler(async event => {
         hidden?.folders.some(item => {
             return item.id === request.folder_id
         }) ?? false
+    const approvedUploads = uploads.filter(item => {
+        return item.status === 'approved'
+    })
+    const hiddenUploads = new Set(hidden ? hiddenInboxUploads(approvedUploads, hidden) : [])
     const listedUploads = uploads.filter(item => {
-        return !hidden || item.status !== 'approved' || !isHiddenInboxUpload(item, hidden)
+        return !hiddenUploads.has(item)
     })
     return {
-        hiddenOmitted: folderHidden || listedUploads.length < uploads.length,
+        hiddenOmitted: folderHidden || hiddenUploads.size > 0,
         request: fileRequestView(
             event,
             request,

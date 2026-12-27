@@ -12,6 +12,11 @@ export const hiddenEntryKey = () => {
     return hiddenPrefix + randomUUID()
 }
 
+// Approving may add a number to the name, the history has the name that was sent.
+function sentNames(name: string) {
+    return [name, name.replace(/ \(\d+\)(\.[^.]*)?$/, '$1')]
+}
+
 export async function visibleHistory(userId: string) {
     const hidden = await findHiddenItems(userId)
     const uploads = await findHiddenInboxUploads(userId, hidden)
@@ -23,15 +28,17 @@ export async function visibleHistory(userId: string) {
             return item.item_id
         })
     ]
-    // Approving may add a number to the name, the history has the name that was sent.
     const inboxEntries = uploads.map(upload => {
         return {
             item_type: 'inbox',
             item_id: upload.request_id,
             name: {
-                in: [upload.name, upload.name.replace(/ \(\d+\)(\.[^.]*)?$/, '$1')]
+                in: sentNames(upload.name)
             }
         }
+    })
+    const inboxNames = uploads.flatMap(upload => {
+        return sentNames(upload.name)
     })
     const filters: Prisma.activity_entriesWhereInput[] = [
         {
@@ -50,8 +57,16 @@ export async function visibleHistory(userId: string) {
         },
         {
             OR: [
+                // Older entries of received files do not name their inbox.
                 {
-                    item_id: null
+                    item_id: null,
+                    NOT: {
+                        item_type: 'inbox',
+                        action: 'uploaded',
+                        name: {
+                            in: inboxNames
+                        }
+                    }
                 },
                 {
                     item_id: {

@@ -29,6 +29,7 @@ interface Capture {
     upload?: {
         id: string
         createdAt: string
+        requestId: string | null
         manifest: UploadManifest
     }
     create?: ActivityKind
@@ -168,6 +169,7 @@ export async function captureActivity(event: H3Event): Promise<Capture | null> {
             upload: {
                 id: upload.id,
                 createdAt: upload.created_at.toISOString(),
+                requestId: upload.request_id,
                 manifest
             }
         }
@@ -537,7 +539,7 @@ export async function finishActivity(
         }
     }
     if (capture.upload) {
-        const { id, createdAt, manifest } = capture.upload
+        const { id, createdAt, requestId, manifest } = capture.upload
         if (manifest.replaceFileId) {
             targets = await activityTargets(owner, 'file', [manifest.replaceFileId])
         } else if (manifest.files.length > 200) {
@@ -572,11 +574,11 @@ export async function finishActivity(
             }
 
             targets = manifest.files.map((file, index) => {
+                const uploadedFile = files.find(row => {
+                    return row.storage_key === `${owner}/${id}-${index}`
+                })
                 return {
-                    id:
-                        files.find(row => {
-                            return row.storage_key === `${owner}/${id}-${index}`
-                        })?.id ?? null,
+                    id: uploadedFile?.id ?? requestId,
                     type: itemType,
                     name: file.name
                 }

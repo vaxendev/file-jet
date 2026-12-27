@@ -46,21 +46,30 @@ interface ApprovedUpload {
     size: bigint
 }
 
-export function isHiddenInboxUpload(upload: ApprovedUpload, hidden: HiddenItems) {
-    if (upload.file_id) {
-        return hidden.files.some(file => {
-            return file.id === upload.file_id
+export function hiddenInboxUploads<Upload extends ApprovedUpload>(
+    uploads: Upload[],
+    hidden: HiddenItems
+) {
+    const fileIds = new Set(
+        hidden.files.map(file => {
+            return file.id
         })
-    }
+    )
     // Moving a file to the trash cuts the link, only its name and size are left.
-    return [...hidden.files, ...hidden.trash].some(file => {
-        return file.original_name === upload.name && file.size === upload.size
+    const contents = new Set(
+        [...hidden.files, ...hidden.trash].map(file => {
+            return `${file.size}/${file.original_name}`
+        })
+    )
+    return uploads.filter(upload => {
+        return upload.file_id
+            ? fileIds.has(upload.file_id)
+            : contents.has(`${upload.size}/${upload.name}`)
     })
 }
 
 export async function findHiddenInboxUploads(userId: string, hidden: HiddenItems) {
-    const files = [...hidden.files, ...hidden.trash]
-    if (!files.length) {
+    if (!hidden.files.length && !hidden.trash.length) {
         return []
     }
     const uploads = await prisma.request_uploads.findMany({
@@ -89,9 +98,7 @@ export async function findHiddenInboxUploads(userId: string, hidden: HiddenItems
             size: true
         }
     })
-    return uploads.filter(upload => {
-        return isHiddenInboxUpload(upload, hidden)
-    })
+    return hiddenInboxUploads(uploads, hidden)
 }
 
 export function fileRequestUrl(event: H3Event, token: string) {
