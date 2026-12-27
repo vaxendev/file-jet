@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parse } from '@vue/compiler-sfc'
+import { createHead, renderSSRHead } from '@unhead/vue/server'
 import ts from 'typescript'
 import { loadSource } from './helpers/source-module.mjs'
 
@@ -76,8 +77,14 @@ function codeOf(file) {
     ]
 }
 
+// A key id such as "v_open" stands for one sense of a word that has several.
 function isInCatalog(text) {
-    return Object.hasOwn(locales.en, messageKey(text)) || Boolean(describeMessage(text))
+    return Object.hasOwn(locales.en, messageKey(text)) || Object.hasOwn(locales.en, text)
+}
+
+// The server composes these texts, so only their pattern can be in the catalog.
+function isComposed(argument, node) {
+    return ts.isTemplateExpression(argument) && node.expression.text === 'throwError'
 }
 
 function visitCode(code, visit) {
@@ -182,7 +189,11 @@ test('every literal text given to a translate function is in the catalog', () =>
                 for (const text of argument ? literalTexts(argument) : []) {
                     literalCount++
 
-                    if (text && !isInCatalog(text)) {
+                    const isKnown = isComposed(argument, node)
+                        ? describeMessage(text)
+                        : isInCatalog(text)
+
+                    if (text && !isKnown) {
                         missing.push(`${file}: ${text}`)
                     }
                 }
@@ -238,7 +249,7 @@ test('errors thrown by the shared parsers are in the catalog', () => {
                 ['Error', 'fail'].includes(node.expression.getText())
 
             for (const text of isError ? literalTexts(node.arguments[0]) : []) {
-                if (!isInCatalog(text)) {
+                if (!isInCatalog(text) && !describeMessage(text)) {
                     missing.push(text)
                 }
             }
@@ -379,4 +390,145 @@ test('type names are translated and stay the same when translated again', () => 
             assert.notEqual(messagesFor('tr').localize(type), type)
         }
     }
+})
+
+test('detail pages load the favorites themselves', () => {
+    for (const page of ['files/[id]', 'folders/[folderId]', 'notes/[noteId]']) {
+        const script = parse(read(`app/pages/(user)/${page}.vue`)).descriptor.scriptSetup.content
+
+        assert.match(script, /^await fetchFavorites\(\)$/m, page)
+    }
+})
+
+test('trash messages are one full sentence per item type', async () => {
+    const english = {
+        file: 'File',
+        folder: 'Folder',
+        note: 'Note',
+        item: 'Item'
+    }
+
+    for (const [type, label] of Object.entries(english)) {
+        const toasts = []
+        const { useTrashActions } = loadSource('app/composables/actions/useTrashActions.ts', {
+            globals: {
+                ...messagesFor('en'),
+                useRouter: () => {
+                    return {
+                        currentRoute: {
+                            value: {
+                                path: '/files',
+                                params: {}
+                            }
+                        }
+                    }
+                },
+                useUser: () => {
+                    return {
+                        syncTrash: async () => {}
+                    }
+                },
+                useToast: () => {
+                    return {
+                        openToast: (...toast) => {
+                            toasts.push(toast)
+                        }
+                    }
+                },
+                $fetch: async () => {}
+            }
+        })
+        const { notifyTrashed } = useTrashActions()
+
+        notifyTrashed(
+            {
+                success: true,
+                deletedIds: ['1'],
+                trashIds: ['1']
+            },
+            type === 'item' ? undefined : type
+        )
+        await toasts[0][2].action.run()
+
+        assert.equal(toasts[0][0], `${label} moved to Trash`)
+        assert.equal(toasts[1][0], `${label} restored successfully`)
+
+        for (const [message] of toasts) {
+            assert.deepEqual(describeMessage(message)?.params, {})
+        }
+    }
+})
+
+test('fallback names stored by the server are translated', () => {
+    const { localizeActivityName } = messagesFor('tr')
+
+    assert.equal(localizeActivityName('file', 'Uploaded item'), 'Yüklenen öğe')
+    assert.equal(localizeActivityName('file', 'Deleted file'), 'Silinen dosya')
+    assert.equal(localizeActivityName('file', 'Notes'), 'Notes')
+})
+
+test('words with two senses have a translation for each', () => {
+    const { localize } = messagesFor('tr')
+
+    assert.equal(localize('Open'), 'Açık')
+    assert.equal(localize('v_open'), 'Aç')
+    assert.equal(localize('From'), 'Gönderen')
+    assert.equal(localize('d_from'), 'Başlangıç')
+    assert.equal(localize('Type'), 'Tür')
+    assert.equal(localize('v_type'), 'Onaylamak için')
+
+    for (const text of ['Open', 'From', 'Type']) {
+        assert.equal(describeMessage(text).key, messageKey(text))
+    }
+})
+
+test('server-rendered titles use the selected language', async () => {
+    const head = createHead()
+    const hooks = {}
+    let activeLanguage = 'en'
+    const { default: setup } = loadSource('app/plugins/locale.ts', {
+        stubs: {
+            '~/utils/messages': {}
+        },
+        globals: {
+            defineNuxtPlugin: plugin => {
+                return plugin.setup
+            },
+            useCookie: () => {
+                return {
+                    value: 'tr'
+                }
+            },
+            useHead: () => {},
+            watch: () => {}
+        }
+    })
+
+    await setup({
+        $i18n: {
+            locale: {
+                value: 'tr'
+            },
+            setLocale: async () => {}
+        },
+        hook: (name, callback) => {
+            hooks[name] = callback
+        }
+    })
+    head.push({
+        get title() {
+            return messagesFor(activeLanguage).localize('Shared · FileJet')
+        }
+    })
+
+    // Nuxt runs the hook with the app available and renders the head without it.
+    activeLanguage = 'tr'
+    await hooks['app:rendered']?.({
+        ssrContext: {
+            head
+        }
+    })
+    activeLanguage = 'en'
+
+    assert.ok(renderSSRHead(head).headTags.includes(messagesFor('tr').localize('Shared · FileJet')))
 })
