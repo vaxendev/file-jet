@@ -54,7 +54,7 @@
                     v-if="scanState.message"
                     class="text-xs leading-5 text-muted"
                 >
-                    {{ scanState.message }}
+                    {{ $msg(scanState.message) }}
                 </p>
                 <button
                     type="button"
@@ -377,8 +377,11 @@ const returnPage = computed(() => {
 const { data: file, refresh } = await useFetch<FileData>(`/api/files/${encodeURIComponent(fileId)}`)
 const { deleteFile, renameFile, downloadFile, copyFile, isDeleting } = useFileActions()
 const { addFavorite, removeFavorite } = useFavoriteActions()
-const { files, folders, favorites, fetchAll } = useUser()
+const { files, folders, favorites, fetchAll, fetchFavorites } = useUser()
 const { openToast } = useToast()
+
+await fetchFavorites()
+
 const imageEditorOpen = ref(false)
 const canEditImage = computed(() => {
     return !!file.value && !!editableImageType(file.value.original_name, file.value.mime_type)
