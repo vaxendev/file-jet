@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto'
 import { mkdir, open, link, readFile, stat, rm, unlink } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { getHeader, getRequestWebStream, setHeader, type H3Event } from 'h3'
+import { getHeader, setHeader, type H3Event } from 'h3'
 import type { Prisma, upload_sessions } from '~~/src/generated/prisma/client'
 import { prisma } from './prisma'
 import { getAuthSession } from './auth'
 import { storagePath } from './files'
 import { lockStorageUser, reserveStorage } from './storage'
 import { throwError } from './error'
+import { readLimitedBody } from './bodyLimit'
 import { isUuid } from './validation'
 import { assertRequestOpen } from './inboxValidation'
 import { noteSchema } from '~~/shared/schemas/note'
@@ -43,35 +44,10 @@ export function sessionView(session: upload_sessions): UploadSessionView {
         result: session.result as Record<string, unknown> | null
     }
 }
-export async function boundedUploadBody(event: H3Event, limit: number) {
-    if (Number(getHeader(event, 'content-length')) > limit) {
+export function boundedUploadBody(event: H3Event, limit: number) {
+    return readLimitedBody(event, limit, () => {
         throwError(413, 'Upload part is too large.')
-    }
-    const reader = getRequestWebStream(event)?.getReader()
-    if (!reader) {
-        return Buffer.alloc(0)
-    }
-    let size = 0
-    const chunks: Uint8Array[] = []
-    try {
-        while (true) {
-            const { value, done } = await reader.read()
-            if (done) {
-                break
-            }
-            size += value.byteLength
-            if (size > limit) {
-                await reader.cancel().catch(() => {
-                    return undefined
-                })
-                throwError(413, 'Upload part is too large.')
-            }
-            chunks.push(value)
-        }
-    } finally {
-        reader.releaseLock()
-    }
-    return Buffer.concat(chunks)
+    })
 }
 export async function ownedUploadSession(event: H3Event, id: string, allowDiscard = false) {
     setHeader(event, 'Cache-Control', 'no-store')

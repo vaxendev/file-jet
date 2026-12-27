@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
-import { getHeader, getRequestURL, readBody, type H3Event } from 'h3'
+import { getHeader, readBody, type H3Event } from 'h3'
 import { prisma } from './prisma'
 import { getAuthSession } from './auth'
+import { requestPath } from './requestPath'
 import { isUuid } from './validation'
 import type { ActivityAction, ActivityKind } from '~~/shared/types/activity'
 import type { UploadManifest } from '~~/shared/utils/resumableUpload'
@@ -140,7 +141,7 @@ export async function activityTargets(
 }
 export async function captureActivity(event: H3Event): Promise<Capture | null> {
     const method = event.method
-    const path = getRequestURL(event).pathname.replace(/\/$/, '')
+    const path = requestPath(event)
 
     if (!['POST', 'PATCH', 'DELETE'].includes(method) || !path.startsWith('/api/')) {
         return null

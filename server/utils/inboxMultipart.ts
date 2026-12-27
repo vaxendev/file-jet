@@ -1,6 +1,7 @@
-import { getHeader, getRequestWebStream, type H3Event } from 'h3'
+import { getHeader, type H3Event } from 'h3'
 import type { FilePart } from './files'
 import { throwError } from './error'
+import { readLimitedBody } from './bodyLimit'
 import { MAX_REQUEST_BATCH_SIZE, MAX_REQUEST_BATCH_FILES } from './inboxValidation'
 import { parseSender } from '~~/shared/utils/sender'
 
@@ -10,36 +11,12 @@ export async function readInboxUpload(event: H3Event, maxFileSize: number) {
         throwError(415, 'Multipart upload required.')
     }
     const limit = Math.min(MAX_REQUEST_BATCH_SIZE, maxFileSize * MAX_REQUEST_BATCH_FILES) + 65536
-    if (Number(getHeader(event, 'content-length')) > limit) {
+    const body = await readLimitedBody(event, limit, () => {
         throwError(413, 'Upload is too large.')
-    }
-    const reader = getRequestWebStream(event)?.getReader()
-    if (!reader) {
-        throwError(400, 'Choose files to upload.')
-    }
-    const chunks: Uint8Array[] = []
-    let size = 0
-    try {
-        while (true) {
-            const { value, done } = await reader.read()
-            if (done) {
-                break
-            }
-            size += value.byteLength
-            if (size > limit) {
-                await reader.cancel().catch(() => {
-                    return undefined
-                })
-                throwError(413, 'Upload is too large.')
-            }
-            chunks.push(value)
-        }
-    } finally {
-        reader.releaseLock()
-    }
+    })
     let form: FormData
     try {
-        form = await new Response(new Uint8Array(Buffer.concat(chunks)), {
+        form = await new Response(new Uint8Array(body), {
             headers: {
                 'Content-Type': contentType
             }

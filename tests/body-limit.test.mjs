@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { readdirSync, readFileSync } from 'node:fs'
 import http from 'node:http'
@@ -9,6 +10,8 @@ import { loadSource } from './helpers/source-module.mjs'
 
 const KIB = 1024
 const MIB = 1024 * KIB
+const ownerId = '10000000-0000-4000-8000-000000000001'
+const itemId = '20000000-0000-4000-8000-000000000002'
 const tooLarge = 'Request body is too large.'
 const serverFolder = new URL('../server/', import.meta.url)
 
@@ -49,8 +52,8 @@ function requestHooks() {
     return hooks
 }
 
-async function startServer(t, handler) {
-    const hooks = requestHooks()
+async function startServer(t, handler, laterHooks = []) {
+    const hooks = [...requestHooks(), ...laterHooks]
     const app = h3.createApp({
         async onRequest(event) {
             for (const hook of hooks) {
@@ -507,38 +510,169 @@ test('internal calls keep the body that they pass along', () => {
     assert.equal(Symbol.for('h3RawBody') in request, false)
 })
 
-test('routes with their own limit read the raw stream', async t => {
-    const port = await startServer(t, async event => {
-        const limited = Symbol.for('h3RawBody') in event.node.req
-        let size = 0
+const uploadRoutes = [
+    ['POST', '/api/uploads'],
+    ['PUT', `/api/uploads/${itemId}/0`],
+    ['POST', `/api/requests/${itemId}/upload?lang=tr`]
+]
 
-        for await (const chunk of h3.getRequestWebStream(event)) {
-            size += chunk.length
-        }
+test('h3 readers get no more than the default limit on routes with their own reader', async t => {
+    const port = await startServer(t, readSize)
 
-        return {
-            limited,
-            size
-        }
-    })
-    const exemptRequests = [
-        ['POST', '/api/uploads'],
-        ['PUT', '/api/uploads/an-id/0'],
-        ['POST', '/api/requests/a-token/upload?lang=tr']
-    ]
-
-    for (const [method, path] of exemptRequests) {
-        const result = await send(port, path, Buffer.alloc(MIB), {
+    for (const [method, path] of uploadRoutes) {
+        const options = {
             method
-        })
-        assert.deepEqual(result.json, {
-            limited: false,
-            size: MIB
-        })
+        }
+        assert.equal((await send(port, path, Buffer.alloc(64 * KIB), options)).status, 200)
+        assertTooLarge(await send(port, path, Buffer.alloc(64 * KIB + 1), options))
     }
 })
 
-test('every route with a limit of its own bounds its reading', () => {
+const { boundedUploadBody } = loadSource('server/utils/resumableUpload.ts', {
+    stubs: {
+        h3,
+        'server/utils/prisma.ts': {},
+        'server/utils/auth.ts': {},
+        'server/utils/files.ts': {},
+        'server/utils/fileVersions.ts': {},
+        'server/utils/fileSecurity.ts': {},
+        'server/utils/clamav.ts': {},
+        'server/utils/hiddenAccess.ts': {},
+        'server/utils/hiddenItems.ts': {}
+    }
+})
+const { readInboxUpload } = loadSource('server/utils/inboxMultipart.ts', {
+    stubs: {
+        h3
+    }
+})
+
+function inboxForm(size) {
+    return Buffer.concat([
+        Buffer.from(
+            '--cut\r\nContent-Disposition: form-data; name="files"; filename="a.bin"\r\n' +
+                'Content-Type: application/octet-stream\r\n\r\n'
+        ),
+        randomBytes(size),
+        Buffer.from('\r\n--cut--\r\n')
+    ])
+}
+
+const inboxLimit = 6 * 100 * KIB + 65536
+const boundedReaders = {
+    boundedUploadBody: {
+        path: `/api/uploads/${itemId}/0`,
+        limit: MIB,
+        contentType: 'application/octet-stream',
+        message: 'Upload part is too large.',
+        bodyOfSize: randomBytes,
+        read(event) {
+            return boundedUploadBody(event, MIB)
+        }
+    },
+    readInboxUpload: {
+        path: `/api/requests/${itemId}/upload`,
+        limit: inboxLimit,
+        contentType: 'multipart/form-data; boundary=cut',
+        message: 'Upload is too large.',
+        bodyOfSize(size) {
+            return inboxForm(size - inboxForm(0).length)
+        },
+        async read(event) {
+            const { parts } = await readInboxUpload(event, 100 * KIB)
+
+            return parts[0].data
+        }
+    },
+    readShareBody: {
+        path: '/api/shared',
+        limit: 8 * KIB,
+        contentType: 'application/json',
+        message: tooLarge,
+        bodyOfSize: jsonOfSize,
+        read: readShareBody
+    }
+}
+
+function uncaughtErrors(t) {
+    const errors = []
+    const keep = error => {
+        errors.push(error)
+    }
+    const others = process.listeners('uncaughtException')
+    process.removeAllListeners('uncaughtException')
+    process.on('uncaughtException', keep)
+    t.after(() => {
+        process.off('uncaughtException', keep)
+
+        for (const listener of others) {
+            process.on('uncaughtException', listener)
+        }
+    })
+
+    return errors
+}
+
+for (const [name, reader] of Object.entries(boundedReaders)) {
+    const headers = {
+        'content-type': reader.contentType
+    }
+
+    test(`${name} refuses one byte too many without an uncaught error`, async t => {
+        const errors = uncaughtErrors(t)
+        const port = await startServer(t, async event => {
+            await reader.read(event)
+
+            return {}
+        })
+
+        for (const chunked of [false, true]) {
+            const options = {
+                chunked,
+                headers
+            }
+            const accepted = await send(
+                port,
+                reader.path,
+                reader.bodyOfSize(reader.limit),
+                options
+            )
+            assert.equal(accepted.status, 200)
+
+            for (const size of [reader.limit + 1, 20 * MIB]) {
+                const refused = await send(port, reader.path, reader.bodyOfSize(size), options)
+                assert.equal(refused.status, 413)
+                assert.equal(refused.json.message, reader.message)
+                assert.ok(refused.json.data.i18n.key)
+            }
+        }
+
+        assert.deepEqual(errors, [])
+    })
+}
+
+test('an upload chunk arrives byte for byte', async t => {
+    let received
+    const port = await startServer(t, async event => {
+        received = await boundedUploadBody(event, MIB)
+
+        return {}
+    })
+
+    for (const size of [0, 1, 300 * KIB, MIB]) {
+        for (const chunked of [false, true]) {
+            const chunk = randomBytes(size)
+            await send(port, boundedReaders.boundedUploadBody.path, chunk, {
+                chunked,
+                method: 'PUT'
+            })
+            assert.ok(Buffer.isBuffer(received))
+            assert.ok(received.equals(chunk))
+        }
+    }
+})
+
+test('routes with their own reader keep to it', () => {
     const routes = {
         'api/uploads/index.post.ts': /\bboundedUploadBody\(event, 1024 \* 1024\)/,
         'api/uploads/[id]/[index].put.ts': /\bboundedUploadBody\(event, UPLOAD_CHUNK_SIZE\)/,
@@ -546,7 +680,12 @@ test('every route with a limit of its own bounds its reading', () => {
     }
 
     for (const [file, reading] of Object.entries(routes)) {
-        assert.match(sourceOf(file), reading)
+        const source = sourceOf(file)
+        assert.match(source, reading)
+        assert.doesNotMatch(
+            source,
+            /\bread(?:Validated|Raw|Share)?Body\b|\bread(?:Multipart)?FormData\b/
+        )
     }
 })
 
@@ -601,9 +740,9 @@ test('each route has the intended limit', () => {
         ['PATCH', '/api/notes/an-id', 16 * MIB],
         ['POST', '/api/notes/offline-sync', 16 * MIB],
         ['POST', '/api/notes/upload', 51 * MIB, multipart],
-        ['POST', '/api/uploads', null],
-        ['PUT', '/api/uploads/an-id/0', null],
-        ['POST', '/api/requests/a-token/upload', null],
+        ['POST', '/api/uploads', 64 * KIB],
+        ['PUT', '/api/uploads/an-id/0', 64 * KIB],
+        ['POST', '/api/requests/a-token/upload', 64 * KIB],
         ['POST', '/api/uploads/an-id/complete', 64 * KIB],
         ['POST', '/api/items/move', 64 * KIB],
         ['DELETE', '/api/uploads/an-id', 64 * KIB],
@@ -617,20 +756,12 @@ test('each route has the intended limit', () => {
 
 test('unusual spellings of a path get no more than the router gives them', async t => {
     const router = h3.createRouter()
-    const exemptRoutes = [
-        ['post', '/api/uploads'],
-        ['put', '/api/uploads/:id/:index'],
-        ['post', '/api/requests/:token/upload']
-    ]
-
-    for (const [method, route] of exemptRoutes) {
-        router[method](
-            route,
-            h3.eventHandler(() => {
-                return 'exempt'
-            })
-        )
-    }
+    router.post(
+        '/api/notes',
+        h3.eventHandler(() => {
+            return 'notes'
+        })
+    )
     router.use(
         '/**',
         h3.eventHandler(() => {
@@ -638,51 +769,236 @@ test('unusual spellings of a path get no more than the router gives them', async
         })
     )
     const port = await startServer(t, async event => {
+        const route = await router.handler(event)
+        const { size } = await readSize(event)
+
         return {
-            route: await router.handler(event),
-            limited: Symbol.for('h3RawBody') in event.node.req
+            route,
+            size
         }
     })
     const spellings = [
-        ['POST', '/api/uploads', false],
-        ['POST', '/api/uploads/', false],
-        ['POST', '/api/uploads?a=/b', false],
-        ['POST', '/api/uploads/?a', false],
-        ['POST', '/api/%75ploads', false],
-        ['PUT', '/api/uploads/a%2Fb/0', false],
-        ['POST', '/api/uploads//', true],
-        ['POST', '//api/uploads', true],
-        ['POST', '/api//uploads', true],
-        ['POST', '/API/uploads', true],
-        ['POST', '/api/Uploads', true],
-        ['POST', '/api/uploads%2F', true],
-        ['POST', '/api/uploads%3F', false],
-        ['POST', '/api/uploads%20', true],
-        ['POST', '/api/uploads%0A', true],
-        ['POST', '/api/%2575ploads', true],
-        ['POST', '/api/uploads/../auth/login', true],
-        ['POST', '/api/auth/login?/api/uploads', true],
-        ['POST', '/api/auth/login#/api/uploads', true],
-        ['PUT', '/api/uploads', true],
-        ['PUT', '/api/uploads/a/0/1', true],
-        ['POST', '/api/requests/a/b/upload', true]
+        ['/api/notes', true],
+        ['/api/notes/', true],
+        ['/api/notes?a=/b', true],
+        ['/api/notes/?a', true],
+        ['/api/%6Eotes', true],
+        ['/api/notes%3F', true],
+        ['/api/notes//', false],
+        ['//api/notes', false],
+        ['/api//notes', false],
+        ['/API/notes', false],
+        ['/api/Notes', false],
+        ['/api/notes%2F', false],
+        ['/api/notes%20', false],
+        ['/api/notes%0A', false],
+        ['/api/notes;', false],
+        ['/api/notes#', false],
+        ['/api\\notes', false],
+        ['/api/x/../notes', false],
+        ['/api/%256Eotes', false],
+        ['/api/auth/login?/api/notes', false],
+        ['/api/auth/login#/api/notes', false]
     ]
 
-    for (const [method, path, limited] of spellings) {
-        const { json } = await send(port, path, '{}', {
-            method
-        })
-        assert.equal(json.limited, limited, `${method} ${path}`)
+    for (const [path, isLarge] of spellings) {
+        const result = await send(port, path, Buffer.alloc(64 * KIB + 1))
+        assert.equal(result.status, isLarge ? 200 : 413, path)
 
-        if (!json.limited) {
-            assert.equal(json.route, 'exempt', `${method} ${path}`)
+        if (isLarge) {
+            assert.equal(result.json.route, 'notes', path)
         }
     }
 })
 
+async function startActivityServer(t) {
+    const captures = []
+    const bodySizes = []
+    const rows = {
+        findMany: async ({ where }) => {
+            return where.id.in.map(id => {
+                return {
+                    id,
+                    item_id: id,
+                    item_type: 'file',
+                    name: 'Item',
+                    original_name: 'Item',
+                    title: 'Item',
+                    content: ''
+                }
+            })
+        }
+    }
+    const { captureActivity } = loadSource('server/utils/activity.ts', {
+        stubs: {
+            h3: {
+                ...h3,
+                async readBody(event) {
+                    const raw = await h3.readRawBody(event, false)
+                    bodySizes.push(raw?.length ?? 0)
+
+                    return h3.readBody(event)
+                }
+            },
+            'server/utils/prisma.ts': {
+                prisma: {
+                    files: rows,
+                    folders: rows,
+                    notes: rows,
+                    trash: rows,
+                    file_requests: rows
+                }
+            },
+            'server/utils/auth.ts': {
+                getAuthSession: () => {
+                    return {
+                        userId: ownerId
+                    }
+                }
+            },
+            'server/utils/quarantine.ts': {}
+        }
+    })
+    const port = await startServer(
+        t,
+        () => {
+            return {}
+        },
+        [
+            async event => {
+                await captureActivity(event).then(
+                    capture => {
+                        captures.push(capture)
+                    },
+                    error => {
+                        captures.push(error.statusCode)
+                    }
+                )
+            }
+        ]
+    )
+
+    return {
+        port,
+        captures,
+        bodySizes
+    }
+}
+
+test('no spelling of a path lets the activity hook read more than the default limit', async t => {
+    const { port, bodySizes } = await startActivityServer(t)
+    const routes = [
+        ['PUT', `/api/uploads/${itemId}/0`],
+        ['POST', '/api/uploads'],
+        ['POST', `/api/requests/${itemId}/upload`],
+        ['POST', '/api/requests/x/upload'],
+        ['PATCH', '/api/notes/x'],
+        ['POST', '/api/notes/upload'],
+        ['POST', '/api/files']
+    ]
+    const targets = [
+        ['items', 'move'],
+        ['trash', 'bulk-delete'],
+        ['trash', 'bulk-restore'],
+        ['files', 'bulk-delete'],
+        ['folders', 'bulk-delete'],
+        ['inbox']
+    ]
+    const separators = ['/', '\\', '%2f', '%5c']
+    const parents = ['..', '%2e%2e', '.%2E']
+    const paths = []
+
+    for (const target of targets) {
+        for (const separator of separators) {
+            for (const parent of parents) {
+                const up = [parent, parent, parent].join(separator)
+                const route = target.join(separator)
+
+                for (const depth of [2, 3]) {
+                    const climb = up.split(separator).slice(0, depth).join(separator)
+
+                    for (const end of ['#/upload', '#/0', '#', ';/upload', '?/upload']) {
+                        paths.push(`/api/requests/x${separator}${climb}${separator}${route}${end}`)
+                        paths.push(`/api/uploads/x${separator}${climb}${separator}${route}${end}`)
+                        paths.push(`/api/notes/x${separator}${climb}${separator}${route}${end}`)
+                    }
+                }
+            }
+        }
+
+        const plain = target.join('/')
+        paths.push(
+            `//api/${plain}`,
+            `/api//${plain}`,
+            `/\\api/${plain}`,
+            `/api/./${plain}`,
+            `/api/${plain}/`,
+            `/api/${plain};a`,
+            `/api/${plain}#/upload`,
+            `/%61pi/${plain}`
+        )
+    }
+
+    for (const [method, route] of routes) {
+        paths.push(`${route}#`, `${route}\\`, `${route}/..`)
+    }
+
+    const body = jsonOfSize(64 * KIB + 1)
+
+    for (const path of paths) {
+        for (const method of ['POST', 'PATCH']) {
+            bodySizes.length = 0
+            await send(port, path, body, {
+                method
+            })
+            assert.deepEqual(bodySizes, [], `${method} ${path}`)
+        }
+    }
+})
+
+test('the activity hook records normal requests under the same path as before', async t => {
+    const { port, captures, bodySizes } = await startActivityServer(t)
+    const cases = [
+        ['POST', '/api/items/move?view=list', '/api/items/move', 'moved'],
+        ['POST', '/api/trash/bulk-delete/', '/api/trash/bulk-delete', 'deleted'],
+        ['POST', '/api/files/bulk-delete', '/api/files/bulk-delete', 'trashed'],
+        ['PATCH', `/api/files/${itemId}`, `/api/files/${itemId}`, 'renamed'],
+        ['DELETE', `/api/notes/${itemId}?a=/b`, `/api/notes/${itemId}`, 'trashed']
+    ]
+    const body = JSON.stringify({
+        ids: [itemId],
+        itemIds: [itemId],
+        items: [
+            {
+                id: itemId,
+                type: 'file'
+            }
+        ]
+    })
+
+    for (const [method, url, path, action] of cases) {
+        await send(port, url, body, {
+            method
+        })
+        const capture = captures.at(-1)
+        assert.equal(capture.path, path)
+        assert.equal(capture.action, action)
+        assert.equal(capture.owner, ownerId)
+        assert.deepEqual(
+            capture.targets.map(target => {
+                return target.id
+            }),
+            [itemId]
+        )
+    }
+    assert.equal(bodySizes.length, 3)
+})
+
 for (const [name, read] of Object.entries({
     readBody: h3.readBody,
-    readShareBody
+    readShareBody,
+    boundedUploadBody: boundedReaders.boundedUploadBody.read,
+    readInboxUpload: boundedReaders.readInboxUpload.read
 })) {
     for (const startsLate of [false, true]) {
         const moment = startsLate ? 'before' : 'while'
@@ -708,7 +1024,10 @@ for (const [name, read] of Object.entries({
             })
             const { request, response } = openRequest(port, '/api/shared', {
                 headers: {
-                    'content-type': 'application/json',
+                    'content-type':
+                        name === 'readInboxUpload'
+                            ? boundedReaders.readInboxUpload.contentType
+                            : 'application/json',
                     'content-length': 1000
                 }
             })
@@ -754,14 +1073,15 @@ test('the limit is prepared before any other plugin sees the request', () => {
 test('only readers with a limit of their own touch the request stream', () => {
     const allowed = [
         'utils/bodyLimit.ts',
-        'utils/inboxMultipart.ts',
-        'utils/resumableUpload.ts',
         'utils/shareBody.ts'
     ]
     const request = String.raw`\b(?:req|request|incoming)\b\)?`
     const streamReads = new RegExp(
         [
-            String.raw`\bgetRequestWebStream\b`,
+            String.raw`\b(?:getRequestWebStream|toWebRequest)\b`,
+            String.raw`\bevent\s*\.\s*(?:web|_requestBody)\b`,
+            String.raw`\b(?:const|let|var)\s+\w+(?:\s*:[^=;]+)?\s*=\s*event\.node\.req\s*(?:$|[;,\n])`,
+            String.raw`\breq\s*(?::\s*\w+)?\s*\}\s*=\s*event\.node\b`,
             String.raw`${request}\s*[!?]?\.\s*(?:on|once|addListener|pipe|read|iterator|resume)\s*\(`,
             String.raw`\bfor\s+await\s*\([^)]*\bof\s+[^)]*${request}`,
             String.raw`\bpipeline\s*\(\s*[^,]*${request}`,
@@ -776,7 +1096,10 @@ test('only readers with a limit of their own touch the request stream', () => {
         'for await (const chunk of event.node.req) {',
         'event.node.req.pipe(target)',
         'await pipeline(event.node.req, target)',
-        'const stream = getRequestWebStream(event)'
+        'const stream = getRequestWebStream(event)',
+        'const source = event.node.req\n',
+        'const { req: source } = event.node',
+        'const body = event.web?.request?.body'
     ]
 
     for (const sample of samples) {
