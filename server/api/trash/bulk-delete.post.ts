@@ -36,230 +36,252 @@ export default defineEventHandler(async event => {
 
         const itemIds = [...new Set<string>(body.itemIds)]
 
-        const result = await prisma.$transaction(
-            async tx => {
-                const items = await tx.trash.findMany({
-                    where: {
-                        id: {
-                            in: itemIds
-                        },
-                        user_id: session.userId
-                    }
-                })
+        let result:
+            | {
+                  deletedCount: number
+                  deletedHiddenIds: string[]
+                  storageKeys: string[]
+              }
+            | undefined
 
-                if (items.length !== itemIds.length) {
-                    throwError(404, 'Some items were not found.')
-                }
-
-                for (const item of items) {
-                    if (!['file', 'note', 'folder'].includes(item.item_type)) {
-                        throwError(409, 'Invalid trash item type.')
-                    }
-                }
-
-                const allTrashItems = await tx.trash.findMany({
-                    where: {
-                        user_id: session.userId
-                    }
-                })
-
-                const selectedFolderIds = new Set(
-                    items
-                        .filter(item => {
-                            return item.item_type === 'folder'
-                        })
-                        .map(item => {
-                            return item.item_id
-                        })
-                )
-
-                let changed = true
-
-                while (changed) {
-                    changed = false
-
-                    for (const folder of allTrashItems) {
-                        if (
-                            folder.item_type === 'folder' &&
-                            folder.parent_folder_id &&
-                            selectedFolderIds.has(folder.parent_folder_id) &&
-                            !selectedFolderIds.has(folder.item_id)
-                        ) {
-                            selectedFolderIds.add(folder.item_id)
-                            changed = true
-                        }
-                    }
-                }
-
-                const deleteItems = new Map(
-                    items.map(item => {
-                        return [item.id, item]
-                    })
-                )
-
-                for (const item of allTrashItems) {
-                    if (
-                        (item.item_type === 'folder' && selectedFolderIds.has(item.item_id)) ||
-                        ((item.item_type === 'file' || item.item_type === 'note') &&
-                            item.folder_id !== null &&
-                            selectedFolderIds.has(item.folder_id))
-                    ) {
-                        deleteItems.set(item.id, item)
-                    }
-                }
-
-                const selectedItems = [...deleteItems.values()]
-                const hiddenRows = await hiddenTrashRows(session.userId, selectedItems, tx)
-
-                if (hiddenRows.length) {
-                    await requireHiddenUnlock(event, session.userId, tx)
-                }
-
-                let totalSize = 0n
-                const storageKeys = new Set<string>()
-
-                for (const item of selectedItems) {
-                    if (!['file', 'note', 'folder'].includes(item.item_type)) {
-                        throwError(409, 'Invalid trash item type.')
-                    }
-
-                    if (item.item_type === 'folder') {
-                        continue
-                    }
-
-                    if (item.size === null || item.size < 0n) {
-                        throwError(409, 'Item size is invalid.')
-                    }
-
-                    totalSize += item.size
-
-                    if (item.item_type === 'file') {
-                        const key = item.storage_key
-
-                        if (!key) {
-                            throwError(409, 'File storage key is missing.')
-                        }
-
-                        resolveTrashStoragePath(session.userId, key)
-
-                        storageKeys.add(key)
-                    }
-                }
-
-                const versionedIds = selectedItems
-                    .filter(entry => {
-                        return entry.item_type === 'file' && entry.revision > 1
-                    })
-                    .map(entry => {
-                        return entry.item_id
-                    })
-                totalSize += await removeNoteVersions(
-                    tx,
-                    session.userId,
-                    selectedItems
-                        .filter(entry => {
-                            return entry.item_type === 'note' && entry.revision > 1
-                        })
-                        .map(entry => {
-                            return entry.item_id
-                        })
-                )
-                if (versionedIds.length) {
-                    const history = await removeFileVersions(tx, session.userId, versionedIds)
-                    totalSize += history.size
-                    for (const key of history.keys) {
-                        storageKeys.add(key)
-                    }
-                }
-
-                const user = await tx.users.findUnique({
-                    where: {
-                        id: session.userId
-                    },
-                    select: {
-                        storage_used: true
-                    }
-                })
-
-                if (!user) {
-                    throwError(404, 'User not found.')
-                }
-
-                if (user.storage_used === null || user.storage_used < totalSize) {
-                    throwError(409, 'Invalid storage usage.')
-                }
-
-                if (totalSize > 0n) {
-                    const updated = await tx.users.updateMany({
-                        where: {
-                            id: session.userId,
-                            storage_used: {
-                                gte: totalSize
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+                result = await prisma.$transaction(
+                    async tx => {
+                        const items = await tx.trash.findMany({
+                            where: {
+                                id: {
+                                    in: itemIds
+                                },
+                                user_id: session.userId
                             }
-                        },
-                        data: {
-                            storage_used: {
-                                decrement: totalSize
+                        })
+
+                        if (items.length !== itemIds.length) {
+                            throwError(404, 'Some items were not found.')
+                        }
+
+                        for (const item of items) {
+                            if (!['file', 'note', 'folder'].includes(item.item_type)) {
+                                throwError(409, 'Invalid trash item type.')
                             }
                         }
-                    })
 
-                    if (updated.count !== 1) {
-                        throwError(409, 'Storage usage has changed.')
-                    }
-                }
+                        const allTrashItems = await tx.trash.findMany({
+                            where: {
+                                user_id: session.userId
+                            }
+                        })
 
-                await tx.shared_items.deleteMany({
-                    where: {
-                        user_id: session.userId,
-                        OR: ['file', 'folder', 'note'].map(type => {
-                            return {
-                                item_type: type,
-                                item_id: {
-                                    in: selectedItems
-                                        .filter(item => {
-                                            return item.item_type === type
-                                        })
-                                        .map(item => {
-                                            return item.item_id
-                                        })
+                        const selectedFolderIds = new Set(
+                            items
+                                .filter(item => {
+                                    return item.item_type === 'folder'
+                                })
+                                .map(item => {
+                                    return item.item_id
+                                })
+                        )
+
+                        let changed = true
+
+                        while (changed) {
+                            changed = false
+
+                            for (const folder of allTrashItems) {
+                                if (
+                                    folder.item_type === 'folder' &&
+                                    folder.parent_folder_id &&
+                                    selectedFolderIds.has(folder.parent_folder_id) &&
+                                    !selectedFolderIds.has(folder.item_id)
+                                ) {
+                                    selectedFolderIds.add(folder.item_id)
+                                    changed = true
+                                }
+                            }
+                        }
+
+                        const deleteItems = new Map(
+                            items.map(item => {
+                                return [item.id, item]
+                            })
+                        )
+
+                        for (const item of allTrashItems) {
+                            if (
+                                (item.item_type === 'folder' && selectedFolderIds.has(item.item_id)) ||
+                                ((item.item_type === 'file' || item.item_type === 'note') &&
+                                    item.folder_id !== null &&
+                                    selectedFolderIds.has(item.folder_id))
+                            ) {
+                                deleteItems.set(item.id, item)
+                            }
+                        }
+
+                        const selectedItems = [...deleteItems.values()]
+                        const hiddenRows = await hiddenTrashRows(session.userId, selectedItems, tx)
+
+                        if (hiddenRows.length) {
+                            await requireHiddenUnlock(event, session.userId, tx)
+                        }
+
+                        let totalSize = 0n
+                        const storageKeys = new Set<string>()
+
+                        for (const item of selectedItems) {
+                            if (!['file', 'note', 'folder'].includes(item.item_type)) {
+                                throwError(409, 'Invalid trash item type.')
+                            }
+
+                            if (item.item_type === 'folder') {
+                                continue
+                            }
+
+                            if (item.size === null || item.size < 0n) {
+                                throwError(409, 'Item size is invalid.')
+                            }
+
+                            totalSize += item.size
+
+                            if (item.item_type === 'file') {
+                                const key = item.storage_key
+
+                                if (!key) {
+                                    throwError(409, 'File storage key is missing.')
+                                }
+
+                                resolveTrashStoragePath(session.userId, key)
+
+                                storageKeys.add(key)
+                            }
+                        }
+
+                        const versionedIds = selectedItems
+                            .filter(entry => {
+                                return entry.item_type === 'file' && entry.revision > 1
+                            })
+                            .map(entry => {
+                                return entry.item_id
+                            })
+                        totalSize += await removeNoteVersions(
+                            tx,
+                            session.userId,
+                            selectedItems
+                                .filter(entry => {
+                                    return entry.item_type === 'note' && entry.revision > 1
+                                })
+                                .map(entry => {
+                                    return entry.item_id
+                                })
+                        )
+                        if (versionedIds.length) {
+                            const history = await removeFileVersions(tx, session.userId, versionedIds)
+                            totalSize += history.size
+                            for (const key of history.keys) {
+                                storageKeys.add(key)
+                            }
+                        }
+
+                        const user = await tx.users.findUnique({
+                            where: {
+                                id: session.userId
+                            },
+                            select: {
+                                storage_used: true
+                            }
+                        })
+
+                        if (!user) {
+                            throwError(404, 'User not found.')
+                        }
+
+                        if (user.storage_used === null || user.storage_used < totalSize) {
+                            throwError(409, 'Invalid storage usage.')
+                        }
+
+                        if (totalSize > 0n) {
+                            const updated = await tx.users.updateMany({
+                                where: {
+                                    id: session.userId,
+                                    storage_used: {
+                                        gte: totalSize
+                                    }
+                                },
+                                data: {
+                                    storage_used: {
+                                        decrement: totalSize
+                                    }
+                                }
+                            })
+
+                            if (updated.count !== 1) {
+                                throwError(409, 'Storage usage has changed.')
+                            }
+                        }
+
+                        await tx.shared_items.deleteMany({
+                            where: {
+                                user_id: session.userId,
+                                OR: ['file', 'folder', 'note'].map(type => {
+                                    return {
+                                        item_type: type,
+                                        item_id: {
+                                            in: selectedItems
+                                                .filter(item => {
+                                                    return item.item_type === type
+                                                })
+                                                .map(item => {
+                                                    return item.item_id
+                                                })
+                                        }
+                                    }
+                                })
+                            }
+                        })
+
+                        const deleted = await tx.trash.deleteMany({
+                            where: {
+                                user_id: session.userId,
+                                id: {
+                                    in: selectedItems.map(item => {
+                                        return item.id
+                                    })
                                 }
                             }
                         })
-                    }
-                })
 
-                const deleted = await tx.trash.deleteMany({
-                    where: {
-                        user_id: session.userId,
-                        id: {
-                            in: selectedItems.map(item => {
-                                return item.id
-                            })
+                        if (deleted.count !== selectedItems.length) {
+                            throwError(409, 'Trash contents have changed.')
                         }
+
+                        await keepDeletedRowsHidden(session.userId, hiddenRows, tx)
+
+                        return {
+                            deletedCount: deleted.count,
+                            deletedHiddenIds: hiddenRows.map(item => {
+                                return item.item_id
+                            }),
+                            storageKeys: [...storageKeys]
+                        }
+                    },
+                    {
+                        isolationLevel: 'Serializable',
+                        maxWait: 5000,
+                        timeout: 50000
                     }
-                })
+                )
 
-                if (deleted.count !== selectedItems.length) {
-                    throwError(409, 'Trash contents have changed.')
+                break
+            } catch (err: any) {
+                if (err.code !== 'P2034' || attempt === 3) {
+                    throw err
                 }
-
-                await keepDeletedRowsHidden(session.userId, hiddenRows, tx)
-
-                return {
-                    deletedCount: deleted.count,
-                    deletedHiddenIds: hiddenRows.map(item => {
-                        return item.item_id
-                    }),
-                    storageKeys: [...storageKeys]
-                }
-            },
-            {
-                isolationLevel: 'Serializable',
-                maxWait: 5000,
-                timeout: 50000
             }
-        )
+        }
+
+        if (!result) {
+            throwError(500, 'An unexpected error occurred while permanently deleting items.')
+        }
 
         event.context.deletedHiddenIds = result.deletedHiddenIds
 
@@ -286,6 +308,10 @@ export default defineEventHandler(async event => {
     } catch (err: any) {
         if (err.statusCode) {
             throw err
+        }
+
+        if (err.code === 'P2034') {
+            throwError(409, 'Transaction conflict. Please try again.')
         }
 
         console.error('Bulk trash deletion failed:', err)

@@ -10,6 +10,8 @@ interface FolderRow {
 }
 
 export interface TrashPlace {
+    item_id: string
+    item_type: string
     hidden: boolean
     folder_id: string | null
     parent_folder_id: string | null
@@ -61,7 +63,7 @@ export async function libraryFolderScopes(userId: string, db: Prisma.Transaction
 }
 
 // Folders in the trash still decide whether the items below them are hidden.
-export async function findHiddenFolders(userId: string, db: Prisma.TransactionClient = prisma) {
+async function libraryAndTrashFolders(userId: string, db: Prisma.TransactionClient) {
     const { folders } = await libraryFolderScopes(userId, db)
     const trashedFolders = await db.trash.findMany({
         where: {
@@ -75,7 +77,7 @@ export async function findHiddenFolders(userId: string, db: Prisma.TransactionCl
             hidden: true
         }
     })
-    const allFolders = [
+    return [
         ...folders,
         ...trashedFolders.map(({ item_id, ...folder }) => {
             return {
@@ -84,6 +86,10 @@ export async function findHiddenFolders(userId: string, db: Prisma.TransactionCl
             }
         })
     ]
+}
+
+export async function findHiddenFolders(userId: string, db: Prisma.TransactionClient = prisma) {
+    const allFolders = await libraryAndTrashFolders(userId, db)
     const hiddenFolders = hiddenFolderIds(allFolders)
     return allFolders.filter(folder => {
         return hiddenFolders.has(folder.id)
@@ -95,11 +101,28 @@ export async function hiddenTrashRows<Row extends TrashPlace>(
     rows: Row[],
     db: Prisma.TransactionClient = prisma
 ) {
-    const folders = await findHiddenFolders(userId, db)
-    const folderIds = new Set(
-        folders.map(folder => {
+    const ownFolders = rows
+        .filter(row => {
+            return row.item_type === 'folder'
+        })
+        .map(row => {
+            return {
+                id: row.item_id,
+                parent_folder_id: row.parent_folder_id,
+                hidden: row.hidden
+            }
+        })
+    const ownFolderIds = new Set(
+        ownFolders.map(folder => {
             return folder.id
         })
+    )
+    const hasOtherParent = rows.some(row => {
+        const parentId = row.folder_id ?? row.parent_folder_id
+        return parentId !== null && !ownFolderIds.has(parentId)
+    })
+    const folderIds = hiddenFolderIds(
+        hasOtherParent ? await libraryAndTrashFolders(userId, db) : ownFolders
     )
     return rows.filter(row => {
         return (

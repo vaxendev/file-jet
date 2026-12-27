@@ -464,6 +464,21 @@ const activityRows = {
             item_type: 'inbox',
             action: 'created',
             name: 'secret.txt'
+        }),
+        entry(115, {
+            item_type: 'inbox',
+            action: 'uploaded',
+            name: 'secret.txt'
+        }),
+        entry(116, {
+            item_type: 'inbox',
+            action: 'uploaded',
+            name: 'plan.txt'
+        }),
+        entry(117, {
+            item_type: 'inbox',
+            action: 'uploaded',
+            name: 'waiting.txt'
         })
     ]
 }
@@ -480,19 +495,19 @@ test('activity leaves entries of hidden items out until the unlock', async t => 
         routes: activityRoutes
     })
     const answer = await locked('get', '/api/activity')
-    assert.deepEqual(entryNumbers(answer), [114, 113, 112, 111, 110])
+    assert.deepEqual(entryNumbers(answer), [117, 114, 113, 112, 111, 110])
     assert.equal(answer.json.hiddenOmitted, true)
     assert.equal(answer.json.nextCursor, null)
     const locations = answer.json.items.map(item => {
         return item.location
     })
-    assert.deepEqual(locations, [null, 'Visible', null, null, null])
+    assert.deepEqual(locations, [null, null, 'Visible', null, null, null])
     assert.ok(calls.length <= 9, calls.join())
 
     calls.length = 0
     const all = await unlocked('get', '/api/activity')
     assert.equal(all.json.items.length, activityRows.activity_entries.length)
-    assert.equal(all.json.items[3].location, 'Secret')
+    assert.equal(all.json.items[6].location, 'Secret')
     assert.equal(all.json.hiddenOmitted, false)
     assert.deepEqual(calls.sort(), ['activity_entries.findMany', 'users.findUnique'])
 })
@@ -1358,4 +1373,200 @@ test('a refused folder upload can be completed after the unlock', async t => {
 
     assert.equal(tables.files.length, 4)
     assert.equal(tables.activity_entries.length, 4)
+})
+
+test('the history of a received file is left out once the approved file is hidden', async t => {
+    const { createHash } = await import('node:crypto')
+    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const folder = mkdtempSync(join(tmpdir(), 'filejet-inbox-'))
+    t.after(() => {
+        rmSync(folder, {
+            recursive: true
+        })
+    })
+    const storagePath = key => {
+        return join(folder, key)
+    }
+    const id = uid(90)
+    const key = `${uid(80)}${uid(81)}`
+    const { locked, unlocked, tables } = await startRoutes(t, {
+        withActivity: true,
+        rows: {
+            file_requests: [
+                {
+                    id: openRequest,
+                    token: publicToken
+                }
+            ],
+            upload_sessions: [
+                {
+                    id,
+                    request_id: openRequest,
+                    access_hash: createHash('sha256').update(key).digest('hex'),
+                    manifest: {
+                        kind: 'inbox',
+                        folderId: null,
+                        requestToken: publicToken,
+                        senderName: 'Sender',
+                        senderNote: '',
+                        files: [
+                            {
+                                path: 'salary.pdf',
+                                name: 'salary.pdf',
+                                type: 'application/pdf',
+                                size: 1,
+                                hashes: []
+                            }
+                        ]
+                    },
+                    offsets: [1],
+                    total_size: 1n,
+                    created_at: new Date(0),
+                    expires_at: new Date(Date.now() + 60000)
+                }
+            ]
+        },
+        routes: [
+            'uploads/[id]/complete.post.ts',
+            'inbox/[id]/uploads/[uploadId]/approve.post.ts',
+            'activity/index.get.ts'
+        ],
+        stubs: {
+            'server/utils/files.ts': {
+                storagePath
+            },
+            'server/utils/clamav.ts': {},
+            'server/utils/fileSecurity.ts': {
+                async scanStoredFile() {},
+                requireCleanScan() {},
+                async scanInboxFiles() {},
+                async assertCachedClean(userId, storageKey) {
+                    return storagePath(storageKey)
+                }
+            }
+        }
+    })
+    mkdirSync(storagePath(`.uploads/${id}`), {
+        recursive: true
+    })
+    writeFileSync(storagePath(`.uploads/${id}/0`), 'a')
+    const received = await locked('post', `/api/uploads/${id}/complete`, undefined, {
+        'upload-key': key
+    })
+    assert.equal(received.status, 200)
+    const [upload] = tables.request_uploads
+    const approved = await locked(
+        'post',
+        `/api/inbox/${openRequest}/uploads/${upload.id}/approve`,
+        {
+            folderId: null
+        }
+    )
+    assert.equal(approved.status, 200)
+    const actions = answer => {
+        return answer.json.items
+            .map(item => {
+                return `${item.action} ${item.name} ${item.itemId}`
+            })
+            .sort()
+    }
+    const all = [`approved salary.pdf ${openRequest}`, `uploaded salary.pdf ${openRequest}`]
+    assert.deepEqual(actions(await locked('get', '/api/activity')), all)
+
+    tables.files[0].hidden = true
+    const answer = await locked('get', '/api/activity')
+    assert.deepEqual(actions(answer), [])
+    assert.equal(answer.json.hiddenOmitted, true)
+    assert.deepEqual(actions(await unlocked('get', '/api/activity')), all)
+})
+
+test('deleting trash that points to no other folder does not read the folders', async t => {
+    for (const name of ['delete', 'bulk delete']) {
+        const { locked, unlocked, calls } = await startRoutes(t, {
+            rows: trashRows,
+            routes: trashRoutes
+        })
+        assert.equal((await trashActions[name](unlocked, 25)).status, 200)
+        assert.equal(calls.includes('folders.findMany'), false, name)
+        calls.length = 0
+        const last = await locked('delete', `/api/trash/${uid(24)}`)
+        assert.equal(last.status, 200)
+        assert.equal(calls.includes('folders.findMany'), true, name)
+    }
+})
+
+test('a bulk deletion in the trash is repeated after a transaction conflict', async t => {
+    for (const [conflicts, status] of [
+        [2, 200],
+        [3, 409]
+    ]) {
+        const { locked, prisma, tables } = await startRoutes(t, {
+            rows: {
+                trash: [trashedFile(20)]
+            },
+            routes: trashRoutes
+        })
+        const { $transaction } = prisma
+        let attempts = 0
+        prisma.$transaction = async work => {
+            attempts++
+
+            if (attempts <= conflicts) {
+                throw Object.assign(new Error('conflict'), {
+                    code: 'P2034'
+                })
+            }
+
+            return $transaction(work)
+        }
+        const answer = await locked('post', '/api/trash/bulk-delete', {
+            itemIds: [uid(20)]
+        })
+        assert.equal(answer.status, status)
+        assert.equal(attempts, 3)
+        assert.equal(tables.trash.length, status === 200 ? 0 : 1)
+    }
+})
+
+test('the inbox list and an inbox agree on a hidden destination in the trash', async t => {
+    const { locked, unlocked } = await startRoutes(t, {
+        rows: {
+            ...folderRows,
+            file_requests: [
+                {
+                    id: openRequest,
+                    folder_id: uid(96),
+                    token: uid(43)
+                },
+                {
+                    id: secretRequest,
+                    folder_id: trashedChild,
+                    token: publicToken
+                }
+            ]
+        },
+        routes: inboxRoutes,
+        stubs: inboxStubs
+    })
+    const expected = {
+        [openRequest]: ['Unavailable folder', false],
+        [secretRequest]: [null, true]
+    }
+    const list = await locked('get', '/api/inbox')
+    assert.equal(list.json.hiddenOmitted, true)
+
+    for (const request of list.json.requests) {
+        const detail = await locked('get', `/api/inbox/${request.id}`)
+        assert.deepEqual(detail.json.request, request)
+        assert.deepEqual([request.folderName, request.folderHidden], expected[request.id])
+    }
+
+    const all = await unlocked('get', '/api/inbox')
+    assert.equal(all.json.hiddenOmitted, false)
+
+    for (const request of all.json.requests) {
+        assert.equal(request.folderHidden, false)
+    }
 })
