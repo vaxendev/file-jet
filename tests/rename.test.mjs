@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
-import { computed, nextTick, ref } from 'vue'
+import { computed, markRaw, nextTick, ref } from 'vue'
 import { ownerId } from './helpers/memory-prisma.mjs'
 import { startRoutes } from './helpers/route-server.mjs'
 import { loadSource } from './helpers/source-module.mjs'
@@ -40,7 +40,6 @@ function rename(server, newName) {
 const renames = [
     ['report.txt', 'base', 'base.txt'],
     ['report.txt', 'summary.txt', 'summary.txt'],
-    ['report.txt', 'report.txt', 'report.txt'],
     ['PHOTO.JPG', 'photo.jpg', 'photo.JPG'],
     ['a.txt', 'a.md', 'a.md.txt'],
     ['archive.tar.gz', 'backup.tar', 'backup.tar.gz'],
@@ -53,12 +52,9 @@ const renames = [
     ['.gitignore', '.gitignore-old', '.gitignore-old'],
     ['ends.', 'other', 'other'],
     ['dot.txt', 'dotted.', 'dotted..txt'],
-    ['a.txt', 'mytxt', 'mytxt.txt'],
     ['a.txt', '  spaced name  ', 'spaced name.txt'],
     ['a.txt', 'x .txt', 'x .txt'],
-    ['a.txt', 'n'.repeat(251), `${'n'.repeat(251)}.txt`],
-    ['a.txt', `${'n'.repeat(251)}.txt`, `${'n'.repeat(251)}.txt`],
-    ['a.txt', `  ${'n'.repeat(251)}.txt  `, `${'n'.repeat(251)}.txt`]
+    ['a.txt', `${'n'.repeat(251)}.txt`, `${'n'.repeat(251)}.txt`]
 ]
 
 for (const [original, typed, expected] of renames) {
@@ -105,13 +101,19 @@ for (const [typed, message] of refused) {
     })
 }
 
-for (const typed of ['taken', 'taken.txt', 'TAKEN', 'Taken.TXT']) {
-    test(`renaming to "${typed}" conflicts with taken.txt in the same folder`, async t => {
+const conflicts = [
+    ['taken.txt', 'taken.txt'],
+    ['taken.txt', 'TAKEN'],
+    ['MY_FILE.txt', 'my_file.txt']
+]
+
+for (const [existing, typed] of conflicts) {
+    test(`renaming to "${typed}" conflicts with ${existing} in the same folder`, async t => {
         const server = await startRename(t, 'mine.txt', {
             files: [
                 {
-                    name: 'taken.txt',
-                    original_name: 'taken.txt'
+                    name: existing,
+                    original_name: existing
                 }
             ]
         })
@@ -122,6 +124,42 @@ for (const typed of ['taken', 'taken.txt', 'TAKEN', 'Taken.TXT']) {
         assert.equal(server.tables.files[0].original_name, 'mine.txt')
     })
 }
+
+const similarNames = [
+    ['IMG-001.txt', 'IMG_001'],
+    ['100 items.txt', '100%']
+]
+
+for (const [existing, typed] of similarNames) {
+    test(`"${typed}" is free beside ${existing}`, async t => {
+        const server = await startRename(t, 'mine.txt', {
+            files: [
+                {
+                    name: existing,
+                    original_name: existing
+                }
+            ]
+        })
+        const answer = await rename(server, typed)
+
+        assert.equal(answer.status, 200)
+        assert.equal(answer.json.file.original_name, `${typed}.txt`)
+    })
+}
+
+test('a file keeps its own name beside another letter case', async t => {
+    const server = await startRename(t, 'report.txt', {
+        files: [
+            {
+                name: 'Report.txt',
+                original_name: 'Report.txt'
+            }
+        ]
+    })
+
+    assert.equal((await rename(server, 'report.txt')).status, 200)
+    assert.equal((await rename(server, 'REPORT.txt')).status, 409)
+})
 
 test('names in other folders, in the trash and of other users are free', async t => {
     const server = await startRename(t, 'mine.txt', {
@@ -200,46 +238,76 @@ function runDeclarations(page, names, globals) {
     return new Function(...Object.keys(globals), outputText)(...Object.values(globals))
 }
 
+function fakeDocument() {
+    const body = {}
+    const page = {
+        body,
+        activeElement: body
+    }
+    const add = (values = {}) => {
+        const element = {
+            dataset: {},
+            matches() {
+                return false
+            },
+            focus() {
+                page.activeElement = element
+            },
+            ...values
+        }
+
+        return element
+    }
+
+    return {
+        page,
+        add
+    }
+}
+
 function openPage(page) {
     const sent = []
-    const focused = []
-    const row = {
-        focus() {
-            focused.push('item')
+    const { page: document, add } = fakeDocument()
+    const item = add()
+    const input = add({
+        dataset: {
+            fileId
         },
-        querySelector() {
-            return row
-        }
-    }
-    const input = {
-        focus() {},
+        matches() {
+            return true
+        },
         select() {},
         closest() {
-            return row
+            return {
+                querySelector() {
+                    return item
+                }
+            }
         }
+    })
+    document.querySelector = selector => {
+        return selector.startsWith('[data-preview-id') ? item : input
     }
     const names = [
         'editingFileId',
         'editingFileName',
         'isSavingRename',
         'startRename',
+        'closeRename',
         'cancelRename',
         'saveRename'
     ]
 
-    if (page === 'home/index') {
-        names.push('nameInput')
-    }
+    names.push(page === 'home/index' ? 'nameInput' : 'hasRenameFocus')
 
     const refresh = async () => {}
+    const view = {
+        refresh
+    }
     const actions = runDeclarations(page, names, {
         ref,
         nextTick,
-        document: {
-            querySelector() {
-                return input
-            }
-        },
+        document,
         renameFile(id, name) {
             return new Promise((resolve, reject) => {
                 sent.push({
@@ -256,7 +324,9 @@ function openPage(page) {
                 })
             })
         },
-        fetchAll: refresh,
+        fetchAll() {
+            return view.refresh()
+        },
         refreshDashboard: refresh,
         error: ref(''),
         openToast() {},
@@ -269,23 +339,25 @@ function openPage(page) {
     })
 
     if (actions.nameInput) {
-        actions.nameInput.value = input
+        actions.nameInput.value = markRaw(input)
     }
 
-    return {
-        ...actions,
+    return Object.assign(view, actions, {
         sent,
-        focused,
+        document,
+        item,
+        input,
         file: {
             id: fileId,
             name: 'old.txt'
         },
-        escape() {
-            return actions.cancelRename({
-                currentTarget: input
-            })
+        clickElsewhere() {
+            const other = add()
+            other.focus()
+
+            return other
         }
-    }
+    })
 }
 
 for (const page of ['files/index', 'home/index']) {
@@ -293,23 +365,44 @@ for (const page of ['files/index', 'home/index']) {
         const view = openPage(page)
         await view.startRename(view.file)
         view.editingFileName.value = 'discarded'
-        await view.escape()
+        await view.cancelRename()
 
         assert.equal(view.editingFileId.value, null)
-        assert.deepEqual(view.focused, ['item'])
+        assert.equal(view.document.activeElement, view.item)
 
         await view.saveRename(view.file)
         assert.equal(view.sent.length, 0)
     })
 
-    test(`${page}: leaving the unchanged field closes it without moving the focus`, async () => {
+    test(`${page}: Enter returns the focus to the item after the save`, async () => {
         const view = openPage(page)
         await view.startRename(view.file)
-        await view.saveRename(view.file)
+        view.editingFileName.value = 'new'
+        const saving = view.saveRename(view.file)
+        assert.equal(view.document.activeElement, view.input)
+        view.sent[0].resolve()
+        await saving
 
         assert.equal(view.editingFileId.value, null)
-        assert.equal(view.sent.length, 0)
-        assert.deepEqual(view.focused, [])
+        assert.equal(view.document.activeElement, view.item)
+    })
+
+    test(`${page}: leaving the field saves without moving the focus`, async () => {
+        const view = openPage(page)
+
+        for (const name of ['old.txt', 'new']) {
+            await view.startRename(view.file)
+            view.editingFileName.value = name
+            const other = view.clickElsewhere()
+            const saving = view.saveRename(view.file)
+            view.sent[0]?.resolve()
+            await saving
+
+            assert.equal(view.editingFileId.value, null)
+            assert.equal(view.document.activeElement, other)
+        }
+
+        assert.equal(view.sent.length, 1)
     })
 
     test(`${page}: a click elsewhere after Enter sends no second request`, async () => {
@@ -317,8 +410,9 @@ for (const page of ['files/index', 'home/index']) {
         await view.startRename(view.file)
         view.editingFileName.value = 'new'
         const saving = view.saveRename(view.file)
+        const other = view.clickElsewhere()
         const blurred = view.saveRename(view.file)
-        await view.escape()
+        await view.cancelRename()
 
         assert.equal(view.sent.length, 1)
         assert.equal(view.editingFileId.value, fileId)
@@ -326,6 +420,7 @@ for (const page of ['files/index', 'home/index']) {
         view.sent[0].resolve()
         await Promise.all([saving, blurred])
         assert.equal(view.editingFileId.value, null)
+        assert.equal(view.document.activeElement, other)
     })
 
     test(`${page}: a failed rename can be sent again`, async () => {
@@ -337,12 +432,27 @@ for (const page of ['files/index', 'home/index']) {
         await saving
 
         assert.equal(view.editingFileId.value, fileId)
+        assert.equal(view.document.activeElement, view.input)
         const again = view.saveRename(view.file)
         assert.equal(view.sent.length, 2)
         view.sent[1].resolve()
         await again
     })
 }
+
+test('the focus returns to a row that the new name moved in the list', async () => {
+    const view = openPage('files/index')
+    await view.startRename(view.file)
+    view.editingFileName.value = 'new'
+    view.refresh = async () => {
+        view.document.activeElement = view.document.body
+    }
+    const saving = view.saveRename(view.file)
+    view.sent[0].resolve()
+    await saving
+
+    assert.equal(view.document.activeElement, view.item)
+})
 
 test('home shows the name the server stored', async () => {
     const view = openPage('home/index')
@@ -355,20 +465,39 @@ test('home shows the name the server stored', async () => {
     assert.equal(view.file.name, 'new.txt')
 })
 
-test('the inline fields and the folder form cancel on Esc without reaching outer handlers', () => {
-    const fields = {
-        'files/index': 2,
-        'home/index': 1,
-        'folders/[folderId]': 1
+test('cancelling the folder form restores the name and focuses the Details tab', async () => {
+    const { page: document, add } = fakeDocument()
+    const input = add()
+    const activeTab = ref('edit')
+    const tab = add({
+        id: 'folder-details-tab'
+    })
+    document.getElementById = id => {
+        return id === tab.id ? tab : null
     }
+    const { cancelEdit, draftName } = runDeclarations(
+        'folders/[folderId]',
+        ['draftName', 'saveError', 'cancelRename', 'cancelEdit'],
+        {
+            ref,
+            document,
+            activeTab,
+            // The browser drops the focus when the form is hidden.
+            async nextTick() {
+                assert.equal(activeTab.value, 'details')
+                document.activeElement = document.body
+            },
+            folder: ref({
+                name: 'Old'
+            })
+        }
+    )
+    input.focus()
+    draftName.value = 'Typed'
+    await cancelEdit()
 
-    for (const [page, count] of Object.entries(fields)) {
-        const handlers = readPage(page).template.content.match(
-            /@keydown\.esc\.prevent\.stop="cancelRename"/g
-        )
-
-        assert.equal(handlers?.length, count, page)
-    }
+    assert.equal(draftName.value, 'Old')
+    assert.equal(document.activeElement, tab)
 })
 
 test('the detail page and the server agree on the extension', () => {

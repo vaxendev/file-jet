@@ -75,12 +75,15 @@ export default defineEventHandler(async event => {
                 throwError(400, 'Invalid filename.')
             }
 
+            // PostgreSQL compares with ILIKE here, so % and _ in the name must not act as wildcards.
+            const namePattern = originalName.replace(/[\\%_]/g, '\\$&')
+
             const existingFile = await tx.files.findFirst({
                 where: {
                     user_id: session.userId,
                     folder_id: file.folder_id,
                     original_name: {
-                        equals: originalName,
+                        equals: namePattern,
                         mode: 'insensitive'
                     },
                     id: {
@@ -89,7 +92,7 @@ export default defineEventHandler(async event => {
                 }
             })
 
-            if (existingFile) {
+            if (existingFile && originalName !== file.original_name) {
                 throwError(409, 'A file with this name already exists.')
             }
 

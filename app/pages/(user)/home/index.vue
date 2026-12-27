@@ -569,17 +569,25 @@ const startRename = async (file: FileItem) => {
     nameInput.value?.select()
 }
 
+const closeRename = async () => {
+    const input = nameInput.value
+    const card = input?.closest('li')
+    const returnFocus = document.activeElement === input
+
+    editingFileId.value = null
+    await nextTick()
+
+    if (returnFocus) {
+        card?.querySelector('a')?.focus()
+    }
+}
+
 const cancelRename = async () => {
     if (isSavingRename.value) {
         return
     }
 
-    const card = nameInput.value?.closest('li')
-
-    editingFileId.value = null
-
-    await nextTick()
-    card?.querySelector('a')?.focus()
+    await closeRename()
 }
 
 const saveRename = async (file: FileItem) => {
@@ -590,7 +598,7 @@ const saveRename = async (file: FileItem) => {
     const newName = editingFileName.value.trim()
 
     if (!newName || newName === file.name) {
-        editingFileId.value = null
+        await closeRename()
 
         return
     }
@@ -600,7 +608,7 @@ const saveRename = async (file: FileItem) => {
     try {
         const response = await renameFile(file.id, newName)
         file.name = response.file.name
-        editingFileId.value = null
+        await closeRename()
         await refreshDashboard()
         openToast(
             error.value || localize('File renamed successfully.'),

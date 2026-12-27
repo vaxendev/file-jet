@@ -157,7 +157,7 @@
                     maxlength="255"
                     required
                     :disabled="busy"
-                    @keydown.esc.prevent.stop="cancelRename"
+                    @keydown.esc.prevent.stop="cancelEdit"
                 />
                 <span
                     v-if="dirty"
@@ -179,7 +179,7 @@
                             disabled:opacity-60"
                         type="button"
                         :disabled="busy"
-                        @click="cancelRename"
+                        @click="cancelEdit"
                     >
                         {{ $msg('Cancel') }}
                     </button>
@@ -358,6 +358,13 @@ const cancelRename = () => {
     activeTab.value = 'details'
 }
 
+const cancelEdit = async () => {
+    cancelRename()
+
+    await nextTick()
+    document.getElementById('folder-details-tab')?.focus()
+}
+
 const startRename = async () => {
     activeTab.value = 'edit'
 
@@ -533,7 +540,7 @@ const itemAction = async (action: string, item: LibraryItem) => {
             return
         } else if (action === 'rename') {
             const extension =
-                item.type === 'file' ? (item.original_name?.match(/\.[^.]+$/)?.[0] ?? '') : ''
+                item.type === 'file' ? getFileExtension(item.original_name ?? '') : ''
 
             const currentName =
                 extension && item.name.toLowerCase().endsWith(extension.toLowerCase())

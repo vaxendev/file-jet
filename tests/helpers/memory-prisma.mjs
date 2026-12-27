@@ -57,6 +57,23 @@ const operators = {
     }
 }
 
+// Prisma turns an insensitive equals into ILIKE, where % and _ stand for other characters.
+function matchesPattern(value, pattern) {
+    const source = pattern.replace(/\\([\s\S])|[\s\S]/gu, (character, escaped) => {
+        if (character === '%') {
+            return '.*'
+        }
+
+        if (character === '_') {
+            return '.'
+        }
+
+        return (escaped ?? character).replace(/[$()*+.?[\\\]^{|}]/, '\\$&')
+    })
+
+    return new RegExp(`^${source}$`, 'isu').test(value)
+}
+
 function matchesValue(value, expected) {
     if (expected === null) {
         return value === null
@@ -87,6 +104,10 @@ function matchesValue(value, expected) {
 
             if (Array.isArray(filter) && !filter.length) {
                 return name === 'notIn'
+            }
+
+            if (name === 'equals' && mode === 'insensitive' && value !== null) {
+                return matchesPattern(value, filter)
             }
 
             return value === null

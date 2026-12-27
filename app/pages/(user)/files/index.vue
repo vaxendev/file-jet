@@ -529,16 +529,33 @@ const startRename = async (file: any) => {
     input?.select()
 }
 
-const cancelRename = (event: KeyboardEvent) => {
+const hasRenameFocus = () => {
+    const active = document.activeElement as HTMLElement | null
+
+    return active?.dataset.fileId === editingFileId.value
+}
+
+const closeRename = async (returnFocus: boolean) => {
+    const fileId = editingFileId.value
+
+    editingFileId.value = null
+    await nextTick()
+
+    const active = document.activeElement
+    // Sorting can move the row, which drops the focus to the page.
+    const isFree = active === document.body || active?.matches('[data-file-id]')
+
+    if (returnFocus && isFree) {
+        document.querySelector<HTMLElement>(`[data-preview-id="${fileId}"]`)?.focus()
+    }
+}
+
+const cancelRename = async () => {
     if (isSavingRename.value) {
         return
     }
 
-    const input = event.currentTarget as HTMLInputElement
-    const item = input.closest<HTMLElement>('[data-preview-id]')
-
-    editingFileId.value = null
-    item?.focus()
+    await closeRename(hasRenameFocus())
 }
 
 const handleDrop = (event: DragEvent) => {
@@ -619,7 +636,7 @@ const saveRename = async (file: any) => {
     const newName = editingFileName.value.trim()
 
     if (!newName || newName === file.name) {
-        editingFileId.value = null
+        await closeRename(hasRenameFocus())
 
         return
     }
@@ -628,9 +645,11 @@ const saveRename = async (file: any) => {
 
     try {
         await renameFile(file.id, newName)
-        await fetchAll()
 
-        editingFileId.value = null
+        const returnFocus = hasRenameFocus()
+
+        await fetchAll()
+        await closeRename(returnFocus)
 
         openToast(localize('File renamed successfully'), 'success', {
             notification: {
