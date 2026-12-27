@@ -602,17 +602,26 @@ const deleteSelected = async (items: LibraryItem[]) => {
                 return item.id
             })
 
-        const results = await Promise.allSettled([
-            fileActions.deleteFiles(fileIds, {
-                notify: false
-            }),
+        // Folders come first, so cancelling the Hidden unlock leaves every item in place.
+        const [folderResult] = await Promise.allSettled([
             folderActions.deleteFolders(folderIds, {
+                notify: false
+            })
+        ])
+
+        if (folderResult.status === 'fulfilled' && folderResult.value.cancelled) {
+            return
+        }
+
+        const otherResults = await Promise.allSettled([
+            fileActions.deleteFiles(fileIds, {
                 notify: false
             }),
             deleteNotes(noteIds, {
                 notify: false
             })
         ])
+        const results = [folderResult, ...otherResults]
 
         const successful = results.flatMap(result => {
             return result.status === 'fulfilled' ? [result.value] : []
@@ -636,17 +645,10 @@ const deleteSelected = async (items: LibraryItem[]) => {
             true
         )
 
-        const folderResult = results[1]
-        const cancelledCount =
-            folderResult.status === 'fulfilled' && folderResult.value.cancelled
-                ? folderIds.length
-                : 0
-        const failedCount = items.length - deletedIds.length - cancelledCount
-
-        if (failedCount > 0) {
+        if (deletedIds.length < items.length) {
             openToast(
                 localize('{p0} items could not be moved to Trash.', {
-                    p0: failedCount
+                    p0: items.length - deletedIds.length
                 }),
                 'error'
             )

@@ -656,15 +656,26 @@ const handleDeleteSelected = async () => {
     }
 
     try {
-        // Delete selected children before folders so overlapping selections remain valid.
-        for (const type of ['file', 'note', 'folder'] as const) {
-            const ids = selected
+        // Folders come first, so cancelling the Hidden unlock leaves every item in place.
+        for (const type of ['folder', 'file', 'note'] as const) {
+            const selectedIds = selected
                 .filter(item => {
                     return item.type === type
                 })
                 .map(item => {
                     return item.id
                 })
+            // Items inside a deleted folder went to the trash with it.
+            const ids = selectedIds.filter(id => {
+                return favorites.value.some(favorite => {
+                    return getItemId(favorite) === id
+                })
+            })
+            combined.deletedIds.push(
+                ...selectedIds.filter(id => {
+                    return !ids.includes(id)
+                })
+            )
 
             if (!ids.length) {
                 continue
@@ -674,6 +685,11 @@ const handleDeleteSelected = async () => {
                 const result = await deleteActions[type](ids, {
                     notify: false
                 })
+
+                if ('cancelled' in result && result.cancelled) {
+                    return
+                }
+
                 combined.deletedIds.push(...result.deletedIds)
                 combined.failedIds.push(...result.failedIds)
                 combined.trashIds.push(...result.trashIds)
