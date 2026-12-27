@@ -6,7 +6,7 @@ import { requestPath } from './requestPath'
 import { isUuid } from './validation'
 import type { ActivityAction, ActivityKind } from '~~/shared/types/activity'
 import type { UploadManifest } from '~~/shared/utils/resumableUpload'
-import { ownedQuarantineRecord, stagedReference } from './quarantine'
+import { isHiddenRecord, ownedQuarantineRecord, stagedReference } from './quarantine'
 import { hiddenEntryKey } from './hiddenHistory'
 
 interface Target {
@@ -391,6 +391,9 @@ export async function captureActivity(event: H3Event): Promise<Capture | null> {
             const manifest = session && (session.manifest as unknown as UploadManifest)
             if (ref && manifest) {
                 target.name = manifest.files[ref.index]?.name ?? target.name
+                if (await isHiddenRecord(owner, record.storage_key)) {
+                    target.key = hiddenEntryKey()
+                }
             }
         }
         return {

@@ -1929,3 +1929,57 @@ test('more blocked uploads into the same folders need no more queries', async t 
 
     assert.equal(counts[0], counts[1])
 })
+
+test('the history of a hidden blocked upload is left out until the unlock', async t => {
+    const { locked, unlocked, tables } = await startRoutes(t, {
+        withActivity: true,
+        rows: {
+            ...mergeRows,
+            ...blockedUploads([
+                {
+                    paths: ['Secret/merged.txt']
+                },
+                {
+                    kind: 'files',
+                    folderId: hiddenFolder,
+                    paths: ['direct.txt']
+                },
+                {
+                    paths: ['Visible/open.txt']
+                }
+            ])
+        },
+        routes: ['activity/index.get.ts', ...quarantineRoutes],
+        stubs: discardStubs
+    })
+
+    for (const index of [0, 1, 2]) {
+        const path = blockedUploadPath(index)
+        assert.equal((await unlocked('post', `${path}/scan`)).status, 200)
+        assert.equal((await unlocked('post', `${path}/scan`)).status, 200)
+        assert.equal((await unlocked('delete', path)).status, 200)
+    }
+
+    const names = ({ json }) => {
+        return json.items
+            .map(item => {
+                return item.name
+            })
+            .sort()
+    }
+    const answer = await locked('get', '/api/activity')
+    assert.deepEqual(names(answer), ['open.txt', 'open.txt', 'open.txt'])
+    assert.equal(answer.json.hiddenOmitted, true)
+    const all = await unlocked('get', '/api/activity')
+    assert.deepEqual(
+        names(all),
+        ['direct.txt', 'merged.txt', 'open.txt'].flatMap(name => {
+            return [name, name, name]
+        })
+    )
+    const keys = tables.activity_entries.flatMap(row => {
+        return row.request_key ?? []
+    })
+    assert.equal(keys.length, 6)
+    assert.equal(new Set(keys).size, 6)
+})
