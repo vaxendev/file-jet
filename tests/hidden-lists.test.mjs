@@ -1764,3 +1764,168 @@ test('quarantine leaves blocked uploads with a hidden target out until the unloc
     const hiddenPath = `/api/quarantine/${recordId(`${ownerId}/${uid(300)}-0`)}`
     assert.equal((await unlocked('delete', hiddenPath)).status, 200)
 })
+
+function blockedUploads(uploads) {
+    return {
+        upload_sessions: uploads.map(({ kind = 'folders', folderId = null, paths }, index) => {
+            return {
+                id: uid(300 + index),
+                manifest: {
+                    kind,
+                    folderId,
+                    files: paths.map(path => {
+                        return {
+                            path,
+                            name: path.split('/').at(-1),
+                            size: 1
+                        }
+                    })
+                }
+            }
+        }),
+        file_scans: uploads.map((upload, index) => {
+            return {
+                storage_key: `${ownerId}/${uid(300 + index)}-0`
+            }
+        })
+    }
+}
+
+function blockedUploadPath(index) {
+    return `/api/quarantine/${recordId(`${ownerId}/${uid(300 + index)}-0`)}`
+}
+
+const discardStubs = {
+    ...quarantineStubs,
+    'server/utils/resumableUpload.ts': {
+        async discardUpload() {
+            return {
+                success: true
+            }
+        }
+    }
+}
+
+test('quarantine treats a blocked folder upload like the folders it would merge into', async t => {
+    const hiddenUploads = [
+        {
+            paths: ['SECRET/case.txt']
+        },
+        {
+            paths: ['Secret/Child/New/deep.txt']
+        },
+        {
+            paths: ['visible/inside/nested.txt']
+        },
+        {
+            folderId: visibleFolder,
+            paths: ['Inside/below.txt']
+        },
+        {
+            paths: ['Other/first.txt', 'Secret/second.txt']
+        }
+    ]
+    const visibleUploads = [
+        {
+            paths: ['Visible/open.txt']
+        },
+        {
+            paths: ['New/Secret/new.txt']
+        },
+        {
+            paths: ['Gone secret/trash.txt']
+        },
+        {
+            paths: ['Foreign/foreign.txt']
+        },
+        {
+            paths: ['Open/Secret']
+        },
+        {
+            kind: 'inbox',
+            folderId: hiddenFolder,
+            paths: ['inbox.txt']
+        }
+    ]
+    const uploads = [...hiddenUploads, ...visibleUploads]
+    const { locked, unlocked } = await startRoutes(t, {
+        rows: {
+            ...mergeRows,
+            folders: [
+                ...mergeRows.folders,
+                {
+                    id: uid(63),
+                    user_id: uid(99),
+                    name: 'Foreign',
+                    hidden: true
+                }
+            ],
+            trash: folderRows.trash,
+            ...blockedUploads(uploads)
+        },
+        routes: quarantineRoutes,
+        stubs: discardStubs
+    })
+    const names = rows => {
+        return rows.map(({ paths }) => {
+            return paths[0].split('/').at(-1)
+        })
+    }
+    const listed = ({ json }) => {
+        return json.items.map(item => {
+            return item.name
+        })
+    }
+    const list = await locked('get', '/api/quarantine')
+    assert.deepEqual(listed(list), names(visibleUploads))
+    assert.equal(list.json.hiddenOmitted, true)
+    const all = await unlocked('get', '/api/quarantine')
+    assert.deepEqual(listed(all), names(uploads))
+    assert.equal(all.json.hiddenOmitted, false)
+
+    for (const [index, { paths }] of uploads.entries()) {
+        const path = blockedUploadPath(index)
+
+        if (index < hiddenUploads.length) {
+            assertLocked(await locked('post', `${path}/scan`), paths[0])
+            assertLocked(await locked('delete', path), paths[0])
+        } else {
+            assert.equal((await locked('post', `${path}/scan`)).status, 200, paths[0])
+            assert.equal((await locked('delete', path)).status, 200, paths[0])
+        }
+    }
+
+    assert.equal((await unlocked('post', `${blockedUploadPath(0)}/scan`)).status, 200)
+    assert.equal((await unlocked('delete', blockedUploadPath(0))).status, 200)
+})
+
+test('more blocked uploads into the same folders need no more queries', async t => {
+    const counts = []
+
+    for (const length of [1, 15]) {
+        const uploads = Array.from(
+            {
+                length
+            },
+            (value, index) => {
+                return {
+                    paths: [`Visible/Inside/${index}.txt`]
+                }
+            }
+        )
+        const { locked, calls } = await startRoutes(t, {
+            rows: {
+                ...mergeRows,
+                ...blockedUploads(uploads)
+            },
+            routes: quarantineRoutes,
+            stubs: discardStubs
+        })
+        const { json } = await locked('get', '/api/quarantine')
+        assert.deepEqual(json.items, [])
+        assert.equal(json.hiddenOmitted, true)
+        counts.push(calls.length)
+    }
+
+    assert.equal(counts[0], counts[1])
+})

@@ -22,7 +22,7 @@ import { scanStoredFile, requireCleanScan } from './fileSecurity'
 import { scanClamPath } from './clamav'
 import { protectHiddenRows } from './hiddenAccess'
 import { ownedLibraryVisibility } from './hiddenItems'
-import { protectMergedFolders } from './uploadFolder'
+import { manifestFolderPaths, protectMergedFolders } from './uploadFolder'
 
 export const accessHash = (key: string) => {
     return createHash('sha256').update(key).digest('hex')
@@ -372,9 +372,7 @@ export async function finishUpload(event: H3Event, id: string, userId: string) {
                     event,
                     userId,
                     manifest.folderId,
-                    manifest.files.map(file => {
-                        return file.path.split('/').slice(0, -1)
-                    }),
+                    manifestFolderPaths(manifest),
                     'insensitive',
                     tx
                 )

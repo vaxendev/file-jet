@@ -2,7 +2,8 @@ import type { H3Event } from 'h3'
 import type { Prisma } from '~~/src/generated/prisma/client'
 import { prisma } from './prisma'
 import { isHiddenLocked, requireHiddenUnlock } from './hiddenAccess'
-import { findHiddenItems } from './hiddenItems'
+import { findHiddenItems, type HiddenItems } from './hiddenItems'
+import { manifestFolderPaths, mergedFolderLookup, mergesIntoHiddenFolder } from './uploadFolder'
 import { throwError } from './error'
 import { isUuid } from './validation'
 import type { UploadManifest } from '~~/shared/utils/resumableUpload'
@@ -50,9 +51,87 @@ export async function ownedQuarantineRecord(userId: string, id: string | undefin
     return record
 }
 
+function hiddenItemIds({ files, trash }: HiddenItems) {
+    return [
+        ...files.map(file => {
+            return file.id
+        }),
+        ...trash.map(item => {
+            return item.item_id
+        })
+    ]
+}
+
+async function hiddenStorageKeys(userId: string, hidden: HiddenItems) {
+    const versions = await prisma.file_versions.findMany({
+        where: {
+            user_id: userId,
+            file_id: {
+                in: hiddenItemIds(hidden)
+            }
+        },
+        select: {
+            storage_key: true
+        }
+    })
+    return new Set(
+        [...hidden.files, ...hidden.trash, ...versions].map(item => {
+            return item.storage_key
+        })
+    )
+}
+
+async function hiddenUploadIds(userId: string, hidden: HiddenItems, uploadIds: string[]) {
+    const uploads = await prisma.upload_sessions.findMany({
+        where: {
+            user_id: userId,
+            id: {
+                in: uploadIds
+            }
+        },
+        select: {
+            id: true,
+            manifest: true,
+            result: true
+        }
+    })
+    const hiddenFolders = new Set(
+        hidden.folders.map(folder => {
+            return folder.id
+        })
+    )
+    const hiddenTargets = new Set([...hiddenFolders, ...hiddenItemIds(hidden)])
+    const findMergedFolder = mergedFolderLookup(userId, 'insensitive', prisma)
+    const hiddenUploads = new Set<string>()
+    for (const upload of uploads) {
+        const manifest = upload.manifest as unknown as UploadManifest
+        const { kind, folderId, replaceFileId } = manifest
+        // The destination of an inbox upload is chosen when it is approved.
+        if (upload.result || kind === 'inbox') {
+            continue
+        }
+        const hasHiddenTarget = [folderId, replaceFileId].some(id => {
+            return id && hiddenTargets.has(id.toLowerCase())
+        })
+        if (
+            hasHiddenTarget ||
+            (kind === 'folders' &&
+                (await mergesIntoHiddenFolder(
+                    folderId,
+                    manifestFolderPaths(manifest),
+                    hiddenFolders,
+                    findMergedFolder
+                )))
+        ) {
+            hiddenUploads.add(upload.id)
+        }
+    }
+    return hiddenUploads
+}
+
 async function hiddenRecordKeys(userId: string, where: Prisma.file_scansWhereInput) {
-    const { folders, files, trash } = await findHiddenItems(userId)
-    if (!folders.length && !files.length && !trash.length) {
+    const hidden = await findHiddenItems(userId)
+    if (!hidden.folders.length && !hidden.files.length && !hidden.trash.length) {
         return []
     }
     const records = await prisma.file_scans.findMany({
@@ -64,89 +143,35 @@ async function hiddenRecordKeys(userId: string, where: Prisma.file_scansWhereInp
             storage_key: true
         }
     })
-    const itemIds = [
-        ...files.map(file => {
-            return file.id
-        }),
-        ...trash.map(item => {
-            return item.item_id
-        })
-    ]
     const uploadIds = records.flatMap(record => {
         return stagedReference(userId, record.storage_key)?.id ?? []
     })
-    const [versions, uploads] = await Promise.all([
-        prisma.file_versions.findMany({
-            where: {
-                user_id: userId,
-                file_id: {
-                    in: itemIds
-                }
-            },
-            select: {
-                storage_key: true
-            }
-        }),
-        prisma.upload_sessions.findMany({
-            where: {
-                user_id: userId,
-                id: {
-                    in: uploadIds
-                }
-            },
-            select: {
-                id: true,
-                manifest: true,
-                result: true
-            }
-        })
+    const [hiddenKeys, hiddenUploads] = await Promise.all([
+        hiddenStorageKeys(userId, hidden),
+        hiddenUploadIds(userId, hidden, uploadIds)
     ])
-    const hiddenKeys = new Set(
-        [...files, ...trash, ...versions].map(item => {
-            return item.storage_key
-        })
-    )
-    const hiddenTargets = new Set([
-        ...folders.map(folder => {
-            return folder.id
-        }),
-        ...itemIds
-    ])
-    const hiddenUploads = new Set(
-        uploads
-            .filter(upload => {
-                const { folderId, replaceFileId } = upload.manifest as unknown as UploadManifest
-                return (
-                    !upload.result &&
-                    [folderId, replaceFileId].some(id => {
-                        return id && hiddenTargets.has(id.toLowerCase())
-                    })
-                )
-            })
-            .map(upload => {
-                return upload.id
-            })
-    )
     return records
         .map(record => {
             return record.storage_key
         })
         .filter(key => {
             const uploadId = stagedReference(userId, key)?.id
-            return (
-                hiddenKeys.has(key) || (uploadId !== undefined && hiddenUploads.has(uploadId))
-            )
+            return hiddenKeys.has(key) || (uploadId !== undefined && hiddenUploads.has(uploadId))
         })
+}
+
+export async function isHiddenRecord(userId: string, storageKey: string) {
+    const hiddenKeys = await hiddenRecordKeys(userId, {
+        storage_key: storageKey
+    })
+    return hiddenKeys.length > 0
 }
 
 export async function protectQuarantineRecord(event: H3Event, userId: string, storageKey: string) {
     if (!(await isHiddenLocked(event, userId))) {
         return
     }
-    const hiddenKeys = await hiddenRecordKeys(userId, {
-        storage_key: storageKey
-    })
-    if (hiddenKeys.length) {
+    if (await isHiddenRecord(userId, storageKey)) {
         await requireHiddenUnlock(event, userId)
     }
 }
