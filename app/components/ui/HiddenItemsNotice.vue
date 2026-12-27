@@ -1,15 +1,19 @@
 <template>
     <div
-        v-if="omitted || unlocked"
-        class="flex shrink-0 flex-wrap items-center gap-x-3 text-sm text-muted"
+        :class="
+            visible
+                ? 'flex shrink-0 flex-wrap items-center gap-x-3 text-sm text-muted'
+                : 'sr-only'
+        "
     >
         <p
             role="status"
             class="m-0"
         >
-            {{ unlocked ? $msg('Hidden items are shown.') : $msg('Hidden items are locked.') }}
+            {{ message }}
         </p>
         <button
+            v-if="visible"
             type="button"
             class="min-h-control cursor-pointer rounded-control font-medium text-accent
                 hover:enabled:underline focus-visible:outline-2 focus-visible:outline-offset-2
@@ -23,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
     omitted: boolean
     disabled?: boolean
 }>()
@@ -31,6 +35,19 @@ defineProps<{
 const { unlocked, requestUnlock, lock } = useHiddenUnlock()
 const { openToast } = useToast()
 const locking = ref(false)
+// After an unlock here the button stays, so it keeps the focus until the locked list is loaded.
+const used = ref(false)
+const visible = computed(() => {
+    return props.omitted || unlocked.value || used.value
+})
+const message = computed(() => {
+    if (!visible.value) {
+        return ''
+    }
+    return unlocked.value
+        ? localize('Hidden items are shown.')
+        : localize('Hidden items are locked.')
+})
 
 const toggle = async () => {
     // The button stays enabled while locking, so it keeps the keyboard focus.
@@ -38,7 +55,9 @@ const toggle = async () => {
         return
     }
     if (!unlocked.value) {
-        await requestUnlock()
+        if (await requestUnlock()) {
+            used.value = true
+        }
         return
     }
 
