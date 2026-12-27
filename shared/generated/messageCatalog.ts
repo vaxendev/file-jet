@@ -1665,7 +1665,13 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "m1b75669f": "Current Hidden password",
     "mc5911dbc": "Hidden password changed.",
     "m1ff18937": "Choose a different Hidden password.",
-    "m68390dc6": "The Hidden password changed. Try again."
+    "m68390dc6": "The Hidden password changed. Try again.",
+    "m94b959f": "Hidden items are locked.",
+    "m49e3ca50": "Hidden items are shown.",
+    "mf3b8f40c": "This action includes hidden items.",
+    "m7c69e19f": "Hidden folder",
+    "m609d1394": "No visible items",
+    "m71a653ba": "Permanently delete the items shown in your trash? Folder contents will also be deleted. This cannot be undone."
   },
   "tr": {
     "v_open": "Aç",
@@ -3332,7 +3338,13 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "m1b75669f": "Mevcut gizli alan şifresi",
     "mc5911dbc": "Gizli alan şifresi değiştirildi.",
     "m1ff18937": "Farklı bir gizli alan şifresi seç.",
-    "m68390dc6": "Gizli alan şifresi değişti. Tekrar dene."
+    "m68390dc6": "Gizli alan şifresi değişti. Tekrar dene.",
+    "m94b959f": "Gizli öğeler kilitli.",
+    "m49e3ca50": "Gizli öğeler gösteriliyor.",
+    "mf3b8f40c": "Bu işlem gizli öğeleri de kapsıyor.",
+    "m7c69e19f": "Gizli klasör",
+    "m609d1394": "Görünür öğe yok",
+    "m71a653ba": "Çöp kutunuzda görünen öğeler kalıcı olarak silinsin mi? Klasör içerikleri de silinecek. Bu geri alınamaz."
   },
   "de": {
     "v_open": "Öffnen",
@@ -4999,6 +5011,12 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "m1b75669f": "Aktuelles Passwort für „Ausgeblendet“",
     "mc5911dbc": "Passwort für „Ausgeblendet“ geändert.",
     "m1ff18937": "Wähle ein anderes Passwort für „Ausgeblendet“.",
-    "m68390dc6": "Das Passwort für „Ausgeblendet“ wurde geändert. Versuche es erneut."
+    "m68390dc6": "Das Passwort für „Ausgeblendet“ wurde geändert. Versuche es erneut.",
+    "m94b959f": "Ausgeblendete Elemente sind gesperrt.",
+    "m49e3ca50": "Ausgeblendete Elemente werden angezeigt.",
+    "mf3b8f40c": "Diese Aktion betrifft auch ausgeblendete Elemente.",
+    "m7c69e19f": "Ausgeblendeter Ordner",
+    "m609d1394": "Keine sichtbaren Elemente",
+    "m71a653ba": "Die in Ihrem Papierkorb angezeigten Elemente dauerhaft löschen? Ordnerinhalte werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden."
   }
 }

@@ -1663,5 +1663,11 @@
   "m1b75669f": "Current Hidden password",
   "mc5911dbc": "Hidden password changed.",
   "m1ff18937": "Choose a different Hidden password.",
-  "m68390dc6": "The Hidden password changed. Try again."
+  "m68390dc6": "The Hidden password changed. Try again.",
+  "m94b959f": "Hidden items are locked.",
+  "m49e3ca50": "Hidden items are shown.",
+  "mf3b8f40c": "This action includes hidden items.",
+  "m7c69e19f": "Hidden folder",
+  "m609d1394": "No visible items",
+  "m71a653ba": "Permanently delete the items shown in your trash? Folder contents will also be deleted. This cannot be undone."
 }

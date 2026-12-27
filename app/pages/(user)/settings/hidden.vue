@@ -22,10 +22,7 @@ type Access = {
 const access = ref<Access>()
 const data = ref<LibraryItem[]>([])
 const pending = ref(true)
-const submitting = ref(false)
-const error = ref('')
-const password = ref('')
-const confirmation = ref('')
+const { password, confirmation, submitting, error, unlock } = useHiddenPassword()
 const changingPassword = ref(false)
 const currentPassword = ref('')
 const newPassword = ref('')
@@ -102,37 +99,15 @@ const loadAccess = async () => {
     }
 }
 const submit = async () => {
-    if (!access.value || submitting.value) {
+    if (!access.value) {
         return
     }
-    submitting.value = true
-    error.value = ''
-    try {
-        const next = await nuxtApp.$hiddenAccess.unlock({
-            setup: !access.value.configured,
-            password: password.value,
-            confirmPassword: confirmation.value
-        })
-        if (disposed) {
-            return
-        }
-        password.value = ''
-        confirmation.value = ''
-        reset(next)
-        await refresh()
-    } catch (failure) {
-        const status = (
-            failure as {
-                statusCode?: number
-            }
-        ).statusCode
-        if (status === 409) {
-            await loadAccess()
-        }
-        error.value = resolveApiError(failure)
-    } finally {
-        submitting.value = false
+    const next = await unlock(!access.value.configured, loadAccess)
+    if (!next || disposed) {
+        return
     }
+    reset(next)
+    await refresh()
 }
 const lock = async () => {
     if (submitting.value) {

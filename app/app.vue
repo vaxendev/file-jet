@@ -24,6 +24,7 @@ onMounted(resumeToasts)
             @confirm="resolveConfirm(true)"
             @cancel="resolveConfirm(false)"
         />
+        <HiddenUnlockDialog />
         <TransitionGroup
             name="toast"
             tag="div"
