@@ -1983,3 +1983,27 @@ test('the history of a hidden blocked upload is left out until the unlock', asyn
     assert.equal(keys.length, 6)
     assert.equal(new Set(keys).size, 6)
 })
+
+test('blocked folder uploads look up no folders without a hidden folder', async t => {
+    const { locked, calls } = await startRoutes(t, {
+        withActivity: true,
+        rows: {
+            folders: [folderRows.folders[0]],
+            files: [quarantineRows.files[0]],
+            ...blockedUploads([
+                {
+                    paths: ['Visible/open.txt', 'Other/second.txt']
+                }
+            ])
+        },
+        routes: quarantineRoutes,
+        stubs: discardStubs
+    })
+    const { json } = await locked('get', '/api/quarantine')
+    assert.equal(json.items.length, 1)
+    assert.equal((await locked('delete', blockedUploadPath(0))).status, 200)
+    const lookups = calls.filter(call => {
+        return call === 'folders.findFirst'
+    })
+    assert.equal(lookups.length, 0)
+})

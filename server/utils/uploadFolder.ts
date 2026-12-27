@@ -88,6 +88,9 @@ export async function mergesIntoHiddenFolder(
     hiddenFolders: Set<string>,
     findMergedFolder: ReturnType<typeof mergedFolderLookup>
 ) {
+    if (!hiddenFolders.size) {
+        return false
+    }
     for (const names of paths) {
         let parentId = rootId
         for (const name of names) {
@@ -116,9 +119,6 @@ export async function protectMergedFolders(
         return
     }
     const { hiddenFolders } = await libraryFolderScopes(userId, db)
-    if (!hiddenFolders.size) {
-        return
-    }
     const findMergedFolder = mergedFolderLookup(userId, mode, db)
     if (await mergesIntoHiddenFolder(rootId, paths, hiddenFolders, findMergedFolder)) {
         await requireHiddenUnlock(event, userId, db)
