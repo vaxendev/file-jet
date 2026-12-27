@@ -448,6 +448,13 @@ test('trash messages are one full sentence per item type', async () => {
                         syncTrash: async () => {}
                     }
                 },
+                useHiddenUnlock: () => {
+                    return {
+                        withHiddenUnlock: run => {
+                            return run()
+                        }
+                    }
+                },
                 useToast: () => {
                     return {
                         openToast: (...toast) => {

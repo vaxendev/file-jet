@@ -6,7 +6,8 @@ interface ToastOptions {
     action?: {
         label: string
         variant?: 'trash-undo'
-        run: () => Promise<void>
+        // False means the action was cancelled, so the toast stays a moment longer.
+        run: () => Promise<void | false>
     }
 }
 
@@ -21,7 +22,7 @@ interface ToastEntry {
 }
 
 interface ToastRuntime {
-    actions: Map<string, () => Promise<void>>
+    actions: Map<string, () => Promise<void | false>>
     timers: Map<string, ReturnType<typeof setTimeout>>
 }
 
@@ -133,7 +134,16 @@ export const useToast = () => {
         clearTimeout(runtime.timers.get(id))
 
         try {
-            await action()
+            const result = await action()
+
+            if (result === false) {
+                toast.pending = false
+                toast.expiresAt = Math.max(toast.expiresAt, Date.now() + 3000)
+                schedule(toast)
+
+                return
+            }
+
             closeToast(id)
         } catch (error: any) {
             toast.pending = false

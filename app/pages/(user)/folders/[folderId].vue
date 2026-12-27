@@ -426,7 +426,11 @@ const removeFolder = async () => {
     working.value = true
 
     try {
-        await deleteFolder(id)
+        const result = await deleteFolder(id)
+
+        if (!result) {
+            return
+        }
 
         folders.value = folders.value.filter(item => {
             return item.id !== id
@@ -632,10 +636,17 @@ const deleteSelected = async (items: LibraryItem[]) => {
             true
         )
 
-        if (deletedIds.length < items.length) {
+        const folderResult = results[1]
+        const cancelledCount =
+            folderResult.status === 'fulfilled' && folderResult.value.cancelled
+                ? folderIds.length
+                : 0
+        const failedCount = items.length - deletedIds.length - cancelledCount
+
+        if (failedCount > 0) {
             openToast(
                 localize('{p0} items could not be moved to Trash.', {
-                    p0: items.length - deletedIds.length
+                    p0: failedCount
                 }),
                 'error'
             )

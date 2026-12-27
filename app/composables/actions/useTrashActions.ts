@@ -17,6 +17,7 @@ export const useTrashActions = () => {
     const router = useRouter()
     const { syncTrash, user } = useUser()
     const { openToast } = useToast()
+    const { withHiddenUnlock } = useHiddenUnlock()
 
     const notifyTrashed = (result: TrashMoveResult, type?: TrashItemType, bulk = false) => {
         if (!result.success || !result.deletedIds.length || !result.trashIds.length) {
@@ -49,17 +50,25 @@ export const useTrashActions = () => {
                     },
                     variant: 'trash-undo',
                     run: async () => {
-                        if (trashIds.length === 1) {
-                            await $fetch(`/api/trash/${encodeURIComponent(trashIds[0]!)}`, {
-                                method: 'PATCH'
-                            })
-                        } else {
-                            await $fetch('/api/trash/bulk-restore', {
-                                method: 'POST',
-                                body: {
-                                    itemIds: trashIds
-                                }
-                            })
+                        const restored = await withHiddenUnlock(async () => {
+                            if (trashIds.length === 1) {
+                                await $fetch(`/api/trash/${encodeURIComponent(trashIds[0]!)}`, {
+                                    method: 'PATCH'
+                                })
+                            } else {
+                                await $fetch('/api/trash/bulk-restore', {
+                                    method: 'POST',
+                                    body: {
+                                        itemIds: trashIds
+                                    }
+                                })
+                            }
+
+                            return true
+                        })
+
+                        if (!restored) {
+                            return false
                         }
 
                         await syncTrash()

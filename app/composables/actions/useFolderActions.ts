@@ -3,9 +3,14 @@
 import { uploadResumably } from '~/utils/resumableUpload'
 import type { TrashMoveOptions, TrashMoveResult } from '~~/shared/types/trash'
 
+interface FolderTrashResult extends TrashMoveResult {
+    cancelled?: boolean
+}
+
 export const useFolderActions = () => {
     const { syncTrash, user, fetchUser } = useUser()
     const { notifyTrashed } = useTrashActions()
+    const { withHiddenUnlock } = useHiddenUnlock()
     const activeRequests = ref(0)
     const activeUploads = ref(0)
     const activeDeletes = ref(0)
@@ -168,6 +173,7 @@ export const useFolderActions = () => {
         }
     }
 
+    // Returns null when the owner cancels the unlock for hidden contents.
     const deleteFolder = async (
         folderId: string,
         onSuccess?: () => Promise<void>,
@@ -177,12 +183,15 @@ export const useFolderActions = () => {
         startLoading()
 
         try {
-            const result = await $fetch<TrashMoveResult>(
-                `/api/folders/${encodeURIComponent(folderId)}`,
-                {
+            const result = await withHiddenUnlock(() => {
+                return $fetch<TrashMoveResult>(`/api/folders/${encodeURIComponent(folderId)}`, {
                     method: 'DELETE'
-                }
-            )
+                })
+            })
+
+            if (!result) {
+                return null
+            }
 
             await syncTrash()
 
@@ -200,7 +209,10 @@ export const useFolderActions = () => {
         }
     }
 
-    const deleteFolders = async (folderIds: string[], options: TrashMoveOptions = {}) => {
+    const deleteFolders = async (
+        folderIds: string[],
+        options: TrashMoveOptions = {}
+    ): Promise<FolderTrashResult> => {
         const uniqueIds = [...new Set(folderIds)]
 
         if (!uniqueIds.length) {
@@ -216,12 +228,24 @@ export const useFolderActions = () => {
         startLoading()
 
         try {
-            const result = await $fetch<TrashMoveResult>('/api/folders/bulk-delete', {
-                method: 'POST',
-                body: {
-                    ids: uniqueIds
-                }
+            const result = await withHiddenUnlock(() => {
+                return $fetch<TrashMoveResult>('/api/folders/bulk-delete', {
+                    method: 'POST',
+                    body: {
+                        ids: uniqueIds
+                    }
+                })
             })
+
+            if (!result) {
+                return {
+                    success: false,
+                    deletedIds: [],
+                    failedIds: [],
+                    trashIds: [],
+                    cancelled: true
+                }
+            }
 
             await syncTrash()
 
