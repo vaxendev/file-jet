@@ -2,6 +2,7 @@ import { lockStorageUser } from '~~/server/utils/storage'
 import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
+import { requireHiddenUnlock } from '~~/server/utils/hiddenAccess'
 import { isUuid } from '~~/server/utils/validation'
 
 export default defineEventHandler(async event => {
@@ -101,6 +102,14 @@ export default defineEventHandler(async event => {
                                 }
                             }
                         })
+
+                        const hasHiddenItem = [...folders, ...files, ...notes].some(item => {
+                            return item.hidden
+                        })
+
+                        if (hasHiddenItem) {
+                            await requireHiddenUnlock(event, session.userId, tx)
+                        }
 
                         const fileIds = files.map(file => {
                             return file.id

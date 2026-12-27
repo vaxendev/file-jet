@@ -1047,3 +1047,315 @@ test('a public request page answers the same for a hidden destination', async t 
     assert.deepEqual(secret.json, open.json)
     assert.deepEqual(calls, ['file_requests.findUnique', 'file_requests.findUnique'])
 })
+
+const parentFolder = uid(60)
+const folderRoutes = ['folders/[folderId].delete.ts', 'folders/bulk-delete.post.ts']
+const folderDeletes = {
+    single: send => {
+        return send('delete', `/api/folders/${parentFolder}`)
+    },
+    bulk: send => {
+        return send('post', '/api/folders/bulk-delete', {
+            ids: [visibleFolder, parentFolder]
+        })
+    }
+}
+const deepFolder = {
+    id: uid(61),
+    name: 'Deep',
+    parent_folder_id: parentFolder
+}
+const parentRow = {
+    id: parentFolder,
+    name: 'Parent'
+}
+const hiddenContents = {
+    folder: {
+        folders: [
+            ...folderRows.folders,
+            parentRow,
+            {
+                ...deepFolder,
+                hidden: true
+            }
+        ]
+    },
+    file: {
+        folders: [...folderRows.folders, parentRow, deepFolder],
+        files: [
+            {
+                id: hiddenFile,
+                name: 'secret.txt',
+                original_name: 'secret.txt',
+                storage_key: `${ownerId}/secret`,
+                folder_id: deepFolder.id,
+                hidden: true
+            }
+        ]
+    },
+    note: {
+        folders: [...folderRows.folders, parentRow, deepFolder],
+        notes: [
+            {
+                id: nestedNote,
+                title: 'Secret',
+                folder_id: deepFolder.id,
+                hidden: true
+            }
+        ]
+    }
+}
+
+for (const [name, run] of Object.entries(folderDeletes)) {
+    test(`${name} folder deletion: hidden content needs the unlock`, async t => {
+        for (const [type, rows] of Object.entries(hiddenContents)) {
+            const { locked, unlocked, writes, tables } = await startRoutes(t, {
+                rows,
+                routes: folderRoutes
+            })
+            assertLocked(await run(locked), type)
+            assert.deepEqual(writes, [])
+            assert.equal((await run(unlocked)).status, 200, type)
+            assert.ok(
+                tables.trash.some(row => {
+                    return row.hidden
+                })
+            )
+        }
+    })
+
+    test(`${name} folder deletion: visible content is deleted as before`, async t => {
+        const { locked } = await startRoutes(t, {
+            rows: {
+                folders: hiddenContents.file.folders
+            },
+            routes: folderRoutes
+        })
+        assert.equal((await run(locked)).status, 200)
+    })
+}
+
+test('removing share links in bulk needs the unlock for hidden items', async t => {
+    const shares = [
+        [uid(70), 'file', openFile],
+        [uid(71), 'file', hiddenFile],
+        [uid(72), 'note', nestedNote],
+        [uid(73), 'folder', childFolder],
+        [uid(74), 'folder', visibleFolder],
+        [uid(75), 'file', uid(95)]
+    ].map(([id, item_type, item_id]) => {
+        return {
+            id,
+            item_type,
+            item_id
+        }
+    })
+    const { locked, unlocked, writes, calls } = await startRoutes(t, {
+        rows: {
+            ...activityRows,
+            shared_items: shares
+        },
+        routes: ['shared/bulk-delete.post.ts']
+    })
+    const remove = (send, ids) => {
+        return send('post', '/api/shared/bulk-delete', {
+            shareIds: ids
+        })
+    }
+
+    for (const id of [uid(71), uid(72), uid(73)]) {
+        assertLocked(await remove(locked, [uid(70), id]), id)
+    }
+
+    assert.deepEqual(writes, [])
+    assert.equal((await remove(locked, [uid(70), uid(94)])).status, 404)
+    calls.length = 0
+    const open = await remove(locked, [uid(70), uid(74), uid(75)])
+    assert.deepEqual(open.json.deletedIds.sort(), [uid(70), uid(74), uid(75)])
+    assert.ok(calls.length <= 7, calls.join())
+    calls.length = 0
+    assert.equal((await remove(unlocked, [uid(71), uid(72), uid(73)])).json.deletedCount, 3)
+    assert.deepEqual(calls, [
+        'shared_items.findMany',
+        'users.findUnique',
+        'shared_items.deleteMany'
+    ])
+})
+
+const uploadPaths = {
+    'a hidden folder': ['Open/a.txt', 'Secret/b.txt'],
+    'a folder below a hidden folder': ['Other/a.txt', 'Visible/Inside/b.txt']
+}
+const mergeRows = {
+    folders: [
+        ...folderRows.folders,
+        {
+            id: uid(62),
+            name: 'Inside',
+            parent_folder_id: visibleFolder,
+            hidden: true
+        }
+    ]
+}
+
+test('uploading a folder over a hidden folder needs the unlock', async t => {
+    const savedParts = []
+    const { locked, unlocked, writes } = await startRoutes(t, {
+        rows: mergeRows,
+        routes: ['folders/index.post.ts'],
+        stubs: {
+            'server/utils/fileSecurity.ts': {
+                async scanUploadParts() {
+                    return new Map()
+                }
+            },
+            'server/utils/files.ts': {
+                getFileParts(parts) {
+                    return parts.filter(part => {
+                        return part.filename
+                    })
+                },
+                getTotalUploadSize() {
+                    return 1n
+                },
+                async saveFileToStorage() {
+                    savedParts.push('part')
+
+                    return {
+                        storageKey: `unit-test/${savedParts.length}`
+                    }
+                }
+            }
+        }
+    })
+    const upload = (send, paths) => {
+        const form = new FormData()
+
+        for (const path of paths) {
+            form.append('files', new Blob(['a']), path.split('/').at(-1))
+            form.append('paths', path)
+        }
+
+        const request = new Request('http://localhost', {
+            method: 'post',
+            body: form
+        })
+
+        return request.arrayBuffer().then(body => {
+            return send('post', '/api/folders', Buffer.from(body).toString('latin1'), {
+                'content-type': request.headers.get('content-type')
+            })
+        })
+    }
+
+    for (const [name, paths] of Object.entries(uploadPaths)) {
+        assertLocked(await upload(locked, paths), name)
+        assert.deepEqual(writes, [], name)
+        assert.deepEqual(savedParts, [], name)
+    }
+
+    const visible = await upload(locked, ['Visible/a.txt', 'New/Secret/b.txt'])
+    assert.equal(visible.status, 201)
+    assert.equal(visible.json.foldersCreated, 2)
+    const merged = await upload(unlocked, uploadPaths['a hidden folder'])
+    assert.equal(merged.status, 201)
+    assert.equal(merged.json.foldersCreated, 1)
+})
+
+test('a refused folder upload can be completed after the unlock', async t => {
+    const { createHash } = await import('node:crypto')
+    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const folder = mkdtempSync(join(tmpdir(), 'filejet-upload-'))
+    t.after(() => {
+        rmSync(folder, {
+            recursive: true
+        })
+    })
+    const storagePath = key => {
+        return join(folder, key)
+    }
+    const key = `${uid(80)}${uid(81)}`
+    const sessions = Object.keys(uploadPaths).map((name, index) => {
+        return uid(82 + index)
+    })
+    const { locked, unlocked, writes, tables } = await startRoutes(t, {
+        withActivity: true,
+        rows: {
+            ...mergeRows,
+            upload_sessions: Object.values(uploadPaths).map((paths, index) => {
+                return {
+                    id: sessions[index],
+                    access_hash: createHash('sha256').update(key).digest('hex'),
+                    manifest: {
+                        kind: 'folders',
+                        folderId: null,
+                        files: paths.map(path => {
+                            return {
+                                // The resumable route matches names without regard to case.
+                                path: path.toLowerCase(),
+                                name: path.split('/').at(-1),
+                                type: 'text/plain',
+                                size: 1,
+                                hashes: []
+                            }
+                        })
+                    },
+                    offsets: paths.map(() => {
+                        return 1
+                    }),
+                    total_size: 2n,
+                    created_at: new Date(0),
+                    expires_at: new Date(Date.now() + 60000)
+                }
+            })
+        },
+        routes: ['uploads/[id]/complete.post.ts'],
+        stubs: {
+            'server/utils/files.ts': {
+                storagePath
+            },
+            'server/utils/clamav.ts': {},
+            'server/utils/fileSecurity.ts': {
+                async scanStoredFile() {},
+                requireCleanScan() {}
+            }
+        }
+    })
+
+    for (const id of sessions) {
+        mkdirSync(storagePath(`.uploads/${id}`), {
+            recursive: true
+        })
+        writeFileSync(storagePath(`.uploads/${id}/0`), 'a')
+        writeFileSync(storagePath(`.uploads/${id}/1`), 'b')
+        const complete = send => {
+            return send('post', `/api/uploads/${id}/complete`, undefined, {
+                'upload-key': key
+            })
+        }
+        const session = () => {
+            return tables.upload_sessions.find(row => {
+                return row.id === id
+            })
+        }
+        writes.length = 0
+        assertLocked(await complete(locked), id)
+        assertLocked(await complete(locked), id)
+        assert.deepEqual(writes, [])
+        assert.equal(session().result, null)
+
+        const done = await complete(unlocked)
+        assert.equal(done.status, 200)
+        assert.equal(done.json.filesUploaded, 2)
+        assert.deepEqual(session().result, done.json)
+        const entryCount = tables.activity_entries.length
+
+        assert.deepEqual((await complete(locked)).json, done.json)
+        assert.equal(tables.activity_entries.length, entryCount)
+    }
+
+    assert.equal(tables.files.length, 4)
+    assert.equal(tables.activity_entries.length, 4)
+})

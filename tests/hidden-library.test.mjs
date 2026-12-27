@@ -469,6 +469,10 @@ async function startRouteServer(t) {
         }
     }
 
+    prisma.folders.findMany = async () => {
+        return []
+    }
+
     const ownRow = ids => {
         return async ({ where }) => {
             const id = where.item_id ?? where.file_id ?? where.folder_id ?? where.note_id

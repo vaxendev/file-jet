@@ -4,7 +4,7 @@ import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
 import { getFileParts, getTotalUploadSize, saveFileToStorage } from '~~/server/utils/files'
 import { reserveStorage } from '~~/server/utils/storage'
-import { getUploadFolder } from '~~/server/utils/uploadFolder'
+import { getUploadFolder, protectMergedFolders } from '~~/server/utils/uploadFolder'
 import { resolve, sep } from 'node:path'
 import { unlink } from 'node:fs/promises'
 import { folderSchema } from '~~/shared/schemas/folder'
@@ -164,6 +164,16 @@ export default defineEventHandler(async event => {
 
         const result = await prisma.$transaction(
             async tx => {
+                await protectMergedFolders(
+                    event,
+                    session.userId,
+                    targetFolderId,
+                    items.map(item => {
+                        return item.segments
+                    }),
+                    'default',
+                    tx
+                )
                 await reserveStorage(tx, session.userId, totalSize)
 
                 const cache = new Map<string, string>()

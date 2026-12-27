@@ -22,6 +22,7 @@ import { scanStoredFile, requireCleanScan } from './fileSecurity'
 import { scanClamPath } from './clamav'
 import { protectHiddenRows } from './hiddenAccess'
 import { ownedLibraryVisibility } from './hiddenItems'
+import { protectMergedFolders } from './uploadFolder'
 
 export const accessHash = (key: string) => {
     return createHash('sha256').update(key).digest('hex')
@@ -366,6 +367,18 @@ export async function finishUpload(event: H3Event, id: string, userId: string) {
                 userId,
                 manifest.kind === 'inbox' ? null : manifest.folderId
             )
+            if (manifest.kind === 'folders') {
+                await protectMergedFolders(
+                    event,
+                    userId,
+                    manifest.folderId,
+                    manifest.files.map(file => {
+                        return file.path.split('/').slice(0, -1)
+                    }),
+                    'insensitive',
+                    tx
+                )
+            }
             if (session.request_id) {
                 await tx.$queryRaw`SELECT id FROM file_requests WHERE id = ${session.request_id}::uuid FOR UPDATE`
                 const request = await tx.file_requests.findUnique({

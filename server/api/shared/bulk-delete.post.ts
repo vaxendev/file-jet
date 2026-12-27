@@ -5,6 +5,7 @@ import { enforceRateLimit } from '~~/server/utils/rateLimit'
 import { isUuid } from '~~/server/utils/validation'
 import { assertShareOrigin } from '~~/server/utils/shares'
 import { readShareBody } from '~~/server/utils/shareBody'
+import { protectLibraryItems } from '~~/server/utils/hiddenAccess'
 
 export default defineEventHandler(async event => {
     try {
@@ -50,7 +51,9 @@ export default defineEventHandler(async event => {
             const shares = await tx.shared_items.findMany({
                 where,
                 select: {
-                    id: true
+                    id: true,
+                    item_type: true,
+                    item_id: true
                 }
             })
 
@@ -60,6 +63,8 @@ export default defineEventHandler(async event => {
                     'One or more selected share links no longer exist. Refresh and try again.'
                 )
             }
+
+            await protectLibraryItems(event, session.userId, shares, tx)
 
             const result = await tx.shared_items.deleteMany({
                 where

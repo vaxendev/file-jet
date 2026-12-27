@@ -143,3 +143,65 @@ export async function protectTrashRows(
         await requireHiddenUnlock(event, id, db)
     }
 }
+
+export async function protectLibraryItems(
+    event: H3Event,
+    id: string,
+    items: {
+        item_type: string
+        item_id: string
+    }[],
+    db: Prisma.TransactionClient = prisma
+) {
+    if (!(await isHiddenLocked(event, id, db))) {
+        return
+    }
+    const where = (type: string) => {
+        return {
+            user_id: id,
+            id: {
+                in: items
+                    .filter(item => {
+                        return item.item_type === type
+                    })
+                    .map(item => {
+                        return item.item_id
+                    })
+            }
+        }
+    }
+    const select = {
+        hidden: true,
+        folder_id: true
+    } as const
+    const folders = await db.folders.findMany({
+        where: where('folder'),
+        select: {
+            id: true,
+            hidden: true
+        }
+    })
+    const files = await db.files.findMany({
+        where: where('file'),
+        select
+    })
+    const notes = await db.notes.findMany({
+        where: where('note'),
+        select
+    })
+    const rows = [
+        ...folders.map(folder => {
+            return {
+                hidden: folder.hidden,
+                folderId: folder.id
+            }
+        }),
+        ...[...files, ...notes].map(item => {
+            return {
+                hidden: item.hidden,
+                folderId: item.folder_id
+            }
+        })
+    ]
+    await protectHiddenRows(event, id, rows, db)
+}
