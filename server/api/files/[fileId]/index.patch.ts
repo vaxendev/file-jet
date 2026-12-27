@@ -3,6 +3,7 @@ import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
 import { isUuid } from '~~/server/utils/validation'
+import { getFileExtension } from '~~/shared/utils/fileExtension'
 
 export default defineEventHandler(async event => {
     try {
@@ -40,7 +41,7 @@ export default defineEventHandler(async event => {
             cleanName.includes('/') ||
             cleanName.includes('\\') ||
             cleanName.includes('\0') ||
-            newName.length > 255
+            cleanName.length > 255
         ) {
             throwError(400, 'Invalid filename.')
         }
@@ -59,11 +60,16 @@ export default defineEventHandler(async event => {
                 throwError(404, 'File not found.')
             }
 
-            const extension = file.original_name.includes('.')
-                ? '.' + file.original_name.split('.').pop()
-                : ''
+            const extension = getFileExtension(file.original_name)
+            const hasExtension =
+                extension !== '' && cleanName.toLowerCase().endsWith(extension.toLowerCase())
+            const stem = hasExtension ? cleanName.slice(0, -extension.length) : cleanName
 
-            const originalName = `${cleanName}${extension}`
+            if (!stem) {
+                throwError(400, 'Filename is required.')
+            }
+
+            const originalName = `${stem}${extension}`
 
             if (originalName.length > 255) {
                 throwError(400, 'Invalid filename.')
@@ -73,7 +79,10 @@ export default defineEventHandler(async event => {
                 where: {
                     user_id: session.userId,
                     folder_id: file.folder_id,
-                    original_name: originalName,
+                    original_name: {
+                        equals: originalName,
+                        mode: 'insensitive'
+                    },
                     id: {
                         not: file.id
                     }
@@ -89,7 +98,7 @@ export default defineEventHandler(async event => {
                     id: file.id
                 },
                 data: {
-                    name: cleanName,
+                    name: originalName,
                     updated_at: new Date(),
                     original_name: originalName
                 }

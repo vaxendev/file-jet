@@ -193,7 +193,7 @@
                                     :aria-label="$msg('Rename')"
                                     :readonly="isSavingRename"
                                     @keydown.enter.prevent="saveRename(file)"
-                                    @keydown.esc.prevent="cancelRename"
+                                    @keydown.esc.prevent.stop="cancelRename"
                                     @blur="saveRename(file)"
                                 />
                                 <NuxtLink
@@ -569,12 +569,17 @@ const startRename = async (file: FileItem) => {
     nameInput.value?.select()
 }
 
-const cancelRename = () => {
+const cancelRename = async () => {
     if (isSavingRename.value) {
         return
     }
 
+    const card = nameInput.value?.closest('li')
+
     editingFileId.value = null
+
+    await nextTick()
+    card?.querySelector('a')?.focus()
 }
 
 const saveRename = async (file: FileItem) => {
@@ -585,7 +590,7 @@ const saveRename = async (file: FileItem) => {
     const newName = editingFileName.value.trim()
 
     if (!newName || newName === file.name) {
-        cancelRename()
+        editingFileId.value = null
 
         return
     }
@@ -593,8 +598,8 @@ const saveRename = async (file: FileItem) => {
     isSavingRename.value = true
 
     try {
-        await renameFile(file.id, newName)
-        file.name = newName
+        const response = await renameFile(file.id, newName)
+        file.name = response.file.name
         editingFileId.value = null
         await refreshDashboard()
         openToast(

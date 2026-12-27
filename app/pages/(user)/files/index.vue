@@ -222,16 +222,15 @@
                                                         : file.name
                                                 "
                                                 :disabled="editingFileId !== file.id"
+                                                :readonly="isSavingRename"
                                                 @input="
                                                     editingFileName = (
                                                         $event.target as HTMLInputElement
                                                     ).value
                                                 "
-                                                @keyup.enter="saveRename(file)"
-                                                @blur="
-                                                    editingFileId === file.id &&
-                                                    saveRename(file)
-                                                "
+                                                @keydown.enter.prevent="saveRename(file)"
+                                                @keydown.esc.prevent.stop="cancelRename"
+                                                @blur="saveRename(file)"
                                                 @click.stop
                                             />
                                             <span
@@ -383,9 +382,11 @@
                                 :class="{ active: editingFileId === file.id }"
                                 :value="editingFileId === file.id ? editingFileName : file.name"
                                 :disabled="editingFileId !== file.id"
+                                :readonly="isSavingRename"
                                 @input="editingFileName = ($event.target as HTMLInputElement).value"
-                                @keyup.enter="saveRename(file)"
-                                @blur="editingFileId === file.id && saveRename(file)"
+                                @keydown.enter.prevent="saveRename(file)"
+                                @keydown.esc.prevent.stop="cancelRename"
+                                @blur="saveRename(file)"
                                 @click.stop
                             />
                         </template>
@@ -510,8 +511,13 @@ const openContextMenu = (event: MouseEvent, fileId: string) => {
 
 const editingFileId = ref<string | null>(null)
 const editingFileName = ref('')
+const isSavingRename = ref(false)
 
 const startRename = async (file: any) => {
+    if (isSavingRename.value) {
+        return
+    }
+
     editingFileId.value = file.id
     editingFileName.value = file.name
 
@@ -521,6 +527,18 @@ const startRename = async (file: any) => {
 
     input?.focus()
     input?.select()
+}
+
+const cancelRename = (event: KeyboardEvent) => {
+    if (isSavingRename.value) {
+        return
+    }
+
+    const input = event.currentTarget as HTMLInputElement
+    const item = input.closest<HTMLElement>('[data-preview-id]')
+
+    editingFileId.value = null
+    item?.focus()
 }
 
 const handleDrop = (event: DragEvent) => {
@@ -594,13 +612,19 @@ const openFile = (file: any) => {
 }
 
 const saveRename = async (file: any) => {
-    const newName = editingFileName.value?.trim()
+    if (editingFileId.value !== file.id || isSavingRename.value) {
+        return
+    }
+
+    const newName = editingFileName.value.trim()
 
     if (!newName || newName === file.name) {
         editingFileId.value = null
 
         return
     }
+
+    isSavingRename.value = true
 
     try {
         await renameFile(file.id, newName)
@@ -619,6 +643,8 @@ const saveRename = async (file: any) => {
         })
     } catch (err: any) {
         openToast(resolveApiError(err, localize('File could not be renamed.')), 'error')
+    } finally {
+        isSavingRename.value = false
     }
 }
 

@@ -479,9 +479,7 @@ onBeforeUnmount(() => {
 })
 
 const originalExtension = computed(() => {
-    const name = file.value?.original_name ?? ''
-
-    return name.includes('.') ? `.${name.split('.').pop()}` : ''
+    return getFileExtension(file.value?.original_name ?? '')
 })
 
 const editableFileName = computed(() => {

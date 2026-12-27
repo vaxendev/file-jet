@@ -157,6 +157,7 @@
                     maxlength="255"
                     required
                     :disabled="busy"
+                    @keydown.esc.prevent.stop="cancelRename"
                 />
                 <span
                     v-if="dirty"
