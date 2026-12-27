@@ -171,6 +171,26 @@ test('the three locale files have the same keys and placeholders', () => {
     }
 })
 
+test('translations have the line breaks and outer spaces of the English text', () => {
+    const whitespace = text => {
+        return {
+            lineBreaks: text.split('\n').length - 1,
+            leading: text.match(/^\s*/)[0],
+            trailing: text.match(/\s*$/)[0]
+        }
+    }
+
+    for (const language of ['tr', 'de']) {
+        for (const [key, text] of Object.entries(locales.en)) {
+            assert.deepEqual(
+                whitespace(locales[language][key]),
+                whitespace(text),
+                `${language} ${key}`
+            )
+        }
+    }
+})
+
 test('the generated catalog matches the locale files', () => {
     const { messageCatalog } = loadSource('shared/generated/messageCatalog.ts')
 
