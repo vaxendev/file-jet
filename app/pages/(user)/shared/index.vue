@@ -133,7 +133,10 @@
                 </div>
             </template>
             <template #list>
-                <div class="min-h-0 flex-1 overflow-auto">
+                <div
+                    data-scroll
+                    class="min-h-0 flex-1 overflow-auto"
+                >
                     <table
                         class="mobile-item-table shared-table w-full min-w-252 table-fixed
                             border-separate border-spacing-0"

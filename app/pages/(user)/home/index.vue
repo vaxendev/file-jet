@@ -1,5 +1,6 @@
 <template>
     <div
+        data-scroll
         class="home-dashboard flex h-full min-h-0 [scrollbar-width:thin]
             [scrollbar-color:var(--color-scrollbar)_transparent] flex-col gap-3 overflow-y-auto"
     >
@@ -101,6 +102,7 @@
                 </div>
                 <ul
                     v-else
+                    data-scroll
                     class="recent-files-grid grid min-h-0
                         grid-cols-[repeat(auto-fill,minmax(min(100%,8.25rem),1fr))] content-start
                         gap-2.5 px-4 pt-1 pb-4 max-mobile:grid-cols-2"

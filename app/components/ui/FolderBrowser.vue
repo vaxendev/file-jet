@@ -81,7 +81,10 @@
                 </div>
             </template>
             <template #list>
-                <div class="table-scroll min-h-0 overflow-auto">
+                <div
+                    data-scroll
+                    class="table-scroll min-h-0 overflow-auto"
+                >
                     <table
                         class="mobile-item-table contents-table w-full min-w-144 table-fixed
                             border-collapse text-left text-[0.85rem] text-secondary"

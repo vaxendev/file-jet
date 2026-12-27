@@ -210,7 +210,10 @@ onMounted(() => {
             :omitted="hiddenOmitted"
             :disabled="!!busy"
         />
-        <div class="min-h-0 flex-1 overflow-y-auto rounded-panel border border-divider bg-surface p-4">
+        <div
+            data-scroll
+            class="min-h-0 flex-1 overflow-y-auto rounded-panel border border-divider bg-surface p-4"
+        >
             <p
                 v-if="loadError"
                 role="alert"

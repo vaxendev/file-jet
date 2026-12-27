@@ -9,6 +9,7 @@
         @drop="drop"
     >
         <div
+            data-scroll
             class="view-content min-h-0 min-w-0 flex-1"
             :class="
                 [

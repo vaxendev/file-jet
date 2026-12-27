@@ -1,5 +1,8 @@
 <template>
-    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+    <div
+        data-scroll
+        class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+    >
         <div class="flex flex-wrap items-center justify-between gap-3">
             <SearchBox
                 v-model="search"

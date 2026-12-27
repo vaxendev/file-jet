@@ -1,5 +1,8 @@
 <template>
-    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+    <div
+        data-scroll
+        class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+    >
         <NuxtLink
             to="/inbox"
             class="inline-flex min-h-control w-fit items-center gap-2 text-sm text-accent no-underline

@@ -210,7 +210,10 @@ const icon = (item: LibraryItem) => {
 </script>
 
 <template>
-    <div class="min-h-0 flex-1 overflow-y-auto">
+    <div
+        data-scroll
+        class="min-h-0 flex-1 overflow-y-auto"
+    >
         <section class="flex w-full min-w-0 flex-col gap-3">
             <NuxtLink
                 to="/settings"

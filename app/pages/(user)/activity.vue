@@ -184,7 +184,10 @@ const getActivityIcon = (type: ActivityEntry['type']) => {
             </button>
         </div>
         <HiddenItemsNotice :omitted="hiddenOmitted" />
-        <div class="min-h-0 flex-1 overflow-y-auto rounded-panel border border-divider bg-surface p-4">
+        <div
+            data-scroll
+            class="min-h-0 flex-1 overflow-y-auto rounded-panel border border-divider bg-surface p-4"
+        >
             <p class="mt-0 mb-4 text-xs leading-5 text-muted">
                 {{
                     $msg(

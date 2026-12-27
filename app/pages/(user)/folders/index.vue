@@ -89,7 +89,10 @@
                 </div>
             </template>
             <template #list>
-                <div class="table-scroll min-h-0 flex-1 overflow-x-auto overflow-y-auto">
+                <div
+                    data-scroll
+                    class="table-scroll min-h-0 flex-1 overflow-x-auto overflow-y-auto"
+                >
                     <table
                         class="mobile-item-table folders-table w-full min-w-176 table-fixed
                             border-separate border-spacing-0 rounded-none border-0 bg-transparent"
