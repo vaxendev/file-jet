@@ -3,6 +3,7 @@ import { prisma } from '~~/server/utils/prisma'
 import { requireAdmin, adminUserSelect, adminUserView } from '~~/server/utils/admin'
 import { enforceRateLimit } from '~~/server/utils/rateLimit'
 import { throwError } from '~~/server/utils/error'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 import { assertShareOrigin } from '~~/server/utils/shares'
 import { readShareBody } from '~~/server/utils/shareBody'
 import { adminUserCreateSchema } from '~~/shared/schemas/admin'
@@ -30,7 +31,7 @@ export default defineEventHandler(async event => {
                     OR: [
                         {
                             username: {
-                                equals: username,
+                                equals: escapeLikePattern(username),
                                 mode: 'insensitive'
                             }
                         },
@@ -38,7 +39,7 @@ export default defineEventHandler(async event => {
                             ? [
                                   {
                                       email: {
-                                          equals: email,
+                                          equals: escapeLikePattern(email),
                                           mode: 'insensitive' as const
                                       }
                                   }

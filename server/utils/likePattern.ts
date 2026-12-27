@@ -1,4 +1,4 @@
-// Prisma turns an insensitive equals into ILIKE, so % and _ in a name must not act as wildcards.
+// Prisma turns an insensitive equals and every contains into LIKE or ILIKE, so % and _ must not act as wildcards.
 export const escapeLikePattern = (value: string) => {
     return value.replace(/[\\%_]/g, '\\$&')
 }

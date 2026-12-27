@@ -1,6 +1,7 @@
 import { prisma } from '~~/server/utils/prisma'
 import { requireAdmin, adminUserSelect, adminUserView } from '~~/server/utils/admin'
 import { throwError } from '~~/server/utils/error'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 
 export default defineEventHandler(async event => {
     await requireAdmin(event)
@@ -22,13 +23,13 @@ export default defineEventHandler(async event => {
               OR: [
                   {
                       username: {
-                          contains: search,
+                          contains: escapeLikePattern(search),
                           mode: 'insensitive' as const
                       }
                   },
                   {
                       email: {
-                          contains: search,
+                          contains: escapeLikePattern(search),
                           mode: 'insensitive' as const
                       }
                   }

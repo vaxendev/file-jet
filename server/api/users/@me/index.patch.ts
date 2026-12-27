@@ -2,6 +2,7 @@ import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
 import { enforceRateLimit } from '~~/server/utils/rateLimit'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 import { accountProfileSchema } from '~~/shared/schemas/account'
 
 export default defineEventHandler(async event => {
@@ -42,7 +43,7 @@ export default defineEventHandler(async event => {
                 OR: [
                     {
                         username: {
-                            equals: username,
+                            equals: escapeLikePattern(username),
                             mode: 'insensitive'
                         }
                     },
@@ -50,7 +51,7 @@ export default defineEventHandler(async event => {
                         ? [
                               {
                                   email: {
-                                      equals: email,
+                                      equals: escapeLikePattern(email),
                                       mode: 'insensitive' as const
                                   }
                               }

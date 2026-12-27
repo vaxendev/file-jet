@@ -1,6 +1,7 @@
 import type { Prisma } from '~~/src/generated/prisma/client'
 import { prisma } from './prisma'
 import { throwError } from './error'
+import { escapeLikePattern } from './likePattern'
 import { isUuid } from './validation'
 import { adminEventView } from './adminEvents'
 import {
@@ -168,7 +169,7 @@ export async function adminHistory(query: Record<string, unknown>): Promise<Admi
         if (account) {
             where.users = {
                 username: {
-                    contains: account,
+                    contains: escapeLikePattern(account),
                     mode: 'insensitive'
                 }
             }
@@ -189,13 +190,13 @@ export async function adminHistory(query: Record<string, unknown>): Promise<Admi
             where.OR = [
                 {
                     name: {
-                        contains: searchText,
+                        contains: escapeLikePattern(searchText),
                         mode: 'insensitive'
                     }
                 },
                 {
                     previous_name: {
-                        contains: searchText,
+                        contains: escapeLikePattern(searchText),
                         mode: 'insensitive'
                     }
                 }
@@ -235,13 +236,13 @@ export async function adminHistory(query: Record<string, unknown>): Promise<Admi
     }
     if (account) {
         where.target_username = {
-            contains: account,
+            contains: escapeLikePattern(account),
             mode: 'insensitive'
         }
     }
     if (actor) {
         where.actor_username = {
-            contains: actor,
+            contains: escapeLikePattern(actor),
             mode: 'insensitive'
         }
     }
@@ -258,19 +259,19 @@ export async function adminHistory(query: Record<string, unknown>): Promise<Admi
         where.OR = [
             {
                 target_username: {
-                    contains: searchText,
+                    contains: escapeLikePattern(searchText),
                     mode: 'insensitive'
                 }
             },
             {
                 actor_username: {
-                    contains: searchText,
+                    contains: escapeLikePattern(searchText),
                     mode: 'insensitive'
                 }
             },
             {
                 team_name: {
-                    contains: searchText,
+                    contains: escapeLikePattern(searchText),
                     mode: 'insensitive'
                 }
             }

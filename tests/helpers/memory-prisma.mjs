@@ -48,17 +48,23 @@ const operators = {
     },
     lte: (value, expected) => {
         return value <= expected
-    },
-    contains: (value, expected) => {
-        return value.includes(expected)
-    },
-    startsWith: (value, expected) => {
-        return value.startsWith(expected)
     }
 }
 
-// Prisma turns an insensitive equals into ILIKE, where % and _ stand for other characters.
-function matchesPattern(value, pattern) {
+// Prisma passes these values on to LIKE or ILIKE, where % and _ stand for other characters.
+const patterns = {
+    contains: value => {
+        return `%${value}%`
+    },
+    startsWith: value => {
+        return `${value}%`
+    },
+    endsWith: value => {
+        return `%${value}`
+    }
+}
+
+function matchesPattern(value, pattern, mode) {
     const source = pattern.replace(/\\([\s\S])|[\s\S]/gu, (character, escaped) => {
         if (character === '%') {
             return '.*'
@@ -71,7 +77,7 @@ function matchesPattern(value, pattern) {
         return (escaped ?? character).replace(/[$()*+.?[\\\]^{|}]/, '\\$&')
     })
 
-    return new RegExp(`^${source}$`, 'isu').test(value)
+    return new RegExp(`^${source}$`, mode === 'insensitive' ? 'isu' : 'su').test(value)
 }
 
 function matchesValue(value, expected) {
@@ -98,6 +104,10 @@ function matchesValue(value, expected) {
                 return not(matchesValue(value, filter))
             }
 
+            if (patterns[name]) {
+                return value === null ? null : matchesPattern(value, patterns[name](filter), mode)
+            }
+
             if (!operators[name]) {
                 throw new Error(`Unknown filter ${name}`)
             }
@@ -107,7 +117,7 @@ function matchesValue(value, expected) {
             }
 
             if (name === 'equals' && mode === 'insensitive' && value !== null) {
-                return matchesPattern(value, filter)
+                return matchesPattern(value, filter, mode)
             }
 
             return value === null
@@ -281,9 +291,28 @@ const defaults = {
         result: null
     },
     users: {
+        username: 'owner',
+        email: null,
+        role: 'USER',
         hidden_password_hash: 'a-hash',
         storage_used: 1000n,
-        storage_limit: 100000n
+        storage_limit: 100000n,
+        created_at: new Date(0)
+    },
+    admin_events: {
+        actor_id: null,
+        actor_username: 'owner',
+        target_user_id: null,
+        target_username: null,
+        team_id: null,
+        team_name: null,
+        message_id: null,
+        action: 'account_updated',
+        role_before: null,
+        role_after: null,
+        quota_before: null,
+        quota_after: null,
+        created_at: new Date(0)
     }
 }
 
@@ -309,7 +338,7 @@ export function memoryPrisma(rows = {}) {
             ...values
         }
 
-        if (name === 'request_uploads' || name === 'users') {
+        if (['request_uploads', 'users', 'admin_events'].includes(name)) {
             delete row.user_id
         }
 
@@ -323,6 +352,15 @@ export function memoryPrisma(rows = {}) {
                 ...row,
                 request: tables.file_requests.find(({ id }) => {
                     return id === row.request_id
+                })
+            }
+        }
+
+        if (name === 'activity_entries') {
+            return {
+                ...row,
+                users: tables.users.find(({ id }) => {
+                    return id === row.user_id
                 })
             }
         }
@@ -358,6 +396,10 @@ export function memoryPrisma(rows = {}) {
         async $queryRaw(strings, ...values) {
             const sql = strings.join('?')
             calls.push(sql.includes('ancestors') ? 'ancestors' : 'lock')
+
+            if (sql.includes('pg_advisory_xact_lock')) {
+                return []
+            }
 
             if (sql.includes('FROM users')) {
                 return tables.users.filter(row => {
@@ -417,12 +459,12 @@ export function memoryPrisma(rows = {}) {
     }
 
     for (const name of Object.keys(tables)) {
-        const find = ({ where, orderBy, take } = {}) => {
+        const find = ({ where, orderBy, take = Infinity, skip = 0 } = {}) => {
             const found = tables[name].filter(row => {
                 return matches(joined(name, row), where) === true
             })
 
-            return sorted(found, orderBy).slice(0, take)
+            return sorted(found, orderBy).slice(skip, skip + take)
         }
         const read = (method, run) => {
             return async query => {
@@ -508,9 +550,15 @@ export function memoryPrisma(rows = {}) {
         }
     }
 
-    add('users', {
-        id: ownerId
+    const hasOwner = tables.users.some(({ id }) => {
+        return id === ownerId
     })
+
+    if (!hasOwner) {
+        add('users', {
+            id: ownerId
+        })
+    }
 
     return {
         prisma,

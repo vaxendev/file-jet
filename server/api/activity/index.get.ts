@@ -4,6 +4,7 @@ import { inboxOwner } from '~~/server/utils/inbox'
 import { isHiddenLocked } from '~~/server/utils/hiddenAccess'
 import { visibleHistory } from '~~/server/utils/hiddenHistory'
 import { throwError } from '~~/server/utils/error'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 import { isUuid } from '~~/server/utils/validation'
 import {
     activityActions,
@@ -43,13 +44,13 @@ export default defineEventHandler(async event => {
         where.OR = [
             {
                 name: {
-                    contains: query.q,
+                    contains: escapeLikePattern(query.q),
                     mode: 'insensitive'
                 }
             },
             {
                 previous_name: {
-                    contains: query.q,
+                    contains: escapeLikePattern(query.q),
                     mode: 'insensitive'
                 }
             }

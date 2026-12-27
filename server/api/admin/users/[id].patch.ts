@@ -2,6 +2,7 @@ import argon2 from 'argon2'
 import { prisma } from '~~/server/utils/prisma'
 import { requireAdmin, adminUserSelect, adminUserView } from '~~/server/utils/admin'
 import { throwError } from '~~/server/utils/error'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 import { enforceRateLimit } from '~~/server/utils/rateLimit'
 import { assertShareOrigin } from '~~/server/utils/shares'
 import { readShareBody } from '~~/server/utils/shareBody'
@@ -67,7 +68,7 @@ export default defineEventHandler(async event => {
                     ? [
                           {
                               username: {
-                                  equals: username,
+                                  equals: escapeLikePattern(username),
                                   mode: 'insensitive' as const
                               }
                           }
@@ -77,7 +78,7 @@ export default defineEventHandler(async event => {
                     ? [
                           {
                               email: {
-                                  equals: email,
+                                  equals: escapeLikePattern(email),
                                   mode: 'insensitive' as const
                               }
                           }
