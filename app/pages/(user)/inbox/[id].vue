@@ -100,7 +100,11 @@
                         <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
                             <span>
                                 {{ $msg('Default approval destination:') }}
-                                {{ request.folderName }}
+                                {{
+                                    request.folderHidden
+                                        ? $msg('Hidden folder')
+                                        : request.folderName
+                                }}
                             </span>
                             <span>
                                 {{ formatFileSize(request.maxFileSize) }}
@@ -246,6 +250,10 @@
                     {{ $msg('Clear selection') }}
                 </button>
             </div>
+            <HiddenItemsNotice
+                :omitted="hiddenOmitted"
+                :disabled="busy"
+            />
             <div
                 v-if="!filteredUploads.length"
                 class="flex min-h-56 flex-col items-center justify-center gap-3 rounded-panel border
@@ -257,13 +265,12 @@
                     class="text-accent"
                 />
                 <h3 class="font-semibold text-foreground">
-                    {{
-                        search || reviewFilter !== 'all'
-                            ? $msg('No matching files')
-                            : $msg('No files received yet')
-                    }}
+                    {{ emptyTitle }}
                 </h3>
-                <p class="max-w-96 text-sm leading-6 text-muted">
+                <p
+                    v-if="search || reviewFilter !== 'all' || !hiddenOmitted"
+                    class="max-w-96 text-sm leading-6 text-muted"
+                >
                     {{
                         search || reviewFilter !== 'all'
                             ? $msg('Try another search or review status.')
@@ -433,6 +440,7 @@
                 :request-id="id"
                 :uploads="approvalFiles"
                 :default-folder-id="request?.folderId ?? null"
+                :default-folder-name="request?.folderName ?? null"
                 @close="approvalFiles = []"
                 @saved="approved"
             />
@@ -448,13 +456,13 @@
 </template>
 
 <script setup lang="ts">
-import type { FileRequestItem, ReceivedFile } from '~~/shared/types/inbox'
+import type { ReceivedFile } from '~~/shared/types/inbox'
 import RequestQrModal from '~/components/inbox/RequestQrModal.vue'
 import FileRequestForm from '~/components/inbox/FileRequestForm.vue'
 import ApproveFileModal from '~/components/inbox/ApproveFileModal.vue'
 import InboxFilePreview from '~/components/inbox/InboxFilePreview.vue'
 import { formatFileSize } from '~/utils/file'
-import { getInboxStatus } from '~/utils/inbox'
+import { getInboxStatus, type InboxRequest } from '~/utils/inbox'
 
 definePageMeta({
     middleware: 'auth',
@@ -465,8 +473,9 @@ definePageMeta({
 })
 const route = useRoute()
 const id = String(route.params.id)
-const request = ref<FileRequestItem | null>(null)
+const request = ref<InboxRequest | null>(null)
 const uploads = ref<ReceivedFile[]>([])
+const hiddenOmitted = ref(false)
 
 const search = ref('')
 const loadError = ref('')
@@ -489,6 +498,7 @@ const reviewLabels = {
 const { fetchUser, fetchFiles } = useUser()
 const { openToast } = useToast()
 const { confirm } = useConfirm()
+const { ready, onHiddenChange } = useHiddenUnlock()
 
 const status = computed(() => {
     return request.value ? getInboxStatus(request.value, now.value) : 'Unavailable'
@@ -515,6 +525,12 @@ const filteredUploads = computed(() => {
         .sort((a, b) => {
             return Number(b.status === 'pending') - Number(a.status === 'pending')
         })
+})
+const emptyTitle = computed(() => {
+    if (search.value || reviewFilter.value !== 'all') {
+        return localize('No matching files')
+    }
+    return hiddenOmitted.value ? localize('No visible items') : localize('No files received yet')
 })
 const pendingUploads = computed(() => {
     return uploads.value.filter(file => {
@@ -588,23 +604,48 @@ useHead(() => {
             : localize('Inbox · FileJet')
     }
 })
+let generation = 0
 const load = async () => {
+    const current = ++generation
     loading.value = true
     loadError.value = ''
     try {
+        await ready()
         const result = await $fetch<{
-            request: FileRequestItem
+            request: InboxRequest
             uploads: ReceivedFile[]
+            hiddenOmitted?: boolean
         }>(`/api/inbox/${encodeURIComponent(id)}`)
+        if (generation !== current) {
+            return
+        }
         request.value = result.request
         uploads.value = result.uploads
+        hiddenOmitted.value = result.hiddenOmitted === true
         now.value = Date.now()
     } catch (error: any) {
-        loadError.value = resolveApiError(error, localize('Could not load inbox.'))
+        if (generation === current) {
+            loadError.value = resolveApiError(error, localize('Could not load inbox.'))
+        }
     } finally {
-        loading.value = false
+        if (generation === current) {
+            loading.value = false
+        }
     }
 }
+onHiddenChange(unlocked => {
+    // Only approved files and the destination can belong to Hidden. The open forms need the rest.
+    if (!unlocked && request.value) {
+        uploads.value = uploads.value.filter(file => {
+            return file.status !== 'approved'
+        })
+        request.value = {
+            ...request.value,
+            folderName: null
+        }
+    }
+    void load()
+})
 const copy = async () => {
     if (!request.value) {
         return

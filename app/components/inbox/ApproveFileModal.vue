@@ -126,6 +126,7 @@ const props = defineProps<{
     requestId: string
     uploads: ReceivedFile[]
     defaultFolderId: string | null
+    defaultFolderName: string | null
 }>()
 const emit = defineEmits<{
     close: []
@@ -136,7 +137,16 @@ const folderId = ref('')
 const saving = ref(false)
 const errorMessage = ref('')
 
-const { folders, folderOptions, loadingFolders, folderError, loadFolders } = useInboxFolders()
+const { withHiddenUnlock } = useHiddenUnlock()
+const { folderOptions, loadingFolders, folderError, loadFolders } = useInboxFolders(
+    folderId,
+    () => {
+        return {
+            id: props.defaultFolderId,
+            name: props.defaultFolderName
+        }
+    }
+)
 const close = () => {
     if (!saving.value) {
         emit('close')
@@ -161,14 +171,6 @@ watch(
             dialog.value.showModal()
         }
         await loadFolders()
-        if (
-            folderId.value &&
-            !folders.value.some(folder => {
-                return folder.id === folderId.value
-            })
-        ) {
-            folderId.value = ''
-        }
     },
     {
         flush: 'post'
@@ -184,24 +186,33 @@ const save = async () => {
     errorMessage.value = ''
     try {
         const uploads = props.uploads
-        if (uploads.length === 1) {
-            await $fetch(`/api/inbox/${props.requestId}/uploads/${firstUpload.id}/approve`, {
-                method: 'POST',
-                body: {
-                    folderId: folderId.value || null
-                }
-            })
-        } else {
-            await $fetch(`/api/inbox/${props.requestId}/uploads/bulk-approve`, {
-                method: 'POST',
-                body: {
-                    folderId: folderId.value || null,
-                    uploadIds: uploads.map(file => {
-                        return file.id
-                    })
-                }
-            })
+        const saved = await withHiddenUnlock(async () => {
+            if (uploads.length === 1) {
+                await $fetch(`/api/inbox/${props.requestId}/uploads/${firstUpload.id}/approve`, {
+                    method: 'POST',
+                    body: {
+                        folderId: folderId.value || null
+                    }
+                })
+            } else {
+                await $fetch(`/api/inbox/${props.requestId}/uploads/bulk-approve`, {
+                    method: 'POST',
+                    body: {
+                        folderId: folderId.value || null,
+                        uploadIds: uploads.map(file => {
+                            return file.id
+                        })
+                    }
+                })
+            }
+
+            return true
+        })
+
+        if (!saved) {
+            return
         }
+
         emit('saved', uploads.length)
         emit('close')
     } catch (error: any) {

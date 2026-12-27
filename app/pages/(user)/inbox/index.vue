@@ -31,6 +31,7 @@
                 </button>
             </div>
         </div>
+        <HiddenItemsNotice :omitted="hiddenOmitted" />
         <p
             v-if="loading"
             role="status"
@@ -167,9 +168,8 @@
 </template>
 
 <script setup lang="ts">
-import type { FileRequestItem } from '~~/shared/types/inbox'
 import FileRequestForm from '~/components/inbox/FileRequestForm.vue'
-import { getInboxStatus } from '~/utils/inbox'
+import { getInboxStatus, type InboxRequest } from '~/utils/inbox'
 
 definePageMeta({
     middleware: 'auth',
@@ -180,7 +180,8 @@ useHead({
         return localize('Inbox · FileJet')
     }
 })
-const requests = ref<FileRequestItem[]>([])
+const requests = ref<InboxRequest[]>([])
+const hiddenOmitted = ref(false)
 const search = ref('')
 const loadError = ref('')
 
@@ -189,6 +190,7 @@ const loading = ref(true)
 const now = ref(Date.now())
 
 const { openToast } = useToast()
+const { ready, onHiddenChange } = useHiddenUnlock()
 const filteredRequests = computed(() => {
     const searchTerm = search.value.toLowerCase()
 
@@ -196,21 +198,36 @@ const filteredRequests = computed(() => {
         return `${item.title} ${item.description}`.toLowerCase().includes(searchTerm)
     })
 })
+let generation = 0
 const load = async () => {
+    const current = ++generation
     loading.value = true
     loadError.value = ''
     try {
+        await ready()
         const result = await $fetch<{
-            requests: FileRequestItem[]
+            requests: InboxRequest[]
+            hiddenOmitted?: boolean
         }>('/api/inbox')
+        if (generation !== current) {
+            return
+        }
         requests.value = result.requests
+        hiddenOmitted.value = result.hiddenOmitted === true
         now.value = Date.now()
     } catch (error: any) {
-        loadError.value = resolveApiError(error, localize('Could not load inboxes.'))
+        if (generation === current) {
+            loadError.value = resolveApiError(error, localize('Could not load inboxes.'))
+        }
     } finally {
-        loading.value = false
+        if (generation === current) {
+            loading.value = false
+        }
     }
 }
+onHiddenChange(() => {
+    void load()
+})
 const created = async () => {
     openToast(
         localize('Inbox created. Open it to share its link and view incoming files.'),

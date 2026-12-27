@@ -192,13 +192,13 @@
 </template>
 
 <script setup lang="ts">
-import type { FileRequestItem } from '~~/shared/types/inbox'
 import { inboxDraftSchema, type InboxDraft } from '~~/shared/schemas/inboxDraft'
+import type { InboxRequest } from '~/utils/inbox'
 import { browserDraftStorage, readFormDraft, writeFormDraft } from '~/utils/formDraft'
 const props = withDefaults(
     defineProps<{
         open: boolean
-        inbox?: FileRequestItem | null
+        inbox?: InboxRequest | null
     }>(),
     {
         inbox: null
@@ -292,7 +292,16 @@ watch(
         flush: 'sync'
     }
 )
-const { folders, folderOptions, loadingFolders, folderError, loadFolders } = useInboxFolders()
+const { withHiddenUnlock } = useHiddenUnlock()
+const { folderOptions, loadingFolders, folderError, loadFolders } = useInboxFolders(
+    folderId,
+    () => {
+        return {
+            id: props.inbox?.folderId ?? null,
+            name: props.inbox?.folderName ?? null
+        }
+    }
+)
 const destinationOptions = computed(() => {
     return [
         {
@@ -420,14 +429,6 @@ watch(
         }
         titleInput.value?.focus()
         await loadFolders()
-        if (
-            folderId.value &&
-            !folders.value.some(folder => {
-                return folder.id === folderId.value
-            })
-        ) {
-            folderId.value = ''
-        }
         draftReady = props.open
     },
     {
@@ -451,17 +452,26 @@ const save = async () => {
     saving.value = true
     errorMessage.value = ''
     try {
-        await $fetch(props.inbox ? `/api/inbox/${props.inbox.id}` : '/api/inbox', {
-            method: props.inbox ? 'PATCH' : 'POST',
-            body: {
-                title: title.value,
-                description: description.value,
-                folderId: folderId.value || null,
-                maxFileSize: Math.round(Number(maxSize.value) * 1024 * 1024),
-                maxFiles: maxFiles.value,
-                expiresAt: getExpiration()
-            }
+        const saved = await withHiddenUnlock(async () => {
+            await $fetch(props.inbox ? `/api/inbox/${props.inbox.id}` : '/api/inbox', {
+                method: props.inbox ? 'PATCH' : 'POST',
+                body: {
+                    title: title.value,
+                    description: description.value,
+                    folderId: folderId.value || null,
+                    maxFileSize: Math.round(Number(maxSize.value) * 1024 * 1024),
+                    maxFiles: maxFiles.value,
+                    expiresAt: getExpiration()
+                }
+            })
+
+            return true
         })
+
+        if (!saved) {
+            return
+        }
+
         draftReady = false
         clearDraft()
         emit('saved')
