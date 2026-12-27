@@ -151,16 +151,18 @@ const errorId = `${id}-error`
 let focusReturn: ReturnType<typeof createFocusReturn> | undefined
 
 onMounted(() => {
-    focusReturn = createFocusReturn(document)
+    focusReturn = createFocusReturn(document, () => {
+        return dialog.value
+    })
     document.addEventListener('focusin', focusReturn.remember)
-    // Safari does not focus a button when it is clicked.
-    document.addEventListener('click', focusReturn.remember, true)
+    // Safari does not focus a clicked button, and a click elsewhere fires no focus event.
+    document.addEventListener('pointerdown', focusReturn.remember, true)
 })
 onBeforeUnmount(() => {
     if (focusReturn) {
         focusReturn.stop()
         document.removeEventListener('focusin', focusReturn.remember)
-        document.removeEventListener('click', focusReturn.remember, true)
+        document.removeEventListener('pointerdown', focusReturn.remember, true)
     }
 })
 
@@ -228,7 +230,6 @@ watch(
             return
         }
 
-        focusReturn?.stop()
         password.value = ''
         error.value = ''
         configured.value = true

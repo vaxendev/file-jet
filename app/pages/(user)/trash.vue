@@ -338,7 +338,7 @@
             </div>
         </Transition>
         <div
-            v-if="isRunning"
+            v-if="operation && !unlockRequest"
             role="status"
             class="mt-2 shrink-0 text-center text-xs text-label"
         >
@@ -378,8 +378,8 @@ const {
     fetchUser
 } = useUser()
 const { openToast } = useToast()
-const { unlocked, onHiddenChange } = useHiddenUnlock()
-const { isRunning, runTrashBatches } = useTrashBatches()
+const { unlocked, unlockRequest, onHiddenChange } = useHiddenUnlock()
+const { runTrashBatches } = useTrashBatches()
 type TrashItem = (typeof trash.value)[number]
 
 const searchQuery = ref('')
@@ -388,7 +388,7 @@ const filterOptions = ['All', 'Files', 'Folders', 'Notes'] as const
 const sortMode = ref<'newest' | 'oldest' | 'name-asc' | 'name-desc'>('newest')
 const isLoading = ref(true)
 const isWorking = ref(false)
-const operation = ref<'restore' | 'delete'>('restore')
+const operation = ref<'restore' | 'delete' | null>(null)
 const loadError = ref<string | null>(null)
 const deleteTargets = ref<TrashItem[]>([])
 const emptyingTrash = ref(false)
@@ -670,6 +670,7 @@ const runOperation = async (items: TrashItem[], action: 'restore' | 'delete') =>
             refreshTrashIds
         )
         if (!result.completed) {
+            operation.value = null
             if (result.doneCount) {
                 reportStopped(action, result.doneCount)
             }
@@ -710,6 +711,7 @@ const runOperation = async (items: TrashItem[], action: 'restore' | 'delete') =>
         if (completed) {
             loadError.value = null
         }
+        operation.value = null
         isWorking.value = false
     }
 }

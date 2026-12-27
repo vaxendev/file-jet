@@ -769,10 +769,7 @@ function trashRun(items, guarded, action = 'delete') {
             }
         }
     })
-    const { isRunning, runTrashBatches } = useTrashBatches()
-    const progress = []
-    const result = runTrashBatches(items, action, async () => {
-        progress.push(isRunning.value)
+    const result = useTrashBatches().runTrashBatches(items, action, async () => {
         return new Set(stored)
     })
 
@@ -783,8 +780,6 @@ function trashRun(items, guarded, action = 'delete') {
         refused,
         stored,
         dialogs,
-        isRunning,
-        progress,
         async answer(unlocks) {
             await settled()
             dialogs.push(context.hidden.unlockRequest.value?.action)
@@ -917,22 +912,6 @@ test('a lock during a run stops it instead of counting missing items as done', a
     )
 })
 
-test('progress is shown while requests run, not while the unlock waits', async () => {
-    const finished = trashRun(trashItems('folder', 60), ['folder-0'])
-    assert.equal(finished.isRunning.value, true)
-    await settled()
-    assert.equal(finished.isRunning.value, false)
-    await finished.answer(true)
-    await finished.result
-    assert.deepEqual(finished.progress, [true])
-    assert.equal(finished.isRunning.value, false)
-
-    const cancelled = trashRun(trashItems('folder', 1), ['folder-0'])
-    await cancelled.answer(false)
-    await cancelled.result
-    assert.equal(cancelled.isRunning.value, false)
-})
-
 test('restoring keeps the order of folders and asks with its own text', async () => {
     const [parent, child] = trashItems('folder', 2)
     const run = trashRun([...trashItems('file', 1), parent, child], ['folder-1'], 'restore')
@@ -944,156 +923,184 @@ test('restoring keeps the order of folders and asks with its own text', async ()
     assert.deepEqual(run.sent, [['folder-0', 'folder-1', 'file-0']])
 })
 
-// A page with a main area, an optional open dialog and controls that can be disabled or removed.
+// Elements that follow the browser where it matters: a disabled control takes no focus, and a
+// closed dialog keeps the focus of its button until the browser clears it.
 function focusPage() {
+    const observers = new Set()
     const body = {}
-    const timers = []
-    let now = 0
-    const area = () => {
-        const items = new Set()
-        const element = {
-            items,
-            contains: item => {
-                return items.has(item)
-            },
-            focus: () => {
-                page.activeElement = element
-            },
-            querySelector: () => {
-                return (
-                    [...items].find(item => {
-                        return !item.disabled
-                    }) ?? null
-                )
-            }
-        }
-        return element
-    }
-    const main = area()
-    const dialogs = []
     const page = {
         body,
         activeElement: body,
-        querySelectorAll: selector => {
-            return selector === 'dialog[open]' ? dialogs : [main]
+        querySelectorAll: () => {
+            return areas.filter(area => {
+                return area.type === 'dialog' && area.open
+            })
         }
+    }
+    const areas = []
+    const addArea = type => {
+        const area = {
+            type,
+            open: true,
+            items: [],
+            querySelector: () => {
+                return area.items.find(item => {
+                    return !item.disabled
+                })
+            }
+        }
+        areas.push(area)
+        return area
     }
     const { createFocusReturn } = loadSource('app/utils/focusReturn.ts', {
         globals: {
-            Date: {
-                now: () => {
-                    return now
+            MutationObserver: class {
+                constructor(run) {
+                    this.run = run
                 }
-            },
-            setTimeout: run => {
-                timers.push(run)
-            },
-            clearTimeout: () => {}
+                observe() {
+                    observers.add(this)
+                }
+                disconnect() {
+                    observers.delete(this)
+                }
+            }
         }
     })
-    const focusReturn = createFocusReturn(page)
-
-    return {
-        page,
-        main,
-        dialogs,
-        timers,
-        focusReturn,
-        openDialog() {
-            const dialog = area()
-            dialogs.push(dialog)
-            return dialog
-        },
-        use(parent) {
-            const control = {
-                disabled: false,
-                matches: () => {
-                    return control.disabled
-                },
-                getClientRects: () => {
-                    return [{}]
-                },
-                closest: () => {
-                    return control
-                },
-                focus: () => {
+    let unlockDialog = null
+    const focusReturn = createFocusReturn(page, () => {
+        return unlockDialog
+    })
+    const add = area => {
+        const control = {
+            disabled: false,
+            isConnected: true,
+            matches: () => {
+                return control.disabled
+            },
+            closest: selector => {
+                if (selector === 'dialog:not([open])') {
+                    return area.type === 'dialog' && !area.open ? area : null
+                }
+                if (selector.startsWith('main')) {
+                    return area.type === 'menu' ? null : area
+                }
+                return control
+            },
+            focus: () => {
+                if (!control.disabled) {
                     page.activeElement = control
                 }
             }
-            parent?.items.add(control)
+        }
+        area.items.push(control)
+        return control
+    }
+
+    const context = {
+        page,
+        focusReturn,
+        observers,
+        addArea,
+        add,
+        use(control) {
             focusReturn.remember({
                 target: control
             })
-            return control
+            control.focus()
         },
-        tick(time = 50) {
-            now += time
-            timers.shift()()
+        clickBeside(area) {
+            focusReturn.remember({
+                target: {
+                    closest: selector => {
+                        return selector.startsWith('main') && area.type !== 'menu' ? area : null
+                    }
+                }
+            })
+            page.activeElement = body
+        },
+        enable(control) {
+            control.disabled = false
+            for (const observer of [...observers]) {
+                observer.run()
+            }
+        },
+        // The unlock dialog closes while its button still has the focus.
+        closeUnlock() {
+            unlockDialog = addArea('dialog')
+            context.use(add(unlockDialog))
+            unlockDialog.open = false
+            focusReturn.restore()
         }
     }
+
+    return context
 }
 
-test('the focus returns to the control behind a closed confirm dialog once it is enabled', () => {
-    const { page, main, timers, focusReturn, use, tick } = focusPage()
-    const emptyTrash = use(main)
-    use(null)
-    emptyTrash.disabled = true
+test('the focus returns to the opener of a menu or confirm dialog when the run ends', () => {
+    const { page, observers, addArea, add, use, enable, closeUnlock } = focusPage()
+    const opener = add(addArea('main'))
+    use(opener)
+    use(add(addArea('menu')))
+    opener.disabled = true
 
-    focusReturn.restore()
-    tick()
-    assert.equal(page.activeElement, page.body)
-
-    emptyTrash.disabled = false
-    tick()
-    assert.equal(page.activeElement, emptyTrash)
-    assert.equal(timers.length, 0)
+    closeUnlock()
+    assert.notEqual(page.activeElement, opener)
+    enable(opener)
+    assert.equal(page.activeElement, opener)
+    assert.equal(observers.size, 0)
 })
 
-test('the focus stays inside a form that is still open', () => {
-    const { page, main, focusReturn, openDialog, use } = focusPage()
-    use(main)
-    const form = openDialog()
-    const save = use(form)
-    use(main)
+test('an opener that is still enabled gets the focus at once', () => {
+    const { page, addArea, add, use, closeUnlock } = focusPage()
+    const opener = add(addArea('main'))
+    use(opener)
 
-    focusReturn.restore()
-    assert.equal(page.activeElement, save)
+    closeUnlock()
+    assert.equal(page.activeElement, opener)
+})
 
-    page.activeElement = page.body
-    form.items.delete(save)
-    const cancel = {
-        focus: () => {
-            page.activeElement = cancel
-        }
+test('a click elsewhere during the run keeps the focus where the user put it', () => {
+    for (const type of ['main', 'menu']) {
+        const { page, observers, addArea, add, use, clickBeside, enable, closeUnlock } =
+            focusPage()
+        const opener = add(addArea('main'))
+        use(opener)
+        opener.disabled = true
+        closeUnlock()
+
+        clickBeside(addArea(type))
+        enable(opener)
+        assert.equal(page.activeElement, page.body)
+        assert.equal(observers.size, 0)
     }
-    form.items.add(cancel)
-    focusReturn.restore()
+})
+
+test('the focus returns to the button of a form that is still open', () => {
+    const { page, addArea, add, use, enable, closeUnlock } = focusPage()
+    use(add(addArea('main')))
+    const save = add(addArea('dialog'))
+    use(save)
+    save.disabled = true
+
+    closeUnlock()
+    enable(save)
+    assert.equal(page.activeElement, save)
+})
+
+test('without its opener the focus goes to the open form or stays', () => {
+    const { page, addArea, add, use, closeUnlock } = focusPage()
+    const opener = add(addArea('main'))
+    use(opener)
+    opener.isConnected = false
+
+    closeUnlock()
+    const before = page.activeElement
+    assert.ok(before.closest('dialog:not([open])'))
+
+    const form = addArea('dialog')
+    add(form).disabled = true
+    const cancel = add(form)
+    closeUnlock()
     assert.equal(page.activeElement, cancel)
-})
-
-test('the page gets the focus when the control is gone or stays disabled', () => {
-    const { page, main, focusReturn, use, tick } = focusPage()
-    const item = use(main)
-    main.items.delete(item)
-    focusReturn.restore()
-    assert.equal(page.activeElement, main)
-
-    page.activeElement = page.body
-    use(main).disabled = true
-    focusReturn.restore()
-    tick(5000)
-    assert.equal(page.activeElement, main)
-})
-
-test('a focus the user has moved meanwhile is left alone', () => {
-    const { page, main, focusReturn, use, tick } = focusPage()
-    const button = use(main)
-    button.disabled = true
-    focusReturn.restore()
-
-    const other = {}
-    page.activeElement = other
-    button.disabled = false
-    tick()
-    assert.equal(page.activeElement, other)
 })

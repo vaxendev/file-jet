@@ -228,7 +228,9 @@ test('desktop sidebars scroll as a whole only in very short windows', () => {
 })
 
 test('both layouts leave room for focus outlines at the edges of main', () => {
-    assert.match(userLayout, /<main\s[^>]*class="user-content /)
+    assert.match(userLayout, /<main class="user-content /)
+    // A focusable main takes the focus on every click and stops the arrow keys from scrolling.
+    assert.doesNotMatch(userLayout, /<main[^>]*tabindex/)
     assert.match(adminLayout, /class="admin-content /)
     assert.deepEqual(declarationsOf(responsive, ':is(.user-content, .admin-content)'), [
         'margin: -0.375rem calc(-1 * var(--page-gutter)) -0.375rem -0.375rem',

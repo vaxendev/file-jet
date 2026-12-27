@@ -1,75 +1,73 @@
 const controls = 'button, a[href], input, select, textarea, [tabindex="0"]'
-const retryDelay = 50
-const longestWait = 5000
+const enabledControls = 'button:enabled, a[href], input:enabled, select:enabled, textarea:enabled'
 
-// Dialogs and menus lose the focus when their opener is disabled or removed meanwhile.
-// This remembers the last used controls and focuses the newest one that is still there.
-export function createFocusReturn(page: Document) {
-    let used: HTMLElement[] = []
-    let timer: ReturnType<typeof setTimeout> | undefined
+// A dialog cannot return the focus to a control that is disabled while its action runs.
+// This remembers the last control used on the page or in a form and focuses it when it is enabled.
+export function createFocusReturn(
+    page: Document,
+    ownDialog: () => Pick<HTMLDialogElement, 'open'> | null
+) {
+    let control: HTMLElement | null = null
+    let observer: MutationObserver | undefined
 
+    const stop = () => {
+        observer?.disconnect()
+        observer = undefined
+    }
+
+    // Menus and confirm dialogs lie outside these areas, so the control that opened them is kept.
     const remember = (event: Event) => {
-        const control = (event.target as Element | null)?.closest?.<HTMLElement>(controls)
+        if (ownDialog()?.open) {
+            return
+        }
 
-        if (control) {
-            used = [
-                control,
-                ...used.filter(item => {
-                    return item !== control
-                })
-            ].slice(0, 8)
+        const target = event.target as Element
+
+        stop()
+        if (target.closest('main, dialog, .toast-stack')) {
+            control = target.closest<HTMLElement>(controls)
         }
     }
 
-    const restore = (deadline = Date.now() + longestWait) => {
-        clearTimeout(timer)
+    const focus = (element: HTMLElement | null | undefined) => {
+        const active = page.activeElement
+        const isFree =
+            !active || active === page.body || Boolean(active.closest('dialog:not([open])'))
 
-        // The browser or the user has already moved the focus.
-        if (page.activeElement && page.activeElement !== page.body) {
+        stop()
+        if (isFree) {
+            element?.focus()
+        }
+    }
+
+    const restore = () => {
+        const opener = control
+
+        if (!opener?.isConnected) {
+            const form = [...page.querySelectorAll('dialog[open]')].at(-1)
+
+            focus(form?.querySelector<HTMLElement>(enabledControls))
+            return
+        }
+        if (!opener.matches(':disabled')) {
+            focus(opener)
             return
         }
 
-        // An open dialog makes the rest of the page unreachable.
-        const dialog = [...page.querySelectorAll<HTMLElement>('dialog[open]')].at(-1)
-        const areas = dialog
-            ? [dialog]
-            : [...page.querySelectorAll<HTMLElement>('main, .toast-stack')]
-        const control = used.find(item => {
-            return (
-                item.getClientRects().length > 0 &&
-                areas.some(area => {
-                    return area.contains(item)
-                })
-            )
+        stop()
+        observer = new MutationObserver(() => {
+            if (!opener.matches(':disabled')) {
+                focus(opener)
+            }
         })
-
-        if (control && !control.matches(':disabled')) {
-            control.focus({
-                preventScroll: true
-            })
-            return
-        }
-        if (control && Date.now() < deadline) {
-            timer = setTimeout(() => {
-                restore(deadline)
-            }, retryDelay)
-            return
-        }
-
-        const fallback = dialog?.querySelector<HTMLElement>('button:enabled') ?? areas[0]
-
-        fallback?.focus({
-            preventScroll: true
+        observer.observe(opener, {
+            attributeFilter: ['disabled']
         })
     }
 
     return {
         remember,
-        restore: () => {
-            restore()
-        },
-        stop: () => {
-            clearTimeout(timer)
-        }
+        restore,
+        stop
     }
 }
