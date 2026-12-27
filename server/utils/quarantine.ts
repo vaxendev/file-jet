@@ -76,6 +76,7 @@ async function hiddenStorageKeys(userId: string) {
         return item.storage_key ?? []
     })
 }
+
 export async function protectQuarantineRecord(event: H3Event, userId: string, storageKey: string) {
     if (!(await isHiddenLocked(event, userId))) {
         return

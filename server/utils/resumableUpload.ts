@@ -445,6 +445,9 @@ export async function finishUpload(event: H3Event, id: string, userId: string) {
                                     mode: 'insensitive'
                                 }
                             },
+                            orderBy: {
+                                id: 'asc'
+                            },
                             select: {
                                 id: true
                             }

@@ -6,7 +6,7 @@ import { lockStorageUser, reserveStorage } from './storage'
 import { storagePath } from './files'
 import { availableRequestFilename } from './inboxValidation'
 import { throwError } from './error'
-import { protectHiddenRows } from './hiddenAccess'
+import { protectHiddenFolder } from './hiddenAccess'
 
 export async function lockOwnedInbox(tx: Prisma.TransactionClient, userId: string, id: string) {
     // All Inbox uploads, reviews, edits and removals use the same lock order.
@@ -60,6 +60,26 @@ export async function pendingInboxUpload(
     }
 }
 
+async function lockDestinationFolder(
+    event: H3Event,
+    tx: Prisma.TransactionClient,
+    userId: string,
+    folderId: string | null
+) {
+    if (!folderId) {
+        return
+    }
+    const folders = await tx.$queryRaw<
+        {
+            id: string
+        }[]
+    >`SELECT id FROM folders WHERE id = ${folderId}::uuid AND user_id = ${userId}::uuid FOR KEY SHARE`
+    if (!folders.length) {
+        throwError(404, 'Destination folder not found.')
+    }
+    await protectHiddenFolder(event, userId, folderId, tx)
+}
+
 export async function approveInboxUpload(
     event: H3Event,
     tx: Prisma.TransactionClient,
@@ -70,26 +90,7 @@ export async function approveInboxUpload(
 ) {
     await lockOwnedInbox(tx, userId, requestId)
     const upload = await pendingInboxUpload(tx, userId, requestId, uploadId)
-    if (folderId) {
-        const folders = await tx.$queryRaw<
-            {
-                id: string
-            }[]
-        >`SELECT id FROM folders WHERE id = ${folderId}::uuid AND user_id = ${userId}::uuid FOR KEY SHARE`
-        if (!folders.length) {
-            throwError(404, 'Destination folder not found.')
-        }
-        await protectHiddenRows(
-            event,
-            userId,
-            [
-                {
-                    folderId
-                }
-            ],
-            tx
-        )
-    }
+    await lockDestinationFolder(event, tx, userId, folderId)
     const content = await stat(await assertCachedClean(userId, upload.storage_key, tx)).catch(
         () => {
             return null
@@ -239,26 +240,7 @@ export async function approveInboxUploads(
     folderId: string | null
 ) {
     const uploads = await pendingInboxUploads(tx, userId, requestId, uploadIds)
-    if (folderId) {
-        const folders = await tx.$queryRaw<
-            {
-                id: string
-            }[]
-        >`SELECT id FROM folders WHERE id = ${folderId}::uuid AND user_id = ${userId}::uuid FOR KEY SHARE`
-        if (!folders.length) {
-            throwError(404, 'Destination folder not found.')
-        }
-        await protectHiddenRows(
-            event,
-            userId,
-            [
-                {
-                    folderId
-                }
-            ],
-            tx
-        )
-    }
+    await lockDestinationFolder(event, tx, userId, folderId)
     // Check every stored file before writing any approval records.
     for (const upload of uploads) {
         const content = await stat(await assertCachedClean(userId, upload.storage_key, tx)).catch(

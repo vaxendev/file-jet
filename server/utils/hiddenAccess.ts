@@ -129,6 +129,40 @@ export async function protectHiddenRows(
     }
 }
 
+export async function protectHiddenFolder(
+    event: H3Event,
+    id: string,
+    folderId: string | null,
+    db: Prisma.TransactionClient = prisma
+) {
+    await protectHiddenRows(
+        event,
+        id,
+        [
+            {
+                folderId
+            }
+        ],
+        db
+    )
+}
+
+export async function protectHiddenContents(
+    event: H3Event,
+    id: string,
+    items: {
+        hidden: boolean
+    }[],
+    db: Prisma.TransactionClient = prisma
+) {
+    const hasHiddenItem = items.some(item => {
+        return item.hidden
+    })
+    if (hasHiddenItem) {
+        await requireHiddenUnlock(event, id, db)
+    }
+}
+
 export async function protectTrashRows(
     event: H3Event,
     id: string,

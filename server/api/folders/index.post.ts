@@ -201,6 +201,9 @@ export default defineEventHandler(async event => {
                                 parent_folder_id: parentId,
                                 name
                             },
+                            orderBy: {
+                                id: 'asc'
+                            },
                             select: {
                                 id: true
                             }

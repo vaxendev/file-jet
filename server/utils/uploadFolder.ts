@@ -75,6 +75,9 @@ export async function protectMergedFolders(
                             mode
                         }
                     },
+                    orderBy: {
+                        id: 'asc'
+                    },
                     select: {
                         id: true
                     }
