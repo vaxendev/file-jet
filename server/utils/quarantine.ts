@@ -1,4 +1,7 @@
+import type { H3Event } from 'h3'
 import { prisma } from './prisma'
+import { isHiddenLocked, requireHiddenUnlock } from './hiddenAccess'
+import { findHiddenItems } from './hiddenItems'
 import { throwError } from './error'
 import { isUuid } from './validation'
 import type { UploadManifest } from '~~/shared/utils/resumableUpload'
@@ -45,23 +48,72 @@ export async function ownedQuarantineRecord(userId: string, id: string | undefin
     }
     return record
 }
+async function hiddenStorageKeys(userId: string) {
+    const { files, trash } = await findHiddenItems(userId)
+    const fileIds = [
+        ...files.map(file => {
+            return file.id
+        }),
+        ...trash.map(item => {
+            return item.item_id
+        })
+    ]
+    if (!fileIds.length) {
+        return []
+    }
+    const versions = await prisma.file_versions.findMany({
+        where: {
+            user_id: userId,
+            file_id: {
+                in: fileIds
+            }
+        },
+        select: {
+            storage_key: true
+        }
+    })
+    return [...files, ...trash, ...versions].flatMap(item => {
+        return item.storage_key ?? []
+    })
+}
+export async function protectQuarantineRecord(event: H3Event, userId: string, storageKey: string) {
+    if (!(await isHiddenLocked(event, userId))) {
+        return
+    }
+    if ((await hiddenStorageKeys(userId)).includes(storageKey)) {
+        await requireHiddenUnlock(event, userId)
+    }
+}
 export async function listQuarantine(
+    event: H3Event,
     userId: string,
     status: 'infected' | 'error',
     cursor?: string
 ): Promise<QuarantinePage> {
     const after = cursor ? quarantineKey(cursor, userId) : undefined
+    const hiddenKeys = (await isHiddenLocked(event, userId)) ? await hiddenStorageKeys(userId) : []
+    const omittedRecord = hiddenKeys.length
+        ? await prisma.file_scans.findFirst({
+              where: {
+                  user_id: userId,
+                  status,
+                  storage_key: {
+                      in: hiddenKeys
+                  }
+              },
+              select: {
+                  storage_key: true
+              }
+          })
+        : null
     const records = await prisma.file_scans.findMany({
         where: {
             user_id: userId,
             status,
-            ...(after
-                ? {
-                      storage_key: {
-                          gt: after
-                      }
-                  }
-                : {})
+            storage_key: {
+                gt: after,
+                notIn: hiddenKeys
+            }
         },
         orderBy: {
             storage_key: 'asc'
@@ -225,6 +277,7 @@ export async function listQuarantine(
     const last = page.at(-1)
 
     return {
+        hiddenOmitted: omittedRecord !== null,
         items,
         nextCursor:
             records.length > 50 && last ? Buffer.from(last.storage_key).toString('base64url') : null

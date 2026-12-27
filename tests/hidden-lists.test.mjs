@@ -8,7 +8,7 @@ function uid(number) {
     return `abcdef00-0000-4000-8000-${String(number).padStart(12, '0')}`
 }
 
-function assertLocked(answer, name) {
+function assertLocked(answer, name = 'locked') {
     assert.equal(answer.status, 423, name)
     assert.equal(answer.json.message, 'Unlock Hidden to access this item.', name)
     assert.equal(answer.json.data.hiddenLocked, true, name)
@@ -644,3 +644,406 @@ for (const name of ['delete', 'bulk delete']) {
         assert.equal(json.hiddenOmitted, true)
     })
 }
+
+const quarantineRoutes = [
+    'quarantine/index.get.ts',
+    'quarantine/[id]/index.delete.ts',
+    'quarantine/[id]/scan.post.ts'
+]
+const scannedKeys = []
+const quarantineStubs = {
+    'server/utils/fileSecurity.ts': {
+        async scanStoredFile(userId, key) {
+            scannedKeys.push(key)
+
+            return {
+                status: 'infected'
+            }
+        }
+    },
+    'server/utils/resumableUpload.ts': {}
+}
+const recordId = key => {
+    return Buffer.from(key).toString('base64url')
+}
+
+test('quarantine leaves hidden records out and keeps full pages', async t => {
+    const keys = Array.from(
+        {
+            length: 160
+        },
+        (value, index) => {
+            return `${ownerId}/${String(index).padStart(3, '0')}`
+        }
+    )
+    const isHidden = index => {
+        return index % 4 === 0
+    }
+    const { locked, unlocked, calls } = await startRoutes(t, {
+        rows: {
+            ...folderRows,
+            files: keys.map((storage_key, index) => {
+                return {
+                    id: uid(200 + index),
+                    name: `file-${index}`,
+                    original_name: `file-${index}`,
+                    folder_id: isHidden(index) ? childFolder : null,
+                    storage_key
+                }
+            }),
+            file_scans: keys.map(storage_key => {
+                return {
+                    storage_key
+                }
+            })
+        },
+        routes: quarantineRoutes,
+        stubs: quarantineStubs
+    })
+    const pages = []
+    let cursor = ''
+
+    do {
+        const { json } = await locked('get', `/api/quarantine?cursor=${cursor}`)
+        assert.equal(json.hiddenOmitted, true)
+        pages.push(json.items)
+        cursor = json.nextCursor
+    } while (cursor)
+
+    assert.deepEqual(
+        pages.map(page => {
+            return page.length
+        }),
+        [50, 50, 20]
+    )
+    assert.ok(
+        pages.flat().every(item => {
+            return !isHidden(Number(item.name.split('-')[1]))
+        })
+    )
+    const clean = await locked('get', '/api/quarantine?status=error')
+    assert.equal(clean.json.hiddenOmitted, false)
+
+    calls.length = 0
+    const all = await unlocked('get', '/api/quarantine')
+    assert.equal(all.json.items[0].name, 'file-0')
+    assert.equal(all.json.items.length, 50)
+    assert.equal(all.json.hiddenOmitted, false)
+    assert.equal(calls.length, 7, calls.join())
+})
+
+const quarantineRows = {
+    ...folderRows,
+    files: [
+        {
+            id: hiddenFile,
+            name: 'secret.txt',
+            original_name: 'secret.txt',
+            storage_key: `${ownerId}/secret`,
+            hidden: true
+        },
+        {
+            id: openFile,
+            name: 'open.txt',
+            original_name: 'open.txt',
+            storage_key: `${ownerId}/open`
+        }
+    ],
+    trash: [
+        ...folderRows.trash,
+        trashedFile(23, {
+            folder_id: trashedChild
+        })
+    ],
+    file_versions: [
+        {
+            file_id: hiddenFile,
+            name: 'old secret.txt',
+            storage_key: `${ownerId}/old-secret`
+        },
+        {
+            file_id: uid(1023),
+            name: 'old trash.txt',
+            storage_key: `${ownerId}/old-trash`
+        }
+    ],
+    file_scans: ['secret', 'old-secret', 'file-23', 'old-trash', 'open'].map(name => {
+        return {
+            storage_key: `${ownerId}/${name}`
+        }
+    })
+}
+
+test('quarantine covers saved versions and the trash, also for actions on a record', async t => {
+    const { locked, unlocked } = await startRoutes(t, {
+        rows: quarantineRows,
+        routes: quarantineRoutes,
+        stubs: quarantineStubs
+    })
+    const names = ({ json }) => {
+        return json.items.map(item => {
+            return item.name
+        })
+    }
+    assert.deepEqual(names(await locked('get', '/api/quarantine')), ['open.txt'])
+    assert.equal(names(await unlocked('get', '/api/quarantine')).length, 5)
+
+    scannedKeys.length = 0
+
+    for (const name of ['secret', 'old-secret', 'file-23', 'old-trash']) {
+        const path = `/api/quarantine/${recordId(`${ownerId}/${name}`)}`
+        assertLocked(await locked('post', `${path}/scan`), name)
+        assertLocked(await locked('delete', path), name)
+    }
+
+    assert.deepEqual(scannedKeys, [])
+    const openPath = `/api/quarantine/${recordId(`${ownerId}/open`)}`
+    const secretPath = `/api/quarantine/${recordId(`${ownerId}/secret`)}`
+    const unknownPath = `/api/quarantine/${recordId(`${ownerId}/unknown`)}`
+    assert.equal((await locked('post', `${openPath}/scan`)).status, 200)
+    assert.equal((await locked('delete', openPath)).status, 404)
+    assert.equal((await locked('post', `${unknownPath}/scan`)).status, 404)
+    assert.equal((await unlocked('post', `${secretPath}/scan`)).status, 200)
+})
+
+const inboxRoutes = [
+    'inbox/index.get.ts',
+    'inbox/index.post.ts',
+    'inbox/[id].get.ts',
+    'inbox/[id].patch.ts',
+    'inbox/[id]/uploads/[uploadId]/approve.post.ts',
+    'inbox/[id]/uploads/bulk-approve.post.ts',
+    'requests/[token]/index.get.ts'
+]
+const secretRequest = uid(41)
+const publicToken = uid(42)
+const pendingUploads = [uid(50), uid(51)]
+const inboxStubs = {
+    'server/utils/fileSecurity.ts': {
+        async scanInboxFiles() {},
+        async assertCachedClean() {
+            return 'package.json'
+        }
+    }
+}
+const inboxRows = {
+    ...activityRows,
+    file_requests: [
+        {
+            id: openRequest,
+            folder_id: visibleFolder,
+            token: uid(43)
+        },
+        {
+            id: secretRequest,
+            folder_id: childFolder,
+            token: publicToken
+        }
+    ],
+    request_uploads: [
+        ...activityRows.request_uploads,
+        {
+            request_id: openRequest,
+            file_id: openFile,
+            name: 'open.txt',
+            status: 'approved'
+        },
+        {
+            request_id: openRequest,
+            name: 'secret.txt',
+            size: 99n,
+            status: 'approved'
+        }
+    ]
+}
+
+function inboxSettings(folderId) {
+    return {
+        title: 'Papers',
+        description: '',
+        folderId,
+        expiresAt: null,
+        maxFileSize: 1000,
+        maxFiles: 10
+    }
+}
+
+test('an inbox leaves approved hidden files out and names no hidden destination', async t => {
+    const { locked, unlocked } = await startRoutes(t, {
+        rows: inboxRows,
+        routes: inboxRoutes,
+        stubs: inboxStubs
+    })
+    const names = ({ json }) => {
+        return json.uploads
+            .map(upload => {
+                return `${upload.name}:${upload.size}`
+            })
+            .sort()
+    }
+    const open = await locked('get', `/api/inbox/${openRequest}`)
+    assert.deepEqual(names(open), ['open.txt:1', 'secret.txt:99', 'waiting.txt:1'])
+    assert.equal(open.json.hiddenOmitted, true)
+    assert.equal(open.json.request.folderName, 'Visible')
+    assert.equal(open.json.request.folderHidden, false)
+    assert.equal(open.json.request.pendingCount, 1)
+
+    const secret = await locked('get', `/api/inbox/${secretRequest}`)
+    assert.equal(secret.json.request.folderId, childFolder)
+    assert.equal(secret.json.request.folderName, null)
+    assert.equal(secret.json.request.folderHidden, true)
+    assert.equal(secret.json.hiddenOmitted, true)
+
+    const list = await locked('get', '/api/inbox')
+    assert.equal(list.json.hiddenOmitted, true)
+    const folders = ({ json }) => {
+        return Object.fromEntries(
+            json.requests.map(request => {
+                return [request.id, [request.folderId, request.folderName, request.folderHidden]]
+            })
+        )
+    }
+    assert.deepEqual(folders(list), {
+        [openRequest]: [visibleFolder, 'Visible', false],
+        [secretRequest]: [childFolder, null, true]
+    })
+
+    const allOpen = await unlocked('get', `/api/inbox/${openRequest}`)
+    assert.equal(allOpen.json.uploads.length, 6)
+    assert.equal(allOpen.json.hiddenOmitted, false)
+    const allSecret = await unlocked('get', `/api/inbox/${secretRequest}`)
+    assert.equal(allSecret.json.request.folderName, 'Child')
+    assert.equal(allSecret.json.request.folderHidden, false)
+    const allList = await unlocked('get', '/api/inbox')
+    assert.equal(allList.json.hiddenOmitted, false)
+    assert.deepEqual(folders(allList)[secretRequest], [childFolder, 'Child', false])
+})
+
+test('an inbox list without a hidden destination asks nothing about the lock', async t => {
+    const { locked, calls } = await startRoutes(t, {
+        rows: {
+            file_requests: [
+                {
+                    id: openRequest,
+                    token: uid(43)
+                }
+            ]
+        },
+        routes: inboxRoutes,
+        stubs: inboxStubs
+    })
+    const { json } = await locked('get', '/api/inbox')
+    assert.equal(json.hiddenOmitted, false)
+    assert.equal(json.requests[0].folderName, 'Files (root)')
+    assert.deepEqual(calls.sort(), ['file_requests.findMany', 'folders.findMany'])
+})
+
+test('a hidden destination of an inbox needs the unlock when it is chosen', async t => {
+    const { locked, unlocked, writes, tables } = await startRoutes(t, {
+        rows: inboxRows,
+        routes: inboxRoutes,
+        stubs: inboxStubs
+    })
+    const openPath = `/api/inbox/${openRequest}`
+    const secretPath = `/api/inbox/${secretRequest}`
+
+    for (const folderId of [hiddenFolder, childFolder]) {
+        assertLocked(await locked('post', '/api/inbox', inboxSettings(folderId)))
+        assertLocked(await locked('patch', openPath, inboxSettings(folderId)))
+    }
+
+    assertLocked(await locked('patch', secretPath, inboxSettings(hiddenFolder)))
+    assert.deepEqual(writes, [])
+
+    for (const folderId of [uid(96), trashedHidden]) {
+        assert.equal((await locked('post', '/api/inbox', inboxSettings(folderId))).status, 404)
+        assert.equal((await locked('patch', openPath, inboxSettings(folderId))).status, 404)
+    }
+
+    assert.equal((await locked('patch', secretPath, inboxSettings(childFolder))).status, 200)
+    assert.equal(
+        (
+            await locked('patch', secretPath, {
+                isOpen: false
+            })
+        ).status,
+        200
+    )
+    assert.equal(
+        tables.file_requests.find(row => {
+            return row.id === secretRequest
+        }).folder_id,
+        childFolder
+    )
+    assert.equal((await locked('post', '/api/inbox', inboxSettings(null))).status, 201)
+    assert.equal((await unlocked('post', '/api/inbox', inboxSettings(hiddenFolder))).status, 201)
+    assert.equal((await unlocked('patch', openPath, inboxSettings(hiddenFolder))).status, 200)
+})
+
+test('approving into a hidden folder needs the unlock', async t => {
+    const { statSync } = await import('node:fs')
+    const size = BigInt(statSync('package.json').size)
+    const { locked, unlocked, writes } = await startRoutes(t, {
+        rows: {
+            ...inboxRows,
+            request_uploads: pendingUploads.map((id, index) => {
+                return {
+                    id,
+                    request_id: openRequest,
+                    name: `sent-${index}.txt`,
+                    storage_key: `${ownerId}/sent-${index}`,
+                    size
+                }
+            })
+        },
+        routes: inboxRoutes,
+        stubs: inboxStubs
+    })
+    const single = `/api/inbox/${openRequest}/uploads/${pendingUploads[0]}/approve`
+    const bulk = `/api/inbox/${openRequest}/uploads/bulk-approve`
+
+    for (const folderId of [hiddenFolder, childFolder]) {
+        assertLocked(
+            await locked('post', single, {
+                folderId
+            })
+        )
+        assertLocked(
+            await locked('post', bulk, {
+                folderId,
+                uploadIds: pendingUploads
+            })
+        )
+    }
+
+    assert.deepEqual(writes, [])
+    const unknown = await locked('post', single, {
+        folderId: uid(96)
+    })
+    assert.equal(unknown.status, 404)
+    const approved = await unlocked('post', single, {
+        folderId: hiddenFolder
+    })
+    assert.equal(approved.status, 200)
+    const visible = await locked('post', bulk, {
+        folderId: visibleFolder,
+        uploadIds: [pendingUploads[1]]
+    })
+    assert.equal(visible.status, 200)
+})
+
+test('a public request page answers the same for a hidden destination', async t => {
+    const { locked, calls } = await startRoutes(t, {
+        rows: inboxRows,
+        routes: inboxRoutes,
+        stubs: inboxStubs
+    })
+    const [open, secret] = await Promise.all(
+        [uid(43), publicToken].map(token => {
+            return locked('get', `/api/requests/${token}`)
+        })
+    )
+    assert.equal(secret.status, 200)
+    assert.deepEqual(secret.json, open.json)
+    assert.deepEqual(calls, ['file_requests.findUnique', 'file_requests.findUnique'])
+})

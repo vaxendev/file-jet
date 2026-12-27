@@ -3,6 +3,7 @@ import { inboxOwner, inboxParam } from '~~/server/utils/inbox'
 import { assertShareOrigin } from '~~/server/utils/shares'
 import { readShareBody } from '~~/server/utils/shareBody'
 import { throwError } from '~~/server/utils/error'
+import { protectHiddenRows } from '~~/server/utils/hiddenAccess'
 import { parseFileRequest } from '~~/server/utils/inboxValidation'
 import { lockOwnedInbox } from '~~/server/utils/inboxReview'
 
@@ -41,6 +42,18 @@ export default defineEventHandler(async event => {
             }))
         ) {
             throwError(404, 'Destination folder not found.')
+        }
+        if (settings && settings.folderId !== current.folder_id) {
+            await protectHiddenRows(
+                event,
+                userId,
+                [
+                    {
+                        folderId: settings.folderId
+                    }
+                ],
+                tx
+            )
         }
         await tx.file_requests.update({
             where: {

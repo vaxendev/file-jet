@@ -1,6 +1,10 @@
 import { prisma } from '~~/server/utils/prisma'
 import { inboxOwner } from '~~/server/utils/inbox'
-import { ownedQuarantineRecord, stagedReference } from '~~/server/utils/quarantine'
+import {
+    ownedQuarantineRecord,
+    protectQuarantineRecord,
+    stagedReference
+} from '~~/server/utils/quarantine'
 import { discardUpload } from '~~/server/utils/resumableUpload'
 import { assertShareOrigin } from '~~/server/utils/shares'
 import { throwError } from '~~/server/utils/error'
@@ -8,6 +12,7 @@ export default defineEventHandler(async event => {
     assertShareOrigin(event)
     const userId = inboxOwner(event)
     const record = await ownedQuarantineRecord(userId, getRouterParam(event, 'id'))
+    await protectQuarantineRecord(event, userId, record.storage_key)
     const ref = stagedReference(userId, record.storage_key)
     const upload =
         ref &&

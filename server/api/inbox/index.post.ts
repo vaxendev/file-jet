@@ -5,6 +5,7 @@ import { assertShareOrigin } from '~~/server/utils/shares'
 import { readShareBody } from '~~/server/utils/shareBody'
 import { parseFileRequest } from '~~/server/utils/inboxValidation'
 import { throwError } from '~~/server/utils/error'
+import { protectHiddenRows } from '~~/server/utils/hiddenAccess'
 import { lockStorageUser } from '~~/server/utils/storage'
 
 export default defineEventHandler(async event => {
@@ -37,6 +38,16 @@ export default defineEventHandler(async event => {
         ) {
             throwError(404, 'Destination folder not found.')
         }
+        await protectHiddenRows(
+            event,
+            userId,
+            [
+                {
+                    folderId: settings.folderId
+                }
+            ],
+            tx
+        )
         await tx.file_requests.create({
             data: {
                 user_id: userId,

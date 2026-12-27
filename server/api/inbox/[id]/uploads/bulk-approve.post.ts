@@ -26,7 +26,7 @@ export default defineEventHandler(async event => {
     await scanInboxFiles(userId, id, uploadIds)
     return await prisma.$transaction(
         tx => {
-            return approveInboxUploads(tx, userId, id, uploadIds, folderId)
+            return approveInboxUploads(event, tx, userId, id, uploadIds, folderId)
         },
         {
             maxWait: 5000,

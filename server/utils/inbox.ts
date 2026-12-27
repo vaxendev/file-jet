@@ -102,14 +102,24 @@ export function fileRequestView(
     event: H3Event,
     item: file_requests,
     folderName?: string,
-    pendingCount = 0
+    pendingCount = 0,
+    folderHidden = false
 ): FileRequestItem {
+    let shownFolderName: string | null = 'Files (root)'
+
+    if (folderHidden) {
+        shownFolderName = null
+    } else if (item.folder_id) {
+        shownFolderName = folderName ?? 'Unavailable folder'
+    }
+
     return {
         id: item.id,
         title: item.title,
         description: item.description,
         folderId: item.folder_id,
-        folderName: item.folder_id ? (folderName ?? 'Unavailable folder') : 'Files (root)',
+        folderName: shownFolderName,
+        folderHidden,
         url: fileRequestUrl(event, item.token),
         isOpen: item.is_open,
         isAvailable: true,

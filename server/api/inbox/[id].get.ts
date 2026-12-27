@@ -1,5 +1,12 @@
 import { prisma } from '~~/server/utils/prisma'
-import { inboxOwner, inboxParam, fileRequestView } from '~~/server/utils/inbox'
+import {
+    inboxOwner,
+    inboxParam,
+    fileRequestView,
+    isHiddenInboxUpload
+} from '~~/server/utils/inbox'
+import { isHiddenLocked } from '~~/server/utils/hiddenAccess'
+import { findHiddenItems } from '~~/server/utils/hiddenItems'
 import { throwError } from '~~/server/utils/error'
 
 export default defineEventHandler(async event => {
@@ -44,16 +51,26 @@ export default defineEventHandler(async event => {
               })
             : Promise.resolve(null)
     ])
+    const hidden = (await isHiddenLocked(event, userId)) ? await findHiddenItems(userId) : null
+    const folderHidden =
+        hidden?.folders.some(item => {
+            return item.id === request.folder_id
+        }) ?? false
+    const listedUploads = uploads.filter(item => {
+        return !hidden || item.status !== 'approved' || !isHiddenInboxUpload(item, hidden)
+    })
     return {
+        hiddenOmitted: folderHidden || listedUploads.length < uploads.length,
         request: fileRequestView(
             event,
             request,
             folder?.name,
             uploads.filter(item => {
                 return item.status === 'pending'
-            }).length
+            }).length,
+            folderHidden
         ),
-        uploads: uploads.map(item => {
+        uploads: listedUploads.map(item => {
             return {
                 id: item.id,
                 requestId: id,

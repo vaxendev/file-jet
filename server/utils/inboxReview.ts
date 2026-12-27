@@ -1,10 +1,12 @@
 import { assertCachedClean } from '~~/server/utils/fileSecurity'
 import { stat, unlink } from 'node:fs/promises'
+import type { H3Event } from 'h3'
 import type { Prisma } from '~~/src/generated/prisma/client'
 import { lockStorageUser, reserveStorage } from './storage'
 import { storagePath } from './files'
 import { availableRequestFilename } from './inboxValidation'
 import { throwError } from './error'
+import { protectHiddenRows } from './hiddenAccess'
 
 export async function lockOwnedInbox(tx: Prisma.TransactionClient, userId: string, id: string) {
     // All Inbox uploads, reviews, edits and removals use the same lock order.
@@ -59,6 +61,7 @@ export async function pendingInboxUpload(
 }
 
 export async function approveInboxUpload(
+    event: H3Event,
     tx: Prisma.TransactionClient,
     userId: string,
     requestId: string,
@@ -76,6 +79,16 @@ export async function approveInboxUpload(
         if (!folders.length) {
             throwError(404, 'Destination folder not found.')
         }
+        await protectHiddenRows(
+            event,
+            userId,
+            [
+                {
+                    folderId
+                }
+            ],
+            tx
+        )
     }
     const content = await stat(await assertCachedClean(userId, upload.storage_key, tx)).catch(
         () => {
@@ -218,6 +231,7 @@ async function pendingInboxUploads(
 }
 
 export async function approveInboxUploads(
+    event: H3Event,
     tx: Prisma.TransactionClient,
     userId: string,
     requestId: string,
@@ -234,6 +248,16 @@ export async function approveInboxUploads(
         if (!folders.length) {
             throwError(404, 'Destination folder not found.')
         }
+        await protectHiddenRows(
+            event,
+            userId,
+            [
+                {
+                    folderId
+                }
+            ],
+            tx
+        )
     }
     // Check every stored file before writing any approval records.
     for (const upload of uploads) {

@@ -3,7 +3,8 @@ export interface FileRequestItem {
     title: string
     description: string
     folderId: string | null
-    folderName: string
+    folderName: string | null
+    folderHidden: boolean
     url: string
     isOpen: boolean
     isAvailable: boolean

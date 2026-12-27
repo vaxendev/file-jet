@@ -10,6 +10,7 @@ export interface QuarantineEntry extends FileScanState {
     deleteLabel: string
 }
 export interface QuarantinePage {
+    hiddenOmitted: boolean
     items: QuarantineEntry[]
     nextCursor: string | null
 }

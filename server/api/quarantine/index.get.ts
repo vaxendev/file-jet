@@ -10,6 +10,7 @@ export default defineEventHandler(async event => {
     }
     setHeader(event, 'Cache-Control', 'no-store')
     return listQuarantine(
+        event,
         userId,
         query.status === 'error' ? 'error' : 'infected',
         typeof query.cursor === 'string' ? query.cursor : undefined

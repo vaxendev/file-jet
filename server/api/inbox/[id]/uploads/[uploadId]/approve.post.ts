@@ -26,7 +26,7 @@ export default defineEventHandler(async event => {
     await scanInboxFiles(userId, id, [uploadId])
     return await prisma.$transaction(
         tx => {
-            return approveInboxUpload(tx, userId, id, uploadId, folderId)
+            return approveInboxUpload(event, tx, userId, id, uploadId, folderId)
         },
         {
             timeout: 30000
