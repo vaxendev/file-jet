@@ -77,6 +77,10 @@ function matchesValue(value, expected) {
                 return true
             }
 
+            if (name === 'not') {
+                return not(matchesValue(value, filter))
+            }
+
             if (!operators[name]) {
                 throw new Error(`Unknown filter ${name}`)
             }
@@ -377,12 +381,12 @@ export function memoryPrisma(rows = {}) {
 
             calls.push('activity_entries.mark')
             writes.push('activity_entries.mark')
-            const [userId, ids] = values
+            const [userId, itemIds, entryIds = []] = values
 
             for (const row of tables.activity_entries) {
                 if (
                     row.user_id === userId &&
-                    ids.includes(row.item_id) &&
+                    (itemIds.includes(row.item_id) || entryIds.includes(row.id)) &&
                     !row.request_key?.startsWith('hidden:')
                 ) {
                     row.request_key = `hidden:${row.request_key ?? row.id}`

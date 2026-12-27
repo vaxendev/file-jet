@@ -1570,3 +1570,197 @@ test('the inbox list and an inbox agree on a hidden destination in the trash', a
         assert.equal(request.folderHidden, false)
     }
 })
+
+for (const name of ['delete', 'bulk delete']) {
+    test(`trash ${name}: the history of a received hidden file stays hidden`, async t => {
+        const inboxEntry = (number, values) => {
+            return entry(number, {
+                item_id: openRequest,
+                item_type: 'inbox',
+                action: 'uploaded',
+                name: 'plan.txt',
+                ...values
+            })
+        }
+        const { locked, unlocked, tables } = await startRoutes(t, {
+            withActivity: true,
+            rows: {
+                file_requests: [
+                    {
+                        id: openRequest
+                    }
+                ],
+                trash: [
+                    trashedFile(20),
+                    trashedFile(21, {
+                        hidden: true,
+                        original_name: 'plan (2).txt'
+                    }),
+                    trashedFile(24, {
+                        original_name: 'open.txt'
+                    })
+                ],
+                request_uploads: ['plan (2).txt', 'open.txt'].map(fileName => {
+                    return {
+                        request_id: openRequest,
+                        name: fileName,
+                        status: 'approved'
+                    }
+                }),
+                activity_entries: [
+                    inboxEntry(100),
+                    inboxEntry(101, {
+                        action: 'approved',
+                        request_key: 'upload:a:0'
+                    }),
+                    inboxEntry(102, {
+                        item_id: null
+                    }),
+                    inboxEntry(103, {
+                        name: 'open.txt'
+                    }),
+                    inboxEntry(104, {
+                        item_id: secretRequest
+                    }),
+                    inboxEntry(105, {
+                        user_id: uid(99)
+                    }),
+                    inboxEntry(106, {
+                        action: 'created',
+                        item_id: null
+                    })
+                ]
+            },
+            routes: activityRoutes
+        })
+        const visible = [106, 104, 103]
+        assert.deepEqual(entryNumbers(await locked('get', '/api/activity')), visible)
+        assert.equal((await trashActions[name](unlocked, 21)).status, 200)
+        assert.equal((await trashActions.delete(unlocked, 24)).status, 200)
+
+        const answer = await locked('get', '/api/activity')
+        const older = entryNumbers(answer).filter((number, index) => {
+            return answer.json.items[index].action !== 'deleted'
+        })
+        assert.deepEqual(older, visible)
+        assert.equal(answer.json.hiddenOmitted, true)
+        const marked = tables.activity_entries
+            .filter(row => {
+                return row.request_key?.startsWith('hidden:') && row.action !== 'deleted'
+            })
+            .map(row => {
+                return row.id
+            })
+        assert.deepEqual(marked, [uid(100), uid(101), uid(102)])
+        assert.equal(tables.request_uploads[0].name, 'plan (2).txt')
+    })
+}
+
+test('an old entry without an item id counts as left out', async t => {
+    const { locked } = await startRoutes(t, {
+        rows: {
+            ...activityRows,
+            activity_entries: [
+                entry(115, {
+                    item_type: 'inbox',
+                    action: 'uploaded',
+                    name: 'secret.txt'
+                })
+            ]
+        },
+        routes: activityRoutes
+    })
+    const { json } = await locked('get', '/api/activity')
+    assert.deepEqual(json.items, [])
+    assert.equal(json.hiddenOmitted, true)
+})
+
+test('quarantine leaves blocked uploads with a hidden target out until the unlock', async t => {
+    const targets = {
+        folder: {
+            folderId: childFolder
+        },
+        'trashed folder': {
+            folderId: trashedChild
+        },
+        replacement: {
+            replaceFileId: hiddenFile
+        },
+        'folder in capitals': {
+            folderId: hiddenFolder.toUpperCase()
+        },
+        'visible folder': {
+            folderId: visibleFolder
+        },
+        root: {}
+    }
+    const names = Object.keys(targets)
+    const visibleNames = ['visible folder', 'root']
+    const discarded = []
+    const { locked, unlocked } = await startRoutes(t, {
+        rows: {
+            ...folderRows,
+            files: [quarantineRows.files[0]],
+            upload_sessions: names.map((name, index) => {
+                return {
+                    id: uid(300 + index),
+                    manifest: {
+                        kind: 'files',
+                        folderId: null,
+                        ...targets[name],
+                        files: [
+                            {
+                                name,
+                                size: 1
+                            }
+                        ]
+                    }
+                }
+            }),
+            file_scans: names.map((name, index) => {
+                return {
+                    storage_key: `${ownerId}/${uid(300 + index)}-0`
+                }
+            })
+        },
+        routes: quarantineRoutes,
+        stubs: {
+            ...quarantineStubs,
+            'server/utils/resumableUpload.ts': {
+                async discardUpload(id) {
+                    discarded.push(id)
+
+                    return {
+                        success: true
+                    }
+                }
+            }
+        }
+    })
+    const listed = ({ json }) => {
+        return json.items.map(item => {
+            return item.name
+        })
+    }
+    const list = await locked('get', '/api/quarantine')
+    assert.deepEqual(listed(list), visibleNames)
+    assert.equal(list.json.hiddenOmitted, true)
+    const all = await unlocked('get', '/api/quarantine')
+    assert.deepEqual(listed(all), names)
+    assert.equal(all.json.hiddenOmitted, false)
+
+    for (const [index, name] of names.entries()) {
+        const path = `/api/quarantine/${recordId(`${ownerId}/${uid(300 + index)}-0`)}`
+
+        if (visibleNames.includes(name)) {
+            assert.equal((await locked('delete', path)).status, 200, name)
+        } else {
+            assertLocked(await locked('delete', path), name)
+            assertLocked(await locked('post', `${path}/scan`), name)
+            assert.equal(discarded.length, 0)
+        }
+    }
+
+    const hiddenPath = `/api/quarantine/${recordId(`${ownerId}/${uid(300)}-0`)}`
+    assert.equal((await unlocked('delete', hiddenPath)).status, 200)
+})

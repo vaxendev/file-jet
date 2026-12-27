@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Prisma } from '~~/src/generated/prisma/client'
 import { prisma } from './prisma'
-import { findHiddenItems } from './hiddenItems'
+import { findHiddenItems, type HiddenItems } from './hiddenItems'
 import { findHiddenInboxUploads } from './inbox'
 
 // Nothing else remembers that a permanently deleted item was hidden.
@@ -17,6 +17,36 @@ function sentNames(name: string) {
     return [name, name.replace(/ \(\d+\)(\.[^.]*)?$/, '$1')]
 }
 
+function receivedFileEntries(
+    uploads: {
+        request_id: string
+        name: string
+    }[]
+) {
+    return {
+        withInbox: uploads.map(upload => {
+            return {
+                item_type: 'inbox',
+                item_id: upload.request_id,
+                name: {
+                    in: sentNames(upload.name)
+                }
+            }
+        }),
+        // Older entries of received files do not name their inbox.
+        withoutInbox: {
+            item_type: 'inbox',
+            item_id: null,
+            action: 'uploaded',
+            name: {
+                in: uploads.flatMap(upload => {
+                    return sentNames(upload.name)
+                })
+            }
+        }
+    }
+}
+
 export async function visibleHistory(userId: string) {
     const hidden = await findHiddenItems(userId)
     const uploads = await findHiddenInboxUploads(userId, hidden)
@@ -28,18 +58,7 @@ export async function visibleHistory(userId: string) {
             return item.item_id
         })
     ]
-    const inboxEntries = uploads.map(upload => {
-        return {
-            item_type: 'inbox',
-            item_id: upload.request_id,
-            name: {
-                in: sentNames(upload.name)
-            }
-        }
-    })
-    const inboxNames = uploads.flatMap(upload => {
-        return sentNames(upload.name)
-    })
+    const received = receivedFileEntries(uploads)
     const filters: Prisma.activity_entriesWhereInput[] = [
         {
             OR: [
@@ -57,25 +76,19 @@ export async function visibleHistory(userId: string) {
         },
         {
             OR: [
-                // Older entries of received files do not name their inbox.
                 {
                     item_id: null,
-                    NOT: {
-                        item_type: 'inbox',
-                        action: 'uploaded',
-                        name: {
-                            in: inboxNames
-                        }
-                    }
+                    NOT: received.withoutInbox
                 },
                 {
                     item_id: {
+                        not: null,
                         notIn: itemIds
                     },
-                    ...(inboxEntries.length
+                    ...(received.withInbox.length
                         ? {
                               NOT: {
-                                  OR: inboxEntries
+                                  OR: received.withInbox
                               }
                           }
                         : {})
@@ -106,13 +119,40 @@ export async function visibleHistory(userId: string) {
     }
 }
 
+async function findReceivedFileEntries(
+    userId: string,
+    deletedRows: HiddenItems['trash'],
+    db: Prisma.TransactionClient
+) {
+    const uploads = await findHiddenInboxUploads(
+        userId,
+        {
+            files: [],
+            trash: deletedRows.filter(row => {
+                return row.item_type === 'file'
+            })
+        },
+        db
+    )
+    if (!uploads.length) {
+        return []
+    }
+    const received = receivedFileEntries(uploads)
+    return db.activity_entries.findMany({
+        where: {
+            user_id: userId,
+            OR: [received.withoutInbox, ...received.withInbox]
+        },
+        select: {
+            id: true
+        }
+    })
+}
+
 // Rows that lose their hidden folder for good cannot be recognised by it any more.
 export async function keepDeletedRowsHidden(
     userId: string,
-    deletedRows: {
-        item_type: string
-        item_id: string
-    }[],
+    deletedRows: HiddenItems['trash'],
     db: Prisma.TransactionClient
 ) {
     if (!deletedRows.length) {
@@ -151,11 +191,15 @@ export async function keepDeletedRowsHidden(
     const itemIds = deletedRows.map(row => {
         return row.item_id
     })
+    const receivedEntries = await findReceivedFileEntries(userId, deletedRows, db)
+    const receivedEntryIds = receivedEntries.map(entry => {
+        return entry.id
+    })
     await db.$executeRaw`
         UPDATE activity_entries
         SET request_key = 'hidden:' || COALESCE(request_key, id::text)
         WHERE user_id = ${userId}::uuid
-            AND item_id = ANY(${itemIds}::uuid[])
+            AND (item_id = ANY(${itemIds}::uuid[]) OR id = ANY(${receivedEntryIds}::uuid[]))
             AND (request_key IS NULL OR request_key NOT LIKE 'hidden:%')
     `
 }

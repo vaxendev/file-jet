@@ -5,7 +5,7 @@ import { throwError } from './error'
 import { isUuid } from './validation'
 import { assertRequestOpen } from './inboxValidation'
 import type { HiddenItems } from './hiddenItems'
-import type { file_requests } from '~~/src/generated/prisma/client'
+import type { file_requests, Prisma } from '~~/src/generated/prisma/client'
 import type { FileRequestItem } from '~~/shared/types/inbox'
 
 export function inboxOwner(event: H3Event) {
@@ -40,6 +40,8 @@ export async function publicFileRequest(event: H3Event) {
     return request
 }
 
+type HiddenFiles = Pick<HiddenItems, 'files' | 'trash'>
+
 interface ApprovedUpload {
     file_id: string | null
     name: string
@@ -48,7 +50,7 @@ interface ApprovedUpload {
 
 export function hiddenInboxUploads<Upload extends ApprovedUpload>(
     uploads: Upload[],
-    hidden: HiddenItems
+    hidden: HiddenFiles
 ) {
     const fileIds = new Set(
         hidden.files.map(file => {
@@ -68,11 +70,15 @@ export function hiddenInboxUploads<Upload extends ApprovedUpload>(
     })
 }
 
-export async function findHiddenInboxUploads(userId: string, hidden: HiddenItems) {
+export async function findHiddenInboxUploads(
+    userId: string,
+    hidden: HiddenFiles,
+    db: Prisma.TransactionClient = prisma
+) {
     if (!hidden.files.length && !hidden.trash.length) {
         return []
     }
-    const uploads = await prisma.request_uploads.findMany({
+    const uploads = await db.request_uploads.findMany({
         where: {
             request: {
                 user_id: userId
