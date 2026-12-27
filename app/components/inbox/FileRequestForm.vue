@@ -193,12 +193,12 @@
 
 <script setup lang="ts">
 import { inboxDraftSchema, type InboxDraft } from '~~/shared/schemas/inboxDraft'
-import type { InboxRequest } from '~/utils/inbox'
+import type { FileRequestItem } from '~~/shared/types/inbox'
 import { browserDraftStorage, readFormDraft, writeFormDraft } from '~/utils/formDraft'
 const props = withDefaults(
     defineProps<{
         open: boolean
-        inbox?: InboxRequest | null
+        inbox?: FileRequestItem | null
     }>(),
     {
         inbox: null
@@ -296,10 +296,7 @@ const { withHiddenUnlock } = useHiddenUnlock()
 const { folderOptions, loadingFolders, folderError, loadFolders } = useInboxFolders(
     folderId,
     () => {
-        return {
-            id: props.inbox?.folderId ?? null,
-            name: props.inbox?.folderName ?? null
-        }
+        return props.inbox
     }
 )
 const destinationOptions = computed(() => {
@@ -466,7 +463,7 @@ const save = async () => {
             })
 
             return true
-        })
+        }, 'destination')
 
         if (!saved) {
             return

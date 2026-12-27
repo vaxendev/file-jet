@@ -116,7 +116,7 @@
 </template>
 <script setup lang="ts">
 import { modalBackdrop } from '~/utils/modalBackdrop'
-import type { ReceivedFile } from '~~/shared/types/inbox'
+import type { FileRequestItem, ReceivedFile } from '~~/shared/types/inbox'
 
 const backdrop = modalBackdrop(() => {
     return close()
@@ -125,8 +125,7 @@ const backdrop = modalBackdrop(() => {
 const props = defineProps<{
     requestId: string
     uploads: ReceivedFile[]
-    defaultFolderId: string | null
-    defaultFolderName: string | null
+    inbox: FileRequestItem | null
 }>()
 const emit = defineEmits<{
     close: []
@@ -141,10 +140,7 @@ const { withHiddenUnlock } = useHiddenUnlock()
 const { folderOptions, loadingFolders, folderError, loadFolders } = useInboxFolders(
     folderId,
     () => {
-        return {
-            id: props.defaultFolderId,
-            name: props.defaultFolderName
-        }
+        return props.inbox
     }
 )
 const close = () => {
@@ -161,7 +157,7 @@ watch(
             dialog.value?.close()
             return
         }
-        folderId.value = props.defaultFolderId ?? ''
+        folderId.value = props.inbox?.folderId ?? ''
         errorMessage.value = ''
         await nextTick()
         if (props.uploads !== uploads || !dialog.value?.isConnected) {
@@ -207,7 +203,7 @@ const save = async () => {
             }
 
             return true
-        })
+        }, 'destination')
 
         if (!saved) {
             return

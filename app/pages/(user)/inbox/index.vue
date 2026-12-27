@@ -31,7 +31,6 @@
                 </button>
             </div>
         </div>
-        <HiddenItemsNotice :omitted="hiddenOmitted" />
         <p
             v-if="loading"
             role="status"
@@ -169,7 +168,8 @@
 
 <script setup lang="ts">
 import FileRequestForm from '~/components/inbox/FileRequestForm.vue'
-import { getInboxStatus, type InboxRequest } from '~/utils/inbox'
+import type { FileRequestItem } from '~~/shared/types/inbox'
+import { getInboxStatus } from '~/utils/inbox'
 
 definePageMeta({
     middleware: 'auth',
@@ -180,8 +180,7 @@ useHead({
         return localize('Inbox · FileJet')
     }
 })
-const requests = ref<InboxRequest[]>([])
-const hiddenOmitted = ref(false)
+const requests = ref<FileRequestItem[]>([])
 const search = ref('')
 const loadError = ref('')
 
@@ -206,14 +205,12 @@ const load = async () => {
     try {
         await ready()
         const result = await $fetch<{
-            requests: InboxRequest[]
-            hiddenOmitted?: boolean
+            requests: FileRequestItem[]
         }>('/api/inbox')
         if (generation !== current) {
             return
         }
         requests.value = result.requests
-        hiddenOmitted.value = result.hiddenOmitted === true
         now.value = Date.now()
     } catch (error: any) {
         if (generation === current) {

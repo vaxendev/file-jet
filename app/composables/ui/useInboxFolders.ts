@@ -1,11 +1,9 @@
-import type { InboxFolder } from '~~/shared/types/inbox'
+import type { FileRequestItem, InboxFolder } from '~~/shared/types/inbox'
+import { inboxFolderLabel } from '~/utils/inbox'
 
 export const useInboxFolders = (
     selectedId: Ref<string>,
-    currentFolder: () => {
-        id: string | null
-        name: string | null
-    }
+    currentInbox: () => FileRequestItem | null
 ) => {
     const folders = ref<InboxFolder[]>([])
     const loadingFolders = ref(false)
@@ -26,9 +24,9 @@ export const useInboxFolders = (
             return options
         }
 
-        const current = currentFolder()
+        const inbox = currentInbox()
 
-        for (const id of new Set([current.id, selectedId.value])) {
+        for (const id of new Set([inbox?.folderId, selectedId.value])) {
             const isListed = options.some(option => {
                 return option.id === id
             })
@@ -36,7 +34,10 @@ export const useInboxFolders = (
             if (id && !isListed) {
                 options.push({
                     id,
-                    label: (id === current.id && current.name) || localize('Hidden folder')
+                    label:
+                        inbox && id === inbox.folderId
+                            ? inboxFolderLabel(inbox)
+                            : localize('Unavailable folder')
                 })
             }
         }

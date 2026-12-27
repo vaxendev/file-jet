@@ -100,11 +100,7 @@
                         <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
                             <span>
                                 {{ $msg('Default approval destination:') }}
-                                {{
-                                    request.folderHidden
-                                        ? $msg('Hidden folder')
-                                        : request.folderName
-                                }}
+                                {{ inboxFolderLabel(request) }}
                             </span>
                             <span>
                                 {{ formatFileSize(request.maxFileSize) }}
@@ -268,7 +264,7 @@
                     {{ emptyTitle }}
                 </h3>
                 <p
-                    v-if="search || reviewFilter !== 'all' || !hiddenOmitted"
+                    v-if="search || reviewFilter !== 'all' || !filesOmitted"
                     class="max-w-96 text-sm leading-6 text-muted"
                 >
                     {{
@@ -439,8 +435,7 @@
             <ApproveFileModal
                 :request-id="id"
                 :uploads="approvalFiles"
-                :default-folder-id="request?.folderId ?? null"
-                :default-folder-name="request?.folderName ?? null"
+                :inbox="request"
                 @close="approvalFiles = []"
                 @saved="approved"
             />
@@ -456,13 +451,13 @@
 </template>
 
 <script setup lang="ts">
-import type { ReceivedFile } from '~~/shared/types/inbox'
+import type { FileRequestItem, ReceivedFile } from '~~/shared/types/inbox'
 import RequestQrModal from '~/components/inbox/RequestQrModal.vue'
 import FileRequestForm from '~/components/inbox/FileRequestForm.vue'
 import ApproveFileModal from '~/components/inbox/ApproveFileModal.vue'
 import InboxFilePreview from '~/components/inbox/InboxFilePreview.vue'
 import { formatFileSize } from '~/utils/file'
-import { getInboxStatus, type InboxRequest } from '~/utils/inbox'
+import { getInboxStatus, inboxFolderLabel } from '~/utils/inbox'
 
 definePageMeta({
     middleware: 'auth',
@@ -473,7 +468,7 @@ definePageMeta({
 })
 const route = useRoute()
 const id = String(route.params.id)
-const request = ref<InboxRequest | null>(null)
+const request = ref<FileRequestItem | null>(null)
 const uploads = ref<ReceivedFile[]>([])
 const hiddenOmitted = ref(false)
 
@@ -526,11 +521,15 @@ const filteredUploads = computed(() => {
             return Number(b.status === 'pending') - Number(a.status === 'pending')
         })
 })
+// A hidden destination alone also counts as omitted, but no file is missing then.
+const filesOmitted = computed(() => {
+    return hiddenOmitted.value && Boolean(request.value?.receivedCount)
+})
 const emptyTitle = computed(() => {
     if (search.value || reviewFilter.value !== 'all') {
         return localize('No matching files')
     }
-    return hiddenOmitted.value ? localize('No visible items') : localize('No files received yet')
+    return filesOmitted.value ? localize('No visible items') : localize('No files received yet')
 })
 const pendingUploads = computed(() => {
     return uploads.value.filter(file => {
@@ -612,16 +611,16 @@ const load = async () => {
     try {
         await ready()
         const result = await $fetch<{
-            request: InboxRequest
+            request: FileRequestItem
             uploads: ReceivedFile[]
-            hiddenOmitted?: boolean
+            hiddenOmitted: boolean
         }>(`/api/inbox/${encodeURIComponent(id)}`)
         if (generation !== current) {
             return
         }
         request.value = result.request
         uploads.value = result.uploads
-        hiddenOmitted.value = result.hiddenOmitted === true
+        hiddenOmitted.value = result.hiddenOmitted
         now.value = Date.now()
     } catch (error: any) {
         if (generation === current) {

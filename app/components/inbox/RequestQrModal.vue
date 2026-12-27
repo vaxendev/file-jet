@@ -67,14 +67,14 @@
 <script setup lang="ts">
 import { modalBackdrop } from '~/utils/modalBackdrop'
 import QRCode from 'qrcode'
-import type { InboxRequest } from '~/utils/inbox'
+import type { FileRequestItem } from '~~/shared/types/inbox'
 
 const backdrop = modalBackdrop(() => {
     return emit('close')
 })
 
 const props = defineProps<{
-    item: InboxRequest | null
+    item: FileRequestItem | null
 }>()
 const emit = defineEmits<{
     close: []
