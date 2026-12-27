@@ -220,8 +220,9 @@ const maxFiles = ref<number | ''>(100)
 const expiryDays = ref(7)
 
 const saving = ref(false)
+const { unlockRequest, withHiddenUnlock } = useHiddenUnlock()
 const submitLabel = computed(() => {
-    if (saving.value) {
+    if (saving.value && !unlockRequest.value) {
         return localize('Saving…')
     }
     if (props.inbox) {
@@ -292,7 +293,6 @@ watch(
         flush: 'sync'
     }
 )
-const { withHiddenUnlock } = useHiddenUnlock()
 const { folderOptions, loadingFolders, folderError, loadFolders } = useInboxFolders(
     folderId,
     () => {

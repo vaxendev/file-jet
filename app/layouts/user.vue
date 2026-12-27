@@ -101,7 +101,11 @@ const pageTitle = computed(() => {
                 :navigation-open="mobileMenuOpen"
                 @open-navigation="openNavigation"
             />
-            <main class="user-content flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-0">
+            <main
+                tabindex="-1"
+                class="user-content flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-0
+                    outline-none"
+            >
                 <slot />
             </main>
         </div>

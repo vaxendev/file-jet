@@ -12,6 +12,8 @@ const batchSizes = {
 export const useTrashBatches = () => {
     const { unlocked, withHiddenUnlock } = useHiddenUnlock()
     const { openToast } = useToast()
+    // False while the run waits for the unlock.
+    const isRunning = ref(false)
 
     const sendBatch = (ids: string[], action: 'restore' | 'delete') => {
         if (ids.length === 1) {
@@ -51,7 +53,7 @@ export const useTrashBatches = () => {
         ]
 
         // After the unlock the run continues with the refused batch.
-        const completed = await withHiddenUnlock(async () => {
+        const sendRemaining = async () => {
             while (remaining.length) {
                 const wasUnlocked = unlocked.value
                 const batch = remaining.slice(0, batchSizes[action])
@@ -90,6 +92,15 @@ export const useTrashBatches = () => {
             }
 
             return true
+        }
+        const completed = await withHiddenUnlock(async () => {
+            isRunning.value = true
+
+            try {
+                return await sendRemaining()
+            } finally {
+                isRunning.value = false
+            }
         }, action)
 
         return {
@@ -99,6 +110,7 @@ export const useTrashBatches = () => {
     }
 
     return {
+        isRunning,
         runTrashBatches
     }
 }

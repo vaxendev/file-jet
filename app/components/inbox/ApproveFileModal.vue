@@ -107,7 +107,7 @@
                         class="inbox-button inbox-primary"
                         :disabled="saving || loadingFolders || !!folderError"
                     >
-                        {{ saving ? $msg('Saving…') : $msg('Approve & save') }}
+                        {{ saving && !unlockRequest ? $msg('Saving…') : $msg('Approve & save') }}
                     </button>
                 </div>
             </form>
@@ -136,7 +136,7 @@ const folderId = ref('')
 const saving = ref(false)
 const errorMessage = ref('')
 
-const { withHiddenUnlock } = useHiddenUnlock()
+const { unlockRequest, withHiddenUnlock } = useHiddenUnlock()
 const { folderOptions, loadingFolders, folderError, loadFolders } = useInboxFolders(
     folderId,
     () => {

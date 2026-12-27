@@ -338,7 +338,7 @@
             </div>
         </Transition>
         <div
-            v-if="isWorking"
+            v-if="isRunning"
             role="status"
             class="mt-2 shrink-0 text-center text-xs text-label"
         >
@@ -379,7 +379,7 @@ const {
 } = useUser()
 const { openToast } = useToast()
 const { unlocked, onHiddenChange } = useHiddenUnlock()
-const { runTrashBatches } = useTrashBatches()
+const { isRunning, runTrashBatches } = useTrashBatches()
 type TrashItem = (typeof trash.value)[number]
 
 const searchQuery = ref('')

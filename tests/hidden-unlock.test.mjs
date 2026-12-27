@@ -769,7 +769,10 @@ function trashRun(items, guarded, action = 'delete') {
             }
         }
     })
-    const result = useTrashBatches().runTrashBatches(items, action, async () => {
+    const { isRunning, runTrashBatches } = useTrashBatches()
+    const progress = []
+    const result = runTrashBatches(items, action, async () => {
+        progress.push(isRunning.value)
         return new Set(stored)
     })
 
@@ -780,6 +783,8 @@ function trashRun(items, guarded, action = 'delete') {
         refused,
         stored,
         dialogs,
+        isRunning,
+        progress,
         async answer(unlocks) {
             await settled()
             dialogs.push(context.hidden.unlockRequest.value?.action)
@@ -912,6 +917,22 @@ test('a lock during a run stops it instead of counting missing items as done', a
     )
 })
 
+test('progress is shown while requests run, not while the unlock waits', async () => {
+    const finished = trashRun(trashItems('folder', 60), ['folder-0'])
+    assert.equal(finished.isRunning.value, true)
+    await settled()
+    assert.equal(finished.isRunning.value, false)
+    await finished.answer(true)
+    await finished.result
+    assert.deepEqual(finished.progress, [true])
+    assert.equal(finished.isRunning.value, false)
+
+    const cancelled = trashRun(trashItems('folder', 1), ['folder-0'])
+    await cancelled.answer(false)
+    await cancelled.result
+    assert.equal(cancelled.isRunning.value, false)
+})
+
 test('restoring keeps the order of folders and asks with its own text', async () => {
     const [parent, child] = trashItems('folder', 2)
     const run = trashRun([...trashItems('file', 1), parent, child], ['folder-1'], 'restore')
@@ -921,4 +942,158 @@ test('restoring keeps the order of folders and asks with its own text', async ()
     assert.equal((await run.result).completed, true)
     assert.deepEqual(run.dialogs, ['restore'])
     assert.deepEqual(run.sent, [['folder-0', 'folder-1', 'file-0']])
+})
+
+// A page with a main area, an optional open dialog and controls that can be disabled or removed.
+function focusPage() {
+    const body = {}
+    const timers = []
+    let now = 0
+    const area = () => {
+        const items = new Set()
+        const element = {
+            items,
+            contains: item => {
+                return items.has(item)
+            },
+            focus: () => {
+                page.activeElement = element
+            },
+            querySelector: () => {
+                return (
+                    [...items].find(item => {
+                        return !item.disabled
+                    }) ?? null
+                )
+            }
+        }
+        return element
+    }
+    const main = area()
+    const dialogs = []
+    const page = {
+        body,
+        activeElement: body,
+        querySelectorAll: selector => {
+            return selector === 'dialog[open]' ? dialogs : [main]
+        }
+    }
+    const { createFocusReturn } = loadSource('app/utils/focusReturn.ts', {
+        globals: {
+            Date: {
+                now: () => {
+                    return now
+                }
+            },
+            setTimeout: run => {
+                timers.push(run)
+            },
+            clearTimeout: () => {}
+        }
+    })
+    const focusReturn = createFocusReturn(page)
+
+    return {
+        page,
+        main,
+        dialogs,
+        timers,
+        focusReturn,
+        openDialog() {
+            const dialog = area()
+            dialogs.push(dialog)
+            return dialog
+        },
+        use(parent) {
+            const control = {
+                disabled: false,
+                matches: () => {
+                    return control.disabled
+                },
+                getClientRects: () => {
+                    return [{}]
+                },
+                closest: () => {
+                    return control
+                },
+                focus: () => {
+                    page.activeElement = control
+                }
+            }
+            parent?.items.add(control)
+            focusReturn.remember({
+                target: control
+            })
+            return control
+        },
+        tick(time = 50) {
+            now += time
+            timers.shift()()
+        }
+    }
+}
+
+test('the focus returns to the control behind a closed confirm dialog once it is enabled', () => {
+    const { page, main, timers, focusReturn, use, tick } = focusPage()
+    const emptyTrash = use(main)
+    use(null)
+    emptyTrash.disabled = true
+
+    focusReturn.restore()
+    tick()
+    assert.equal(page.activeElement, page.body)
+
+    emptyTrash.disabled = false
+    tick()
+    assert.equal(page.activeElement, emptyTrash)
+    assert.equal(timers.length, 0)
+})
+
+test('the focus stays inside a form that is still open', () => {
+    const { page, main, focusReturn, openDialog, use } = focusPage()
+    use(main)
+    const form = openDialog()
+    const save = use(form)
+    use(main)
+
+    focusReturn.restore()
+    assert.equal(page.activeElement, save)
+
+    page.activeElement = page.body
+    form.items.delete(save)
+    const cancel = {
+        focus: () => {
+            page.activeElement = cancel
+        }
+    }
+    form.items.add(cancel)
+    focusReturn.restore()
+    assert.equal(page.activeElement, cancel)
+})
+
+test('the page gets the focus when the control is gone or stays disabled', () => {
+    const { page, main, focusReturn, use, tick } = focusPage()
+    const item = use(main)
+    main.items.delete(item)
+    focusReturn.restore()
+    assert.equal(page.activeElement, main)
+
+    page.activeElement = page.body
+    use(main).disabled = true
+    focusReturn.restore()
+    tick(5000)
+    assert.equal(page.activeElement, main)
+})
+
+test('a focus the user has moved meanwhile is left alone', () => {
+    const { page, main, focusReturn, use, tick } = focusPage()
+    const button = use(main)
+    button.disabled = true
+    focusReturn.restore()
+
+    const other = {}
+    page.activeElement = other
+    button.disabled = false
+    tick()
+    assert.equal(page.activeElement, other)
 })

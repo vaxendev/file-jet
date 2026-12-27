@@ -64,7 +64,7 @@
                 <div class="flex flex-wrap justify-end gap-2">
                     <button
                         type="button"
-                        class="inbox-button"
+                        class="inbox-button max-mobile:grow"
                         :disabled="submitting"
                         @click="cancel"
                     >
@@ -73,7 +73,7 @@
                     <button
                         v-if="configured"
                         type="submit"
-                        class="inbox-button inbox-primary"
+                        class="inbox-button inbox-primary max-mobile:grow"
                         :class="
                             unlockRequest?.action === 'delete'
                                 ? 'border-red-700! bg-red-700! hover:bg-red-600!'
@@ -87,7 +87,7 @@
                     <NuxtLink
                         v-else
                         to="/settings/hidden"
-                        class="inbox-button inbox-primary no-underline"
+                        class="inbox-button inbox-primary no-underline max-mobile:grow"
                         @click="resolveUnlock(false)"
                     >
                         {{ $msg('Set a Hidden password') }}
@@ -100,6 +100,7 @@
 
 <script setup lang="ts">
 import type { HiddenAction } from '~/composables/ui/useHiddenUnlock'
+import { createFocusReturn } from '~/utils/focusReturn'
 import { modalBackdrop } from '~/utils/modalBackdrop'
 
 const promptLabels: Record<
@@ -146,6 +147,22 @@ const id = useId()
 const titleId = `${id}-title`
 const messageId = `${id}-message`
 const errorId = `${id}-error`
+
+let focusReturn: ReturnType<typeof createFocusReturn> | undefined
+
+onMounted(() => {
+    focusReturn = createFocusReturn(document)
+    document.addEventListener('focusin', focusReturn.remember)
+    // Safari does not focus a button when it is clicked.
+    document.addEventListener('click', focusReturn.remember, true)
+})
+onBeforeUnmount(() => {
+    if (focusReturn) {
+        focusReturn.stop()
+        document.removeEventListener('focusin', focusReturn.remember)
+        document.removeEventListener('click', focusReturn.remember, true)
+    }
+})
 
 const cancel = () => {
     if (!submitting.value) {
@@ -207,9 +224,11 @@ watch(
         if (!request) {
             password.value = ''
             dialog.value?.close()
+            focusReturn?.restore()
             return
         }
 
+        focusReturn?.stop()
         password.value = ''
         error.value = ''
         configured.value = true
