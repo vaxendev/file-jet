@@ -4,7 +4,8 @@ import { prisma } from './prisma'
 import { isUuid } from './validation'
 import { assertShareAccess, assertShareNotExpired } from './shareSecurity'
 import { shareLimitReached, type ShareDownloadLimit } from './shareLimits'
-import { requireVisibleShareTarget } from './hiddenItems'
+import { protectHiddenRows } from './hiddenAccess'
+import { ownedLibraryVisibility, requireVisibleShareTarget } from './hiddenItems'
 
 export function shareState(
     event: H3Event,
@@ -70,50 +71,30 @@ export async function getPublicShare(event: H3Event, requirePassword = true) {
     return share
 }
 
-export async function requireOwnedShareItem(userId: string, itemId: unknown, itemType: unknown) {
+export async function requireOwnedShareItem(
+    event: H3Event,
+    userId: string,
+    itemId: unknown,
+    itemType: unknown
+) {
     if (
         typeof itemId !== 'string' ||
         !isUuid(itemId) ||
-        !['file', 'folder', 'note'].includes(String(itemType))
+        (itemType !== 'file' && itemType !== 'folder' && itemType !== 'note')
     ) {
         throwError(400, 'Invalid shared item.')
     }
 
-    const where = {
-        id: itemId,
-        user_id: userId
-    }
-
-    let item
-    if (itemType === 'file') {
-        item = await prisma.files.findFirst({
-            where,
-            select: {
-                id: true
-            }
-        })
-    } else if (itemType === 'folder') {
-        item = await prisma.folders.findFirst({
-            where,
-            select: {
-                id: true
-            }
-        })
-    } else {
-        item = await prisma.notes.findFirst({
-            where,
-            select: {
-                id: true
-            }
-        })
-    }
+    const item = await ownedLibraryVisibility(userId, itemId, itemType)
 
     if (!item) {
         throwError(404, 'Item not found.')
     }
 
+    await protectHiddenRows(event, userId, [item])
+
     return {
         itemId,
-        itemType: itemType as 'file' | 'folder' | 'note'
+        itemType
     }
 }

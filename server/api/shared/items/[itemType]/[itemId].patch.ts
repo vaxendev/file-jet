@@ -17,6 +17,7 @@ export default defineEventHandler(async event => {
     enforceRateLimit(event, `share-settings:${session.userId}`, 10, 60 * 1000)
 
     const { itemId, itemType } = await requireOwnedShareItem(
+        event,
         session.userId,
         getRouterParam(event, 'itemId'),
         getRouterParam(event, 'itemType')

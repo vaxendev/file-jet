@@ -1,6 +1,8 @@
 import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
+import { protectHiddenRows } from '~~/server/utils/hiddenAccess'
+import { ownedLibraryVisibility } from '~~/server/utils/hiddenItems'
 import { isUuid } from '~~/server/utils/validation'
 
 export default defineEventHandler(async event => {
@@ -24,8 +26,14 @@ export default defineEventHandler(async event => {
             throwError(400, 'Invalid item ID.')
         }
 
-        if (!['file', 'folder', 'note'].includes(itemType)) {
+        if (itemType !== 'file' && itemType !== 'folder' && itemType !== 'note') {
             throwError(400, 'Invalid item type.')
+        }
+
+        const item = await ownedLibraryVisibility(session.userId, itemId, itemType)
+
+        if (item) {
+            await protectHiddenRows(event, session.userId, [item])
         }
 
         const result = await prisma.shared_items.deleteMany({

@@ -3,6 +3,8 @@ import { inboxOwner, inboxParam } from '~~/server/utils/inbox'
 import { lockStorageUser } from '~~/server/utils/storage'
 import { assertShareOrigin } from '~~/server/utils/shares'
 import { readShareBody } from '~~/server/utils/shareBody'
+import { protectHiddenRows } from '~~/server/utils/hiddenAccess'
+import { ownedLibraryVisibility } from '~~/server/utils/hiddenItems'
 import { throwError } from '~~/server/utils/error'
 import { parseTags } from '~~/shared/utils/tags'
 export default defineEventHandler(async event => {
@@ -11,7 +13,7 @@ export default defineEventHandler(async event => {
     const id = inboxParam(event, 'itemId')
     const type = getRouterParam(event, 'itemType')
 
-    if (!['file', 'folder', 'note'].includes(type ?? '')) {
+    if (type !== 'file' && type !== 'folder' && type !== 'note') {
         throwError(400, 'Invalid item type.')
     }
     enforceRateLimit(event, `tags:${userId}`, 60, 60000)
@@ -23,6 +25,11 @@ export default defineEventHandler(async event => {
     }
     await prisma.$transaction(async tx => {
         await lockStorageUser(tx, userId)
+        const item = await ownedLibraryVisibility(userId, id, type, tx)
+        if (!item) {
+            throwError(404, 'Item not found.')
+        }
+        await protectHiddenRows(event, userId, [item], tx)
         const where = {
             id,
             user_id: userId

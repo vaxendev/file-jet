@@ -7,7 +7,7 @@ export default defineEventHandler(async (event): Promise<ShareStatistics> => {
     const itemId = inboxParam(event, 'itemId')
     const itemType = getRouterParam(event, 'itemType')
 
-    await requireOwnedShareItem(userId, itemId, itemType)
+    await requireOwnedShareItem(event, userId, itemId, itemType)
     const share = await prisma.shared_items.findFirst({
         where: {
             user_id: userId,

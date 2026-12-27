@@ -27,7 +27,7 @@ export default defineEventHandler(async event => {
         }
 
         setHeader(event, 'Cache-Control', 'no-store')
-        await requireOwnedShareItem(session.userId, itemId, itemType)
+        await requireOwnedShareItem(event, session.userId, itemId, itemType)
 
         const sharedItem = await prisma.shared_items.findFirst({
             where: {

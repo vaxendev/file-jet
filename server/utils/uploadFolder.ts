@@ -1,6 +1,7 @@
 import { throwError } from './error'
 import { getQuery, type H3Event } from 'h3'
 import { prisma } from './prisma'
+import { protectHiddenRows } from './hiddenAccess'
 import { isUuid } from './validation'
 
 export async function getUploadFolder(event: H3Event, userId: string) {
@@ -27,6 +28,12 @@ export async function getUploadFolder(event: H3Event, userId: string) {
     if (!folder) {
         throwError(404, 'Destination folder not found.')
     }
+
+    await protectHiddenRows(event, userId, [
+        {
+            folderId: folder.id
+        }
+    ])
 
     return folder.id
 }

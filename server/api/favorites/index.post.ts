@@ -1,6 +1,8 @@
 ﻿import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
+import { protectHiddenRows } from '~~/server/utils/hiddenAccess'
+import { ownedLibraryVisibility } from '~~/server/utils/hiddenItems'
 import { isUuid } from '~~/server/utils/validation'
 
 export default defineEventHandler(async event => {
@@ -29,28 +31,13 @@ export default defineEventHandler(async event => {
             throwError(400, 'Invalid favorite data.')
         }
 
-        const query = {
-            where: {
-                id: itemId,
-                user_id: session.userId
-            },
-            select: {
-                id: true
-            }
-        }
-
-        let item
-        if (itemType === 'file') {
-            item = await prisma.files.findFirst(query)
-        } else if (itemType === 'folder') {
-            item = await prisma.folders.findFirst(query)
-        } else {
-            item = await prisma.notes.findFirst(query)
-        }
+        const item = await ownedLibraryVisibility(session.userId, itemId, itemType)
 
         if (!item) {
             throwError(404, 'Item not found.')
         }
+
+        await protectHiddenRows(event, session.userId, [item])
 
         const target = {
             file_id: itemType === 'file' ? itemId : null,

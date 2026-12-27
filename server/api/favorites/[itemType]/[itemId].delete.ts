@@ -1,6 +1,8 @@
 import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
+import { protectHiddenRows } from '~~/server/utils/hiddenAccess'
+import { ownedLibraryVisibility } from '~~/server/utils/hiddenItems'
 
 export default defineEventHandler(async event => {
     try {
@@ -19,11 +21,11 @@ export default defineEventHandler(async event => {
             throwError(400, 'Missing data.')
         }
 
-        if (!['file', 'folder', 'note'].includes(itemType)) {
+        if (itemType !== 'file' && itemType !== 'folder' && itemType !== 'note') {
             throwError(400, 'Invalid favorite type.')
         }
 
-        const item = await prisma.favorites.findFirst({
+        const favorite = await prisma.favorites.findFirst({
             where: {
                 user_id: session.userId,
                 ...(itemType === 'file' && {
@@ -38,13 +40,19 @@ export default defineEventHandler(async event => {
             }
         })
 
-        if (!item) {
+        if (!favorite) {
             throwError(404, 'Item not found.')
+        }
+
+        const item = await ownedLibraryVisibility(session.userId, itemId, itemType)
+
+        if (item) {
+            await protectHiddenRows(event, session.userId, [item])
         }
 
         await prisma.favorites.delete({
             where: {
-                id: item.id
+                id: favorite.id
             }
         })
 
