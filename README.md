@@ -212,7 +212,7 @@ Nuxt serves both the interface and API. PostgreSQL holds users, item metadata, n
 
 ### Requirements
 
-- Node.js 24.11+ within the 24.x release line, 22.19+ within 22.x, or 26+, with npm (matching Nuxt's declared Node.js support).
+- Node.js 24.15+ within the 24.x release line, 22.22.3+ within 22.x, or 26+, with npm (matching Nuxt's declared Node.js support).
 - PostgreSQL 15 or newer and Git.
 - A reachable ClamAV daemon for file uploads, previews, and downloads. See [ClamAV setup](deploy/antivirus/README.md).
 - A writable, persistent local filesystem for uploaded files.
