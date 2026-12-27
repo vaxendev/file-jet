@@ -3,6 +3,7 @@ import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
 import { isUuid } from '~~/server/utils/validation'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 import { getFileExtension } from '~~/shared/utils/fileExtension'
 
 export default defineEventHandler(async event => {
@@ -75,15 +76,12 @@ export default defineEventHandler(async event => {
                 throwError(400, 'Invalid filename.')
             }
 
-            // PostgreSQL compares with ILIKE here, so % and _ in the name must not act as wildcards.
-            const namePattern = originalName.replace(/[\\%_]/g, '\\$&')
-
             const existingFile = await tx.files.findFirst({
                 where: {
                     user_id: session.userId,
                     folder_id: file.folder_id,
                     original_name: {
-                        equals: namePattern,
+                        equals: escapeLikePattern(originalName),
                         mode: 'insensitive'
                     },
                     id: {

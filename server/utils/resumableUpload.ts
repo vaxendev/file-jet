@@ -10,6 +10,7 @@ import { lockStorageUser, reserveStorage } from './storage'
 import { throwError } from './error'
 import { readLimitedBody } from './bodyLimit'
 import { isUuid } from './validation'
+import { escapeLikePattern } from './likePattern'
 import { assertRequestOpen } from './inboxValidation'
 import { noteSchema } from '~~/shared/schemas/note'
 import { replaceVersionedFile } from './fileVersions'
@@ -439,7 +440,7 @@ export async function finishUpload(event: H3Event, id: string, userId: string) {
                                 user_id: userId,
                                 parent_folder_id: folderId,
                                 name: {
-                                    equals: name,
+                                    equals: escapeLikePattern(name),
                                     mode: 'insensitive'
                                 }
                             },

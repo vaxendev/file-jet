@@ -5,6 +5,7 @@ import { prisma } from './prisma'
 import { isHiddenLocked, protectHiddenRows, requireHiddenUnlock } from './hiddenAccess'
 import { libraryFolderScopes } from './hiddenItems'
 import { isUuid } from './validation'
+import { escapeLikePattern } from './likePattern'
 import type { UploadManifest } from '~~/shared/utils/resumableUpload'
 
 export async function getUploadFolder(event: H3Event, userId: string) {
@@ -64,7 +65,7 @@ export function mergedFolderLookup(userId: string, mode: NameMode, db: Prisma.Tr
                 user_id: userId,
                 parent_folder_id: parentId,
                 name: {
-                    equals: name,
+                    equals: mode === 'insensitive' ? escapeLikePattern(name) : name,
                     mode
                 }
             },

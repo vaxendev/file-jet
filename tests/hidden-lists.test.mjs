@@ -1277,7 +1277,7 @@ test('uploading a folder over a hidden folder needs the unlock', async t => {
     assert.equal(merged.json.foldersCreated, 1)
 })
 
-test('a refused folder upload can be completed after the unlock', async t => {
+async function startFolderUploads(t, rows, uploads) {
     const { createHash } = await import('node:crypto')
     const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
     const { tmpdir } = await import('node:os')
@@ -1292,14 +1292,14 @@ test('a refused folder upload can be completed after the unlock', async t => {
         return join(folder, key)
     }
     const key = `${uid(80)}${uid(81)}`
-    const sessions = Object.keys(uploadPaths).map((name, index) => {
+    const sessions = uploads.map((paths, index) => {
         return uid(82 + index)
     })
-    const { locked, unlocked, writes, tables } = await startRoutes(t, {
+    const context = await startRoutes(t, {
         withActivity: true,
         rows: {
-            ...mergeRows,
-            upload_sessions: Object.values(uploadPaths).map((paths, index) => {
+            ...rows,
+            upload_sessions: uploads.map((paths, index) => {
                 return {
                     id: sessions[index],
                     access_hash: createHash('sha256').update(key).digest('hex'),
@@ -1308,8 +1308,7 @@ test('a refused folder upload can be completed after the unlock', async t => {
                         folderId: null,
                         files: paths.map(path => {
                             return {
-                                // The resumable route matches names without regard to case.
-                                path: path.toLowerCase(),
+                                path,
                                 name: path.split('/').at(-1),
                                 type: 'text/plain',
                                 size: 1,
@@ -1320,7 +1319,7 @@ test('a refused folder upload can be completed after the unlock', async t => {
                     offsets: paths.map(() => {
                         return 1
                     }),
-                    total_size: 2n,
+                    total_size: BigInt(paths.length),
                     created_at: new Date(0),
                     expires_at: new Date(Date.now() + 60000)
                 }
@@ -1339,40 +1338,147 @@ test('a refused folder upload can be completed after the unlock', async t => {
         }
     })
 
-    for (const id of sessions) {
-        mkdirSync(storagePath(`.uploads/${id}`), {
+    for (const [index, paths] of uploads.entries()) {
+        const parts = storagePath(`.uploads/${sessions[index]}`)
+        mkdirSync(parts, {
             recursive: true
         })
-        writeFileSync(storagePath(`.uploads/${id}/0`), 'a')
-        writeFileSync(storagePath(`.uploads/${id}/1`), 'b')
-        const complete = send => {
+
+        for (const part of paths.keys()) {
+            writeFileSync(join(parts, String(part)), 'a')
+        }
+    }
+
+    return {
+        ...context,
+        sessions,
+        complete(send, id) {
             return send('post', `/api/uploads/${id}/complete`, undefined, {
                 'upload-key': key
             })
         }
+    }
+}
+
+test('a refused folder upload can be completed after the unlock', async t => {
+    // The resumable route matches names without regard to case.
+    const uploads = Object.values(uploadPaths).map(paths => {
+        return paths.map(path => {
+            return path.toLowerCase()
+        })
+    })
+    const { locked, unlocked, writes, tables, sessions, complete } = await startFolderUploads(
+        t,
+        mergeRows,
+        uploads
+    )
+
+    for (const id of sessions) {
         const session = () => {
             return tables.upload_sessions.find(row => {
                 return row.id === id
             })
         }
         writes.length = 0
-        assertLocked(await complete(locked), id)
-        assertLocked(await complete(locked), id)
+        assertLocked(await complete(locked, id), id)
+        assertLocked(await complete(locked, id), id)
         assert.deepEqual(writes, [])
         assert.equal(session().result, null)
 
-        const done = await complete(unlocked)
+        const done = await complete(unlocked, id)
         assert.equal(done.status, 200)
         assert.equal(done.json.filesUploaded, 2)
         assert.deepEqual(session().result, done.json)
         const entryCount = tables.activity_entries.length
 
-        assert.deepEqual((await complete(locked)).json, done.json)
+        assert.deepEqual((await complete(locked, id)).json, done.json)
         assert.equal(tables.activity_entries.length, entryCount)
     }
 
     assert.equal(tables.files.length, 4)
     assert.equal(tables.activity_entries.length, 4)
+})
+
+test('a folder upload merges only into folders with the same characters', async t => {
+    const { locked, tables, sessions, complete } = await startFolderUploads(
+        t,
+        {
+            folders: [
+                {
+                    id: uid(1),
+                    name: 'a-b'
+                },
+                {
+                    id: uid(2),
+                    name: 'Parent'
+                },
+                {
+                    id: uid(3),
+                    name: 'c-d',
+                    parent_folder_id: uid(2)
+                },
+                {
+                    id: uid(4),
+                    name: '100 percent'
+                },
+                {
+                    id: uid(5),
+                    name: 'x_y'
+                }
+            ]
+        },
+        [['a_b/1.txt', 'Parent/c_d/2.txt', '100%/3.txt', 'X_Y/4.txt'], ['A_B/5.txt']]
+    )
+    const first = await complete(locked, sessions[0])
+    assert.equal(first.status, 200)
+    assert.equal(first.json.foldersCreated, 3)
+    const second = await complete(locked, sessions[1])
+    assert.equal(second.status, 200)
+    assert.equal(second.json.foldersCreated, 0)
+
+    const places = tables.files.map(file => {
+        const parent = tables.folders.find(row => {
+            return row.id === file.folder_id
+        })
+
+        return [file.name, parent.name, parent.parent_folder_id]
+    })
+    assert.deepEqual(places, [
+        ['1.txt', 'a_b', null],
+        ['2.txt', 'c_d', uid(2)],
+        ['3.txt', '100%', null],
+        ['4.txt', 'x_y', null],
+        ['5.txt', 'a_b', null]
+    ])
+})
+
+test('only a hidden folder with the same characters asks a folder upload for the unlock', async t => {
+    for (const [name, isLocked] of [
+        ['a-b', false],
+        ['a_b', true]
+    ]) {
+        const { locked, sessions, complete } = await startFolderUploads(
+            t,
+            {
+                folders: [
+                    {
+                        id: hiddenFolder,
+                        name,
+                        hidden: true
+                    }
+                ]
+            },
+            [['A_B/1.txt']]
+        )
+        const answer = await complete(locked, sessions[0])
+
+        if (isLocked) {
+            assertLocked(answer, name)
+        } else {
+            assert.equal(answer.status, 200, name)
+            assert.equal(answer.json.foldersCreated, 1, name)
+        }
+    }
 })
 
 test('the history of a received file is left out once the approved file is hidden', async t => {
@@ -2006,4 +2112,39 @@ test('blocked folder uploads look up no folders without a hidden folder', async 
         return call === 'folders.findFirst'
     })
     assert.equal(lookups.length, 0)
+})
+
+test('quarantine compares folder names of blocked uploads character by character', async t => {
+    const { locked } = await startRoutes(t, {
+        rows: {
+            folders: [
+                {
+                    id: hiddenFolder,
+                    name: 'a-b',
+                    hidden: true
+                },
+                {
+                    id: uid(6),
+                    name: 'c_d',
+                    hidden: true
+                }
+            ],
+            ...blockedUploads([
+                {
+                    paths: ['a_b/open.txt']
+                },
+                {
+                    paths: ['C_D/secret.txt']
+                }
+            ])
+        },
+        routes: quarantineRoutes,
+        stubs: discardStubs
+    })
+    const { json } = await locked('get', '/api/quarantine')
+    const names = json.items.map(item => {
+        return item.name
+    })
+    assert.deepEqual(names, ['open.txt'])
+    assert.equal(json.hiddenOmitted, true)
 })
