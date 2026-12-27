@@ -1,6 +1,6 @@
-import { once } from 'node:events'
 import http from 'node:http'
 import * as h3 from 'h3'
+import { listen } from './listen.mjs'
 import { memoryPrisma, ownerId } from './memory-prisma.mjs'
 import { loadSource } from './source-module.mjs'
 
@@ -87,8 +87,7 @@ export async function startRoutes(t, { rows, routes, withActivity = false, stubs
     })
     app.use('/', router.handler)
     const server = http.createServer(h3.toNodeListener(app))
-    server.listen(0, '127.0.0.1')
-    await once(server, 'listening')
+    await listen(server)
     t.after(() => {
         server.closeAllConnections()
         server.close()

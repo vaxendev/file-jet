@@ -6,6 +6,7 @@ import http from 'node:http'
 import net from 'node:net'
 import { test } from 'node:test'
 import * as h3 from 'h3'
+import { listen } from './helpers/listen.mjs'
 import { loadSource } from './helpers/source-module.mjs'
 
 const KIB = 1024
@@ -74,8 +75,7 @@ async function startServer(t, handler, laterHooks = []) {
     app.use(h3.eventHandler(handler))
 
     const server = http.createServer(h3.toNodeListener(app))
-    server.listen(0, '127.0.0.1')
-    await once(server, 'listening')
+    await listen(server)
     t.after(() => {
         server.closeAllConnections()
         server.close()

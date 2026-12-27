@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import http from 'node:http'
 import { test } from 'node:test'
 import * as h3 from 'h3'
+import { listen } from './helpers/listen.mjs'
 import { loadSource } from './helpers/source-module.mjs'
 
 process.env.AUTH_SECRET = 'unit-test-secret-that-is-long-enough'
@@ -168,8 +169,7 @@ async function startServer(t, { isLoggedIn = true } = {}) {
     app.use('/', middleware)
     app.use('/', router.handler)
     const server = http.createServer(h3.toNodeListener(app))
-    server.listen(0, '127.0.0.1')
-    await once(server, 'listening')
+    await listen(server)
     t.after(() => {
         server.closeAllConnections()
         server.close()
@@ -613,8 +613,7 @@ async function startRouteServer(t) {
     app.use('/', loadSource('server/middleware/hidden-library.ts', options).default)
     app.use('/', router.handler)
     const server = http.createServer(h3.toNodeListener(app))
-    server.listen(0, '127.0.0.1')
-    await once(server, 'listening')
+    await listen(server)
     t.after(() => {
         server.closeAllConnections()
         server.close()
