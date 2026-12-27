@@ -1,20 +1,33 @@
+const longestBack = 500
+
 export const useBackNavigation = () => {
     const router = useRouter()
     let goingBack = false
 
-    const isSameAddress = (path: unknown, address: string) => {
-        return typeof path === 'string' && router.resolve(path).fullPath === address
+    // The from query only tells where a page was opened, it is the same page without it.
+    const pageAddress = (address: string) => {
+        const { path, query, hash } = router.resolve(address)
+        return router.resolve({
+            path,
+            query: {
+                ...query,
+                from: undefined
+            },
+            hash
+        }).fullPath
     }
     // A second click must not go one step further while the first Back is on its way.
     const isLeaving = () => {
         const current = window.history.state?.current
         return (
             goingBack ||
-            (Boolean(current) && !isSameAddress(current, router.currentRoute.value.fullPath))
+            (Boolean(current) &&
+                router.resolve(current).fullPath !== router.currentRoute.value.fullPath)
         )
     }
     const isPrevious = (path: string) => {
-        return isSameAddress(window.history.state?.back, router.resolve(path).fullPath)
+        const back = window.history.state?.back
+        return Boolean(back) && pageAddress(back) === pageAddress(path)
     }
 
     const goBack = async (path: string) => {
@@ -22,16 +35,14 @@ export const useBackNavigation = () => {
             return
         }
         if (isPrevious(path)) {
+            const endBack = () => {
+                goingBack = false
+            }
             goingBack = true
-            window.addEventListener(
-                'popstate',
-                () => {
-                    goingBack = false
-                },
-                {
-                    once: true
-                }
-            )
+            window.addEventListener('popstate', endBack, {
+                once: true
+            })
+            setTimeout(endBack, longestBack)
             router.back()
             return
         }

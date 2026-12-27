@@ -19,6 +19,7 @@ async function openPage(current, state) {
     await router.push(current)
     const moves = []
     const listeners = {}
+    const timers = []
     const navigation = loadSource('app/composables/ui/useBackNavigation.ts', {
         globals: {
             useRouter() {
@@ -32,6 +33,9 @@ async function openPage(current, state) {
                         moves.push(path)
                     }
                 }
+            },
+            setTimeout(callback) {
+                timers.push(callback)
             },
             window: {
                 history: {
@@ -49,6 +53,11 @@ async function openPage(current, state) {
         moves,
         finishBack() {
             listeners.popstate?.()
+        },
+        passTime() {
+            for (const timer of timers.splice(0)) {
+                timer()
+            }
         }
     }
 }
@@ -69,7 +78,13 @@ const cases = [
     ['the parent folder with its query', '/files/1', folder, folder, ['back']],
     ['a page opened by its address', '/files/1', null, '/files', ['/files']],
     ['a list after another page', '/files/1', '/home', '/files', ['/files']],
-    ['the same folder with another query', '/files/1', '/folders/a', folder, [folder]]
+    ['a parent link without from', '/folders/b', folder, '/folders/a', ['back']],
+    ['a target with from after a page without it', '/files/1', '/folders/a', folder, ['back']],
+    ['two different from values', '/files/1', '/folders/a?from=/home', folder, ['back']],
+    ['the same query beside from', '/files/1', `${folder}&tab=edit`, '/folders/a?tab=edit', ['back']],
+    ['another query beside from', '/files/1', `${folder}&tab=edit`, folder, [folder]],
+    ['another hash beside from', '/files/1', `${folder}#files`, folder, [folder]],
+    ['another folder with the same from', '/files/1', '/folders/b?from=/folders', folder, [folder]]
 ]
 
 for (const [name, current, back, target, expected] of cases) {
@@ -120,6 +135,18 @@ test('two clicks at once go back a single step', async () => {
 
     page.finishBack()
     await page.goBack('/files')
+    assert.deepEqual(page.moves, ['back', 'back'])
+})
+
+test('the arrow works again after a Back that led nowhere', async () => {
+    const page = await openPage('/files/1', {
+        back: '/files',
+        current: '/files/1'
+    })
+    await page.goBack('/files')
+    page.passTime()
+    await page.goBack('/files')
+
     assert.deepEqual(page.moves, ['back', 'back'])
 })
 
