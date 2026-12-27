@@ -17,7 +17,7 @@
         :back-label="$msg('Back to {p0}', { p0: $msg(returnPage.name) })"
         :delete-label="$msg('Delete file')"
         :select-tab="selectTab"
-        @back="goBack"
+        @back="goBack(returnPage.path)"
         @download="handleDownload(file.id)"
         @favorite="handleFavorite(file)"
         @rename="startRename"
@@ -303,7 +303,7 @@
                     duration-200 hover:enabled:border-hover-border hover:enabled:bg-divider
                     hover:enabled:text-foreground disabled:cursor-not-allowed disabled:opacity-60
                     max-phone:pr-2 max-phone:pl-2"
-                @click="goBack"
+                @click="goBack(returnPage.path)"
             >
                 {{ $msg('Back to {p0}', { p0: $msg(returnPage.name) }) }}
             </button>
@@ -363,6 +363,7 @@ interface FileData {
 
 const route = useRoute()
 const router = useRouter()
+const { goBack } = useBackNavigation()
 const fileId = route.params.id as string
 
 const returnPage = computed(() => {
@@ -593,10 +594,6 @@ const canSaveRename = computed(() => {
     )
 })
 
-const goBack = () => {
-    return router.push(returnPage.value.path)
-}
-
 const startRename = async () => {
     if (!file.value || isSavingRename.value || isDeleting.value) {
         return
@@ -743,7 +740,7 @@ const handleDelete = async (id: string) => {
 
     try {
         await deleteFile(id)
-        await goBack()
+        await router.push(returnPage.value.path)
     } catch (err: any) {
         openToast(resolveApiError(err, localize('File could not be deleted.')), 'error')
     }

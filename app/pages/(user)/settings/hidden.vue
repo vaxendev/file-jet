@@ -14,6 +14,7 @@ useHead(() => {
 })
 const { busy, setHidden } = useHiddenItems()
 const { openToast } = useToast()
+const { followBack } = useBackNavigation()
 const nuxtApp = useNuxtApp()
 type Access = {
     configured: boolean
@@ -217,6 +218,7 @@ const icon = (item: LibraryItem) => {
         <section class="flex w-full min-w-0 flex-col gap-3">
             <NuxtLink
                 to="/settings"
+                @click.capture="followBack($event, '/settings')"
                 class="flex w-fit items-center gap-1 text-sm text-accent"
             >
                 <Icon

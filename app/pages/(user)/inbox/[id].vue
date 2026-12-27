@@ -5,6 +5,7 @@
     >
         <NuxtLink
             to="/inbox"
+            @click.capture="followBack($event, '/inbox')"
             class="inline-flex min-h-control w-fit items-center gap-2 text-sm text-accent no-underline
                 hover:underline"
         >
@@ -470,6 +471,7 @@ definePageMeta({
     }
 })
 const route = useRoute()
+const { followBack } = useBackNavigation()
 const id = String(route.params.id)
 const request = ref<FileRequestItem | null>(null)
 const uploads = ref<ReceivedFile[]>([])

@@ -141,14 +141,13 @@ function startApp() {
             hooks['page:start']?.()
             page.scrollers = scrollers
             await hooks['page:finish']?.()
-            await hooks['page:loading:end']?.()
             await settle()
         },
         startPage() {
             return hooks['page:start']?.()
         },
-        endLoading() {
-            return hooks['page:loading:end']?.()
+        finishPage() {
+            return hooks['page:finish']()
         },
         finishLeaving() {
             return hooks['page:transition:finish']?.()
@@ -277,7 +276,7 @@ test('a list element that appears later is waited for', async () => {
     assert.equal(app.page.scrollers[1].scrollTop, 250)
 })
 
-for (const name of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+for (const name of ['wheel', 'keydown', 'pointerdown']) {
     test(`${name} ends the restore at once`, async () => {
         const app = startApp()
         await openFrom(app, 600)
@@ -335,34 +334,54 @@ test('the old page is not touched while it fades out', async () => {
     assert.equal(app.page.scrollers[0].scrollTop, 300)
 })
 
-test('a page that never left the screen is restored and saved like any other', async () => {
-    const app = startApp()
-    await openFrom(app, 300)
-    app.push('/files')
-    const list = scroller(1000)
-    await app.show(list)
-    app.go(-1)
-    app.go(-1)
-    await app.endLoading()
-    assert.equal(list.scrollTop, 300)
-
-    await openFrom(app, 450)
-    app.go(-1)
-    await app.show(scroller(1000))
-    assert.equal(app.page.scrollers[0].scrollTop, 450)
-})
-
-test('the end of an older navigation does not touch the page that is still loading', async () => {
+test('the end of an older page does not restore the one that is still loading', async () => {
     const app = startApp()
     await openFrom(app, 300)
     const old = app.page.scrollers[0]
+    app.push('/notes')
     app.go(-1)
+    app.go(-1)
+    app.page.leaving = true
+    await app.finishPage()
     app.startPage()
-    await app.endLoading()
+    app.page.leaving = false
+    await app.finishLeaving()
     assert.equal(old.scrollTop, 0)
 
     await app.show(scroller(1000))
     assert.equal(app.page.scrollers[0].scrollTop, 300)
+})
+
+test('a missing element that was at the top is not waited for', async () => {
+    const app = startApp()
+    app.page.scrollers = [scroller(1000, 300), scroller(1000)]
+    app.push('/files/1')
+    await app.show(scroller(1000))
+    app.go(-1)
+    await app.show(scroller(1000))
+
+    assert.equal(app.page.scrollers[0].scrollTop, 300)
+    assert.equal(app.following(), false)
+})
+
+test('a scroll by the page itself is not undone while a list is loading', async () => {
+    const app = startApp()
+    app.page.scrollers = [scroller(1000, 300), scroller(1000), scroller(1000, 600)]
+    app.push('/files/1')
+    await app.show(scroller(1000))
+    app.go(-1)
+    const [first, second, list] = [scroller(1000), scroller(1000), scroller(400)]
+    await app.show(first, second, list)
+    first.scrollTop = 100
+    second.scrollTop = 50
+    app.grow()
+    assert.deepEqual([first.scrollTop, second.scrollTop, list.scrollTop], [100, 50, 400])
+
+    list.scrollTop = 200
+    list.height = 1000
+    app.grow()
+    assert.equal(list.scrollTop, 200)
+    assert.equal(app.following(), false)
 })
 
 test('a changed query and a failed navigation leave the page alone', async () => {

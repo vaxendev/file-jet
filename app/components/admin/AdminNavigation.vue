@@ -67,6 +67,7 @@
             <div class="flex flex-col gap-1">
                 <NuxtLink
                     to="/home"
+                    @click.capture="followBack($event, '/home')"
                     class="sidebar-item"
                 >
                     <Icon
@@ -104,6 +105,7 @@
 import BrandMark from '~/components/ui/BrandMark.vue'
 
 const route = useRoute()
+const { followBack } = useBackNavigation()
 const currentUser = useAuthUser()
 const { isSigningOut, requestLogout } = useAccountActions()
 const navigation = [

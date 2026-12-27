@@ -1,11 +1,16 @@
 import { nextTick } from 'vue'
-import { createScrollHistory, reachScrollTops } from '~/utils/scrollHistory'
+import { createScrollRestore } from '~/utils/scrollRestore'
+
+type LeftEntry = {
+    path: string
+    tops: number[]
+}
 
 const longestRestore = 10000
 
 export default defineNuxtPlugin(nuxtApp => {
     const router = useRouter()
-    const saved = createScrollHistory()
+    const left = new Map<number, LeftEntry>()
     const historyPosition = (): number => {
         return window.history.state?.position ?? 0
     }
@@ -16,13 +21,13 @@ export default defineNuxtPlugin(nuxtApp => {
     let position = historyPosition()
     let positionBefore = position
     let wanted: number[] = []
-    let started = true
     let loaded = true
     let shown = true
+    let restore = createScrollRestore(wanted)
     let limit: ReturnType<typeof setTimeout> | undefined
 
     const observer = new MutationObserver(() => {
-        if (reachScrollTops(scrollers(), wanted)) {
+        if (restore(scrollers())) {
             endRestore()
         }
     })
@@ -38,7 +43,8 @@ export default defineNuxtPlugin(nuxtApp => {
             return
         }
         shown = true
-        if (reachScrollTops(scrollers(), wanted)) {
+        restore = createScrollRestore(wanted)
+        if (restore(scrollers())) {
             endRestore()
             return
         }
@@ -57,50 +63,42 @@ export default defineNuxtPlugin(nuxtApp => {
             return
         }
         if (shown && !wanted.length) {
-            saved.save(
-                position,
-                from.path,
-                scrollers().map(scroller => {
+            left.set(position, {
+                path: from.path,
+                tops: scrollers().map(scroller => {
                     return scroller.scrollTop
                 })
-            )
+            })
         }
         endRestore()
 
         // Back and Forward move the history before the navigation, links only after it.
         const target = historyPosition()
         const moved = positionBefore !== position && positionBefore === target
-        if (target > positionBefore) {
-            saved.push(target)
-        } else if (!moved) {
-            saved.replace(target)
+        if (!moved) {
+            left.delete(target)
         }
         position = target
 
         if (to.path !== from.path) {
-            wanted = moved ? saved.find(target, to.path) : []
-            started = false
+            const entry = left.get(target)
+            wanted = entry?.path === to.path ? entry.tops : []
             loaded = false
             shown = false
         }
     })
 
+    // Two quick steps back load a second page while the first one still finishes.
     nuxtApp.hook('page:start', () => {
-        started = true
         loaded = false
     })
     nuxtApp.hook('page:finish', () => {
         loaded = true
         return showPage()
     })
-    // Two quick steps back can end on the page that is still on screen, which loads nothing.
-    nuxtApp.hook('page:loading:end', () => {
-        loaded ||= !started
-        return showPage()
-    })
     nuxtApp.hook('page:transition:finish', showPage)
 
-    for (const input of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+    for (const input of ['wheel', 'keydown', 'pointerdown']) {
         window.addEventListener(input, endRestore, {
             capture: true,
             passive: true

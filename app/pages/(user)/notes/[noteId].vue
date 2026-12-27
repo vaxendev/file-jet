@@ -14,7 +14,7 @@
         :share="note.share"
         :is-favorite="isFavorite"
         :busy="busy"
-        @back="goBack"
+        @back="goBack(returnPage.path)"
         @download="download"
         @favorite="toggleFavorite"
         @rename="focusTitle"
@@ -246,6 +246,7 @@
         <NuxtLink
             class="ml-3 text-accent"
             :to="returnPage.path"
+            @click.capture="followBack($event, returnPage.path)"
         >
             {{ $msg('Back to {p0}', { p0: $msg(returnPage.name) }) }}
         </NuxtLink>
@@ -268,6 +269,7 @@ definePageMeta({
 
 const route = useRoute()
 const router = useRouter()
+const { goBack, followBack } = useBackNavigation()
 const id = route.params.noteId as string
 
 const returnPage = computed(() => {
@@ -363,10 +365,6 @@ useDetailsHeader(
 )
 useUnsavedChanges(dirty, isSaving, flush)
 
-const goBack = () => {
-    return router.push(returnPage.value.path)
-}
-
 const cancel = () => {
     if (isSaving.value) {
         return
@@ -433,7 +431,7 @@ const remove = async () => {
             return item.id !== id
         })
         cancel()
-        await goBack()
+        await router.push(returnPage.value.path)
     } catch (error: any) {
         openToast(resolveApiError(error, localize('Could not delete note.')), 'error')
     }

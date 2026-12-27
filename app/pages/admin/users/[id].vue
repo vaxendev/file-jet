@@ -2,6 +2,7 @@
     <div class="space-y-6">
         <NuxtLink
             to="/admin/users"
+            @click.capture="followBack($event, '/admin/users')"
             class="inline-flex items-center gap-2 text-sm text-muted no-underline hover:text-foreground"
         >
             <Icon
@@ -327,6 +328,7 @@ definePageMeta({
     middleware: ['auth', 'admin']
 })
 const route = useRoute()
+const { followBack } = useBackNavigation()
 const currentUser = useAuthUser()
 
 const id = computed(() => {

@@ -12,7 +12,7 @@
         :share="folder.share"
         :is-favorite="isFavorite"
         :busy="busy"
-        @back="goBack"
+        @back="goBack(returnPage.path)"
         @download="downloadFolder(id)"
         @favorite="toggleFavorite"
         @rename="startRename"
@@ -32,6 +32,7 @@
                 class="parent-link flex items-center gap-2 pt-5 pr-5 pb-0 pl-5 text-sm
                     leading-[inherit] text-accent no-underline max-phone:px-4"
                 :to="`/folders/${folder.parent.id}`"
+                @click.capture="followBack($event, `/folders/${folder.parent.id}`)"
             >
                 <Icon name="solar:arrow-left-linear" />
                 {{ folder.parent.name }}
@@ -220,6 +221,7 @@
         <NuxtLink
             class="ml-3 text-accent"
             :to="returnPage.path"
+            @click.capture="followBack($event, returnPage.path)"
         >
             {{ $msg('Back to {p0}', { p0: $msg(returnPage.name) }) }}
         </NuxtLink>
@@ -243,6 +245,7 @@ definePageMeta({
 
 const route = useRoute()
 const router = useRouter()
+const { goBack, followBack } = useBackNavigation()
 
 const id = route.params.folderId as string
 
@@ -319,10 +322,6 @@ watch(folder, (value, previous) => {
         draftName.value = value.name
     }
 })
-
-const goBack = () => {
-    return router.push(returnPage.value.path)
-}
 
 const previewUrl = (item: LibraryItem) => {
     return `/api/files/${encodeURIComponent(item.id)}/preview`
@@ -447,7 +446,7 @@ const removeFolder = async () => {
 
         cancelRename()
 
-        await goBack()
+        await router.push(returnPage.value.path)
     } catch (error: any) {
         openToast(resolveApiError(error, localize('Could not delete folder.')), 'error')
     } finally {

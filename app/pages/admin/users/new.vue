@@ -2,6 +2,7 @@
     <div class="mx-auto max-w-200 space-y-5">
         <NuxtLink
             to="/admin/users"
+            @click.capture="followBack($event, '/admin/users')"
             class="inline-flex items-center gap-2 text-sm text-muted no-underline hover:text-foreground"
         >
             <Icon
@@ -177,6 +178,7 @@ const saving = ref(false)
 const errorMessage = ref('')
 
 const { openToast } = useToast()
+const { followBack } = useBackNavigation()
 const dirty = computed(() => {
     return Boolean(username.value || email.value || password.value || confirmPassword.value)
 })

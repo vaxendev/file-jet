@@ -24,6 +24,7 @@
                 >
                     <NuxtLink
                         :to="fileHeader.returnPath"
+                        @click.capture="followBack($event, fileHeader.returnPath)"
                         class="header-back inline-flex shrink-0 items-center gap-2 font-medium
                             text-accent no-underline hover:text-accent"
                     >
@@ -107,6 +108,7 @@ defineEmits<{
 
 const fileHeader = useFileHeader()
 const route = useRoute()
+const { followBack } = useBackNavigation()
 const { resolvedTheme, setTheme } = useTheme()
 const { preferencesLoaded } = usePreferences()
 
