@@ -29,7 +29,7 @@ export default defineNuxtPlugin({
         // The server renders the head without the app, where titles would fall back to English.
         // Rendering it here keeps the texts resolved in the selected language.
         app.hook('app:rendered', ({ ssrContext }) => {
-            ssrContext.head.render()
+            ssrContext?.head.render()
         })
         return {
             provide: {
