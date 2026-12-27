@@ -553,7 +553,8 @@ function inboxForm(size) {
             '--cut\r\nContent-Disposition: form-data; name="files"; filename="a.bin"\r\n' +
                 'Content-Type: application/octet-stream\r\n\r\n'
         ),
-        randomBytes(size),
+        // Random bytes can spell the boundary, which ends the part early.
+        Buffer.alloc(size, 'x'),
         Buffer.from('\r\n--cut--\r\n')
     ])
 }
@@ -948,8 +949,12 @@ test('no spelling of a path lets the activity hook read more than the default li
     for (const path of paths) {
         for (const method of ['POST', 'PATCH']) {
             bodySizes.length = 0
+            // Most of these bodies are never read: closing after the answer would reset the sender.
             await send(port, path, body, {
-                method
+                method,
+                headers: {
+                    connection: 'keep-alive'
+                }
             })
             assert.deepEqual(bodySizes, [], `${method} ${path}`)
         }
