@@ -1666,8 +1666,17 @@
   "m68390dc6": "Das Passwort für „Ausgeblendet“ wurde geändert. Versuche es erneut.",
   "m94b959f": "Ausgeblendete Elemente sind gesperrt.",
   "m49e3ca50": "Ausgeblendete Elemente werden angezeigt.",
-  "mf3b8f40c": "Diese Aktion betrifft auch ausgeblendete Elemente.",
   "m7c69e19f": "Ausgeblendeter Ordner",
   "m609d1394": "Keine sichtbaren Elemente",
-  "m71a653ba": "Die in Ihrem Papierkorb angezeigten Elemente dauerhaft löschen? Ordnerinhalte werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden."
+  "m71a653ba": "Die in Ihrem Papierkorb angezeigten Elemente dauerhaft löschen? Ordnerinhalte werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden.",
+  "mc36f8ca": "Auch die darin ausgeblendeten Elemente werden in den Papierkorb verschoben.",
+  "mde060ff5": "Entsperren und verschieben",
+  "mdee6df02": "Auch ausgeblendete Elemente werden wiederhergestellt. Sie bleiben ausgeblendet.",
+  "m59f9b24a": "Entsperren und wiederherstellen",
+  "m1f0c6136": "Auch ausgeblendete Elemente werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
+  "me3513fd3": "Entsperren und löschen",
+  "m5e871c1e": "Der Zielordner ist ausgeblendet.",
+  "m257c06a5": "Entsperren und speichern",
+  "m6833ff40": "{p0} Elemente wurden dauerhaft gelöscht. Die übrigen sind noch im Papierkorb.",
+  "m494c688e": "{p0} Elemente wurden wiederhergestellt. Die übrigen sind noch im Papierkorb."
 }

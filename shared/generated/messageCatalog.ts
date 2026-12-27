@@ -1668,10 +1668,19 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "m68390dc6": "The Hidden password changed. Try again.",
     "m94b959f": "Hidden items are locked.",
     "m49e3ca50": "Hidden items are shown.",
-    "mf3b8f40c": "This action includes hidden items.",
     "m7c69e19f": "Hidden folder",
     "m609d1394": "No visible items",
-    "m71a653ba": "Permanently delete the items shown in your trash? Folder contents will also be deleted. This cannot be undone."
+    "m71a653ba": "Permanently delete the items shown in your trash? Folder contents will also be deleted. This cannot be undone.",
+    "mc36f8ca": "Hidden items inside will also move to Trash.",
+    "mde060ff5": "Unlock and move",
+    "mdee6df02": "Hidden items will also be restored. They stay hidden.",
+    "m59f9b24a": "Unlock and restore",
+    "m1f0c6136": "Hidden items will also be permanently deleted. This cannot be undone.",
+    "me3513fd3": "Unlock and delete",
+    "m5e871c1e": "The destination folder is hidden.",
+    "m257c06a5": "Unlock and save",
+    "m6833ff40": "{p0} items were permanently deleted. The rest stayed in Trash.",
+    "m494c688e": "{p0} items were restored. The rest stayed in Trash."
   },
   "tr": {
     "v_open": "Aç",
@@ -3341,10 +3350,19 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "m68390dc6": "Gizli alan şifresi değişti. Tekrar dene.",
     "m94b959f": "Gizli öğeler kilitli.",
     "m49e3ca50": "Gizli öğeler gösteriliyor.",
-    "mf3b8f40c": "Bu işlem gizli öğeleri de kapsıyor.",
     "m7c69e19f": "Gizli klasör",
-    "m609d1394": "Görünür öğe yok",
-    "m71a653ba": "Çöp kutunuzda görünen öğeler kalıcı olarak silinsin mi? Klasör içerikleri de silinecek. Bu geri alınamaz."
+    "m609d1394": "Görüntülenecek öğe yok",
+    "m71a653ba": "Çöp kutunuzda görünen öğeler kalıcı olarak silinsin mi? Klasör içerikleri de silinecek. Bu geri alınamaz.",
+    "mc36f8ca": "İçindeki gizli öğeler de Çöp Kutusu'na taşınacak.",
+    "mde060ff5": "Kilidi aç ve taşı",
+    "mdee6df02": "Gizli öğeler de geri yüklenecek. Gizli kalmaya devam edecekler.",
+    "m59f9b24a": "Kilidi aç ve geri yükle",
+    "m1f0c6136": "Gizli öğeler de kalıcı olarak silinecek. Bu geri alınamaz.",
+    "me3513fd3": "Kilidi aç ve sil",
+    "m5e871c1e": "Hedef klasör gizli.",
+    "m257c06a5": "Kilidi aç ve kaydet",
+    "m6833ff40": "{p0} öğe kalıcı olarak silindi. Kalanlar Çöp Kutusu'nda duruyor.",
+    "m494c688e": "{p0} öğe geri yüklendi. Kalanlar Çöp Kutusu'nda duruyor."
   },
   "de": {
     "v_open": "Öffnen",
@@ -5014,9 +5032,18 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "m68390dc6": "Das Passwort für „Ausgeblendet“ wurde geändert. Versuche es erneut.",
     "m94b959f": "Ausgeblendete Elemente sind gesperrt.",
     "m49e3ca50": "Ausgeblendete Elemente werden angezeigt.",
-    "mf3b8f40c": "Diese Aktion betrifft auch ausgeblendete Elemente.",
     "m7c69e19f": "Ausgeblendeter Ordner",
     "m609d1394": "Keine sichtbaren Elemente",
-    "m71a653ba": "Die in Ihrem Papierkorb angezeigten Elemente dauerhaft löschen? Ordnerinhalte werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden."
+    "m71a653ba": "Die in Ihrem Papierkorb angezeigten Elemente dauerhaft löschen? Ordnerinhalte werden ebenfalls gelöscht. Dies kann nicht rückgängig gemacht werden.",
+    "mc36f8ca": "Auch die darin ausgeblendeten Elemente werden in den Papierkorb verschoben.",
+    "mde060ff5": "Entsperren und verschieben",
+    "mdee6df02": "Auch ausgeblendete Elemente werden wiederhergestellt. Sie bleiben ausgeblendet.",
+    "m59f9b24a": "Entsperren und wiederherstellen",
+    "m1f0c6136": "Auch ausgeblendete Elemente werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
+    "me3513fd3": "Entsperren und löschen",
+    "m5e871c1e": "Der Zielordner ist ausgeblendet.",
+    "m257c06a5": "Entsperren und speichern",
+    "m6833ff40": "{p0} Elemente wurden dauerhaft gelöscht. Die übrigen sind noch im Papierkorb.",
+    "m494c688e": "{p0} Elemente wurden wiederhergestellt. Die übrigen sind noch im Papierkorb."
   }
 }

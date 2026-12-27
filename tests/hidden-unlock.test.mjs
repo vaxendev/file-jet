@@ -333,13 +333,10 @@ test('a refused action runs once more after the unlock and locks again', async (
             throw refusal()
         }
         return 'done'
-    })
+    }, 'delete')
 
     await settled()
-    assert.equal(
-        context.hidden.unlockRequest.value.message,
-        'This action includes hidden items.'
-    )
+    assert.equal(context.hidden.unlockRequest.value.action, 'delete')
     await context.unlock()
     context.hidden.resolveUnlock(true)
 
@@ -355,7 +352,7 @@ test('a second refusal is reported and still locks', async () => {
     const result = context.hidden.withHiddenUnlock(async () => {
         attempts++
         throw refusal()
-    })
+    }, 'delete')
 
     await settled()
     await context.unlock()
@@ -377,7 +374,7 @@ test('other errors do not ask for the unlock', async () => {
                 throw Object.assign(new Error('refused'), {
                     statusCode
                 })
-            })
+            }, 'delete')
         )
         assert.equal(hidden.unlockRequest.value, null)
     }
@@ -390,7 +387,7 @@ test('an action in Hidden keeps the unlock of these pages', async () => {
             throw refusal()
         }
         return 'done'
-    })
+    }, 'trash')
 
     await settled()
     await context.unlock()
@@ -447,6 +444,7 @@ test('cancelling the unlock leaves a folder deletion undone without an error', a
 
     const single = actions.deleteFolder('1')
     await settled()
+    assert.equal(context.hidden.unlockRequest.value.action, 'trash')
     context.hidden.resolveUnlock(false)
     assert.equal(await single, null)
 
@@ -531,6 +529,7 @@ test('undo asks for the unlock and stays available when it is cancelled', async 
 
     const cancelled = run()
     await settled()
+    assert.equal(context.hidden.unlockRequest.value.action, 'restore')
     context.hidden.resolveUnlock(false)
     assert.equal(await cancelled, false)
     assert.equal(toasts.length, 1)
@@ -651,8 +650,7 @@ test('a wrong password keeps the unlock closed and reports the reason', async ()
     assert.equal(form.error.value, '')
 })
 
-test('a hidden destination stays selected instead of becoming the root folder', async () => {
-    const context = setup('/inbox')
+async function destinationOptions(context, inbox, selectedId) {
     const { useInboxFolders } = loadSource('app/composables/ui/useInboxFolders.ts', {
         globals: {
             ...context.globals,
@@ -668,29 +666,259 @@ test('a hidden destination stays selected instead of becoming the root folder', 
             }
         }
     })
-    const selected = {
-        value: 'b'
-    }
-    const current = {
-        id: 'b',
-        name: null
-    }
-    const { folderOptions, loadFolders } = useInboxFolders(selected, () => {
-        return current
-    })
+    const { folderOptions, loadFolders } = useInboxFolders(
+        {
+            value: selectedId
+        },
+        () => {
+            return inbox
+        }
+    )
     assert.deepEqual(folderOptions.value, [])
-
     await loadFolders()
-    const kept = {
-        id: 'b',
-        label: 'Hidden folder'
+
+    return folderOptions.value.slice(1)
+}
+
+test('an unlisted destination stays selectable under a name that is true', async () => {
+    const context = setup('/inbox')
+    const inbox = {
+        folderId: 'b',
+        folderName: null,
+        folderHidden: true
     }
-    assert.deepEqual(folderOptions.value.at(-1), kept)
+    const labels = [
+        [inbox, 'Hidden folder'],
+        [
+            {
+                ...inbox,
+                folderName: 'Private',
+                folderHidden: false
+            },
+            'Private'
+        ],
+        [
+            {
+                ...inbox,
+                folderName: 'Unavailable folder',
+                folderHidden: false
+            },
+            'Unavailable folder'
+        ]
+    ]
 
-    selected.value = 'a'
-    assert.deepEqual(folderOptions.value.at(-1), kept)
+    for (const [current, label] of labels) {
+        for (const selectedId of ['a', 'b']) {
+            assert.deepEqual(await destinationOptions(context, current, selectedId), [
+                {
+                    id: 'b',
+                    label
+                }
+            ])
+        }
+    }
 
-    current.name = 'Private'
-    assert.equal(folderOptions.value.at(-1).label, 'Private')
-    assert.equal(folderOptions.value.length, 2)
+    // A draft can point to a folder that was deleted since.
+    assert.deepEqual(await destinationOptions(context, null, 'c'), [
+        {
+            id: 'c',
+            label: 'Unavailable folder'
+        }
+    ])
+    assert.deepEqual(await destinationOptions(context, null, ''), [])
+})
+
+// A trash on the server. Batches that hold a guarded id are refused while Hidden is locked.
+function trashRun(items, guarded, action = 'delete') {
+    const context = setup('/trash')
+    const stored = new Set([
+        ...items.map(item => {
+            return item.id
+        }),
+        'not-confirmed'
+    ])
+    const sent = []
+    const refused = []
+    const dialogs = []
+    const { useTrashBatches } = loadSource('app/composables/actions/useTrashBatches.ts', {
+        globals: {
+            ...context.globals,
+            useToast: () => {
+                return {
+                    openToast: () => {}
+                }
+            },
+            $fetch: async (url, { body }) => {
+                const ids = body?.itemIds ?? [url.split('/').at(-1)]
+                if (
+                    !context.server.unlocked &&
+                    ids.some(id => {
+                        return guarded.includes(id)
+                    })
+                ) {
+                    refused.push(ids)
+                    throw refusal()
+                }
+                sent.push(ids)
+                for (const id of ids) {
+                    stored.delete(id)
+                }
+                return {
+                    success: true
+                }
+            }
+        }
+    })
+    const result = useTrashBatches().runTrashBatches(items, action, async () => {
+        return new Set(stored)
+    })
+
+    return {
+        context,
+        result,
+        sent,
+        refused,
+        stored,
+        dialogs,
+        async answer(unlocks) {
+            await settled()
+            dialogs.push(context.hidden.unlockRequest.value?.action)
+            if (unlocks) {
+                await context.unlock()
+            }
+            context.hidden.resolveUnlock(unlocks)
+        }
+    }
+}
+
+const trashItems = (type, count) => {
+    return Array.from(
+        {
+            length: count
+        },
+        (_, index) => {
+            return {
+                id: `${type}-${index}`,
+                item_type: type
+            }
+        }
+    )
+}
+
+test('emptying the trash sends folders first, so cancelling at once deletes nothing', async () => {
+    const run = trashRun([...trashItems('file', 60), ...trashItems('folder', 2)], ['folder-1'])
+
+    await run.answer(false)
+
+    assert.deepEqual(await run.result, {
+        completed: false,
+        doneCount: 0
+    })
+    assert.deepEqual(run.sent, [])
+    assert.deepEqual(run.refused[0].slice(0, 3), ['folder-0', 'folder-1', 'file-0'])
+    assert.deepEqual(run.dialogs, ['delete'])
+})
+
+test('one unlock lasts for all batches of a run and ends with it', async () => {
+    const items = [...trashItems('file', 20), ...trashItems('folder', 120)]
+    const run = trashRun(items, ['folder-0', 'folder-60', 'folder-110'])
+
+    await run.answer(true)
+
+    assert.deepEqual(await run.result, {
+        completed: true,
+        doneCount: 140
+    })
+    assert.equal(run.refused.length, 1)
+    assert.equal(
+        run.context.requests.filter(request => {
+            return request === 'POST'
+        }).length,
+        1
+    )
+    assert.equal(run.context.server.unlocked, false)
+    assert.deepEqual(
+        run.sent.map(ids => {
+            return ids.length
+        }),
+        [50, 50, 40]
+    )
+    assert.deepEqual([...run.stored], ['not-confirmed'])
+})
+
+test('a refusal in a later batch continues there after the unlock', async () => {
+    const run = trashRun(trashItems('folder', 120), ['folder-60', 'folder-110'])
+
+    await run.answer(true)
+
+    assert.equal((await run.result).completed, true)
+    assert.equal(run.refused.length, 1)
+    assert.deepEqual(run.sent[1], run.refused[0])
+    assert.equal(run.sent.flat().length, 120)
+    assert.equal(new Set(run.sent.flat()).size, 120)
+})
+
+test('cancelling in a later batch reports what was done and stops', async () => {
+    const run = trashRun(trashItems('folder', 120), ['folder-60'])
+
+    await run.answer(false)
+
+    assert.deepEqual(await run.result, {
+        completed: false,
+        doneCount: 50
+    })
+    assert.equal(run.sent.length, 1)
+    assert.equal(run.stored.size, 71)
+})
+
+test('a run never sends items outside the confirmed list or items that are gone', async () => {
+    const items = [...trashItems('folder', 50), ...trashItems('note', 3)]
+    const run = trashRun(items, [])
+    // Deleting a folder also removes what was inside it.
+    run.stored.delete('note-1')
+
+    assert.deepEqual(await run.result, {
+        completed: true,
+        doneCount: 53
+    })
+    assert.deepEqual(run.sent[1], ['note-0', 'note-2'])
+    assert.ok(!run.sent.flat().includes('not-confirmed'))
+    assert.deepEqual(run.dialogs, [])
+})
+
+test('a lock during a run stops it instead of counting missing items as done', async () => {
+    const context = setup('/trash')
+    await context.unlock()
+    const { useTrashBatches } = loadSource('app/composables/actions/useTrashBatches.ts', {
+        globals: {
+            ...context.globals,
+            useToast: () => {
+                return {}
+            },
+            $fetch: async () => {
+                return {
+                    success: true
+                }
+            }
+        }
+    })
+
+    await assert.rejects(
+        useTrashBatches().runTrashBatches(trashItems('folder', 60), 'delete', async () => {
+            await context.access.lock()
+            return new Set()
+        }),
+        /could not be refreshed/
+    )
+})
+
+test('restoring keeps the order of folders and asks with its own text', async () => {
+    const [parent, child] = trashItems('folder', 2)
+    const run = trashRun([...trashItems('file', 1), parent, child], ['folder-1'], 'restore')
+
+    await run.answer(true)
+
+    assert.equal((await run.result).completed, true)
+    assert.deepEqual(run.dialogs, ['restore'])
+    assert.deepEqual(run.sent, [['folder-0', 'folder-1', 'file-0']])
 })

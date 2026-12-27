@@ -1666,8 +1666,17 @@
   "m68390dc6": "The Hidden password changed. Try again.",
   "m94b959f": "Hidden items are locked.",
   "m49e3ca50": "Hidden items are shown.",
-  "mf3b8f40c": "This action includes hidden items.",
   "m7c69e19f": "Hidden folder",
   "m609d1394": "No visible items",
-  "m71a653ba": "Permanently delete the items shown in your trash? Folder contents will also be deleted. This cannot be undone."
+  "m71a653ba": "Permanently delete the items shown in your trash? Folder contents will also be deleted. This cannot be undone.",
+  "mc36f8ca": "Hidden items inside will also move to Trash.",
+  "mde060ff5": "Unlock and move",
+  "mdee6df02": "Hidden items will also be restored. They stay hidden.",
+  "m59f9b24a": "Unlock and restore",
+  "m1f0c6136": "Hidden items will also be permanently deleted. This cannot be undone.",
+  "me3513fd3": "Unlock and delete",
+  "m5e871c1e": "The destination folder is hidden.",
+  "m257c06a5": "Unlock and save",
+  "m6833ff40": "{p0} items were permanently deleted. The rest stayed in Trash.",
+  "m494c688e": "{p0} items were restored. The rest stayed in Trash."
 }

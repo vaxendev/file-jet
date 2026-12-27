@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { QuarantineEntry, QuarantinePage } from '~~/shared/types/quarantine'
-import type { HiddenAwareList } from '~/composables/ui/useHiddenUnlock'
 definePageMeta({
     layout: 'user',
     middleware: 'auth'
@@ -28,7 +27,7 @@ const load = async (more = false) => {
         if (generation !== current) {
             return
         }
-        const result = await $fetch<HiddenAwareList<QuarantinePage>>('/api/quarantine', {
+        const result = await $fetch<QuarantinePage>('/api/quarantine', {
             query: {
                 status: filter.value,
                 ...(more && nextCursor.value
@@ -43,7 +42,7 @@ const load = async (more = false) => {
         }
         items.value = more ? [...items.value, ...result.items] : result.items
         nextCursor.value = result.nextCursor
-        hiddenOmitted.value = result.hiddenOmitted === true
+        hiddenOmitted.value = result.hiddenOmitted
     } catch (error: any) {
         if (generation === current) {
             loadError.value = resolveApiError(error, localize('Could not load quarantine.'))

@@ -3,7 +3,7 @@
         <dialog
             ref="dialog"
             :aria-labelledby="titleId"
-            :aria-describedby="unlockRequest?.message ? messageId : undefined"
+            :aria-describedby="prompt ? messageId : undefined"
             class="m-auto max-h-[calc(100dvh_-_2rem)] w-[min(24rem,calc(100%_-_2rem))]
                 overflow-y-auto rounded-panel border border-divider bg-surface p-0 text-foreground
                 backdrop:bg-black/65"
@@ -22,11 +22,11 @@
                     {{ $msg('Unlock Hidden') }}
                 </h2>
                 <p
-                    v-if="unlockRequest?.message"
+                    v-if="prompt"
                     :id="messageId"
                     class="text-sm leading-6 text-label"
                 >
-                    {{ unlockRequest.message }}
+                    {{ $msg(prompt.message) }}
                 </p>
                 <p
                     v-if="!configured"
@@ -74,10 +74,15 @@
                         v-if="configured"
                         type="submit"
                         class="inbox-button inbox-primary"
+                        :class="
+                            unlockRequest?.action === 'delete'
+                                ? 'border-red-700! bg-red-700! hover:bg-red-600!'
+                                : ''
+                        "
                         :disabled="checking || submitting"
                         :aria-busy="submitting"
                     >
-                        {{ $msg('Unlock Hidden') }}
+                        {{ $msg(prompt?.confirm ?? 'Unlock Hidden') }}
                     </button>
                     <NuxtLink
                         v-else
@@ -94,7 +99,33 @@
 </template>
 
 <script setup lang="ts">
+import type { HiddenAction } from '~/composables/ui/useHiddenUnlock'
 import { modalBackdrop } from '~/utils/modalBackdrop'
+
+const promptLabels: Record<
+    HiddenAction,
+    {
+        message: string
+        confirm: string
+    }
+> = {
+    trash: {
+        message: 'Hidden items inside will also move to Trash.',
+        confirm: 'Unlock and move'
+    },
+    restore: {
+        message: 'Hidden items will also be restored. They stay hidden.',
+        confirm: 'Unlock and restore'
+    },
+    delete: {
+        message: 'Hidden items will also be permanently deleted. This cannot be undone.',
+        confirm: 'Unlock and delete'
+    },
+    destination: {
+        message: 'The destination folder is hidden.',
+        confirm: 'Unlock and save'
+    }
+}
 
 const app = useNuxtApp()
 const route = useRoute()
@@ -103,6 +134,11 @@ const { password, submitting, error, unlock } = useHiddenPassword()
 
 const dialog = ref<HTMLDialogElement | null>(null)
 const passwordInput = ref<HTMLInputElement | null>(null)
+const prompt = computed(() => {
+    const action = unlockRequest.value?.action
+
+    return action ? promptLabels[action] : null
+})
 const configured = ref(true)
 const checking = ref(false)
 

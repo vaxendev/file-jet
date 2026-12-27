@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { activityActions, type ActivityEntry, type ActivityPage } from '~~/shared/types/activity'
-import type { HiddenAwareList } from '~/composables/ui/useHiddenUnlock'
 definePageMeta({
     layout: 'user',
     middleware: 'auth'
@@ -35,7 +34,7 @@ const load = async (more = false) => {
         if (until) {
             until.setDate(until.getDate() + 1)
         }
-        const result = await $fetch<HiddenAwareList<ActivityPage>>('/api/activity', {
+        const result = await $fetch<ActivityPage>('/api/activity', {
             query: {
                 q: search.value || undefined,
                 type: type.value || undefined,
@@ -50,7 +49,7 @@ const load = async (more = false) => {
         }
         items.value = more ? [...items.value, ...result.items] : result.items
         cursor.value = result.nextCursor
-        hiddenOmitted.value = result.hiddenOmitted === true
+        hiddenOmitted.value = result.hiddenOmitted
     } catch (err: any) {
         if (generation === current) {
             error.value = resolveApiError(err, localize('Could not load activity history.'))

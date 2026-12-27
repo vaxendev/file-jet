@@ -187,7 +187,7 @@ export const useFolderActions = () => {
                 return $fetch<TrashMoveResult>(`/api/folders/${encodeURIComponent(folderId)}`, {
                     method: 'DELETE'
                 })
-            })
+            }, 'trash')
 
             if (!result) {
                 return null
@@ -235,7 +235,7 @@ export const useFolderActions = () => {
                         ids: uniqueIds
                     }
                 })
-            })
+            }, 'trash')
 
             if (!result) {
                 return {

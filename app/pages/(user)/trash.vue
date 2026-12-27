@@ -378,7 +378,8 @@ const {
     fetchUser
 } = useUser()
 const { openToast } = useToast()
-const { withHiddenUnlock, onHiddenChange } = useHiddenUnlock()
+const { unlocked, onHiddenChange } = useHiddenUnlock()
+const { runTrashBatches } = useTrashBatches()
 type TrashItem = (typeof trash.value)[number]
 
 const searchQuery = ref('')
@@ -619,28 +620,40 @@ const restoreOrder = (items: TrashItem[]) => {
     })
 }
 
-const sendBatch = (batch: TrashItem[], action: 'restore' | 'delete') => {
-    return withHiddenUnlock(() => {
-        if (batch.length === 1) {
-            return $fetch<{
-                success: boolean
-                diskDeleted?: boolean
-            }>(`/api/trash/${encodeURIComponent(batch[0]!.id)}`, {
-                method: action === 'restore' ? 'PATCH' : 'DELETE'
-            })
-        }
-        return $fetch<{
-            success: boolean
-            diskDeleted?: boolean
-        }>(`/api/trash/bulk-${action}`, {
-            method: 'POST',
-            body: {
-                itemIds: batch.map(item => {
-                    return item.id
-                })
-            }
+const refreshTrashIds = async () => {
+    error.value = null
+    await fetchTrash()
+    // The server may have locked Hidden a moment before this page notices.
+    if (error.value || (unlocked.value && trashHiddenOmitted.value)) {
+        throw new Error(
+            localize('Items changed, but trash could not be refreshed. Please try again.')
+        )
+    }
+    return new Set(
+        trash.value.map(item => {
+            return item.id
         })
-    })
+    )
+}
+
+const reportStopped = (action: 'restore' | 'delete', count: number) => {
+    const params = {
+        p0: count
+    }
+    openToast(
+        action === 'restore'
+            ? localize('{p0} items were restored. The rest stayed in Trash.', params)
+            : localize('{p0} items were permanently deleted. The rest stayed in Trash.', params),
+        'success',
+        {
+            duration: 8000,
+            notification: {
+                title: localize('Trash updated'),
+                category: 'library',
+                href: '/trash'
+            }
+        }
+    )
 }
 
 const runOperation = async (items: TrashItem[], action: 'restore' | 'delete') => {
@@ -651,41 +664,16 @@ const runOperation = async (items: TrashItem[], action: 'restore' | 'delete') =>
     operation.value = action
     let completed = false
     try {
-        // Respect request limits and recheck targets after each cascading operation.
-        const limit = action === 'restore' ? 200 : 50
-        let remaining = action === 'restore' ? restoreOrder(items) : [...items]
-        while (remaining.length) {
-            const batch = remaining.slice(0, limit)
-            const result = await sendBatch(batch, action)
-            if (!result) {
-                return
+        const result = await runTrashBatches(
+            action === 'restore' ? restoreOrder(items) : items,
+            action,
+            refreshTrashIds
+        )
+        if (!result.completed) {
+            if (result.doneCount) {
+                reportStopped(action, result.doneCount)
             }
-            if (result.diskDeleted === false) {
-                openToast(
-                    localize('Items were deleted, but some stored files could not be removed.'),
-                    'error'
-                )
-            }
-            remaining = remaining.slice(batch.length)
-            if (remaining.length) {
-                error.value = null
-                await fetchTrash()
-                if (error.value) {
-                    throw new Error(
-                        localize(
-                            'Items changed, but trash could not be refreshed. Please try again.'
-                        )
-                    )
-                }
-                const availableIds = new Set(
-                    trash.value.map(item => {
-                        return item.id
-                    })
-                )
-                remaining = remaining.filter(item => {
-                    return availableIds.has(item.id)
-                })
-            }
+            return
         }
         completed = true
         selectedItems.value = []

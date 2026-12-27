@@ -1,11 +1,9 @@
 import { isHiddenNavigation } from '~/utils/fileNavigation'
 
-export type HiddenAwareList<T> = T & {
-    hiddenOmitted?: boolean
-}
+export type HiddenAction = 'trash' | 'restore' | 'delete' | 'destination'
 
 type UnlockRequest = {
-    message: string
+    action: HiddenAction | null
 }
 
 const pendingUnlocks = new WeakMap<
@@ -46,7 +44,7 @@ export const useHiddenUnlock = () => {
         return expiresAt.value !== null
     })
 
-    const requestUnlock = (message = ''): Promise<boolean> => {
+    const requestUnlock = (action: HiddenAction | null = null): Promise<boolean> => {
         const pending = pendingUnlocks.get(app)
 
         if (pending) {
@@ -63,7 +61,7 @@ export const useHiddenUnlock = () => {
             resolve
         })
         unlockRequest.value = {
-            message
+            action
         }
 
         return promise
@@ -82,7 +80,10 @@ export const useHiddenUnlock = () => {
     }
 
     // Repeats a refused action once after unlocking, then locks again. Null means it was cancelled.
-    const withHiddenUnlock = async <T>(run: () => Promise<T>): Promise<T | null> => {
+    const withHiddenUnlock = async <T>(
+        run: () => Promise<T>,
+        action: HiddenAction
+    ): Promise<T | null> => {
         try {
             return await run()
         } catch (error) {
@@ -91,7 +92,7 @@ export const useHiddenUnlock = () => {
             }
         }
 
-        if (!(await requestUnlock(localize('This action includes hidden items.')))) {
+        if (!(await requestUnlock(action))) {
             return null
         }
 

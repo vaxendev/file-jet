@@ -65,7 +65,7 @@ export const useTrashActions = () => {
                             }
 
                             return true
-                        })
+                        }, 'restore')
 
                         if (!restored) {
                             return false
