@@ -5,6 +5,7 @@ import { throwError } from '~~/server/utils/error'
 import { getFileParts, getTotalUploadSize, saveFileToStorage } from '~~/server/utils/files'
 import { reserveStorage } from '~~/server/utils/storage'
 import { getUploadFolder } from '~~/server/utils/uploadFolder'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 import { resolve, sep } from 'node:path'
 import { unlink } from 'node:fs/promises'
 
@@ -97,7 +98,7 @@ export default defineEventHandler(async event => {
                             user_id: session.userId,
                             folder_id: folderId,
                             original_name: {
-                                equals: part.filename,
+                                equals: escapeLikePattern(part.filename),
                                 mode: 'insensitive'
                             }
                         },

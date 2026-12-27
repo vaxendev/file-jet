@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { memoryPrisma, ownerId } from './helpers/memory-prisma.mjs'
+import { startFolderUploads } from './helpers/resumable-uploads.mjs'
 import { startRoutes } from './helpers/route-server.mjs'
 import { loadSource } from './helpers/source-module.mjs'
 
@@ -1276,89 +1277,6 @@ test('uploading a folder over a hidden folder needs the unlock', async t => {
     assert.equal(merged.status, 201)
     assert.equal(merged.json.foldersCreated, 1)
 })
-
-async function startFolderUploads(t, rows, uploads) {
-    const { createHash } = await import('node:crypto')
-    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
-    const { tmpdir } = await import('node:os')
-    const { join } = await import('node:path')
-    const folder = mkdtempSync(join(tmpdir(), 'filejet-upload-'))
-    t.after(() => {
-        rmSync(folder, {
-            recursive: true
-        })
-    })
-    const storagePath = key => {
-        return join(folder, key)
-    }
-    const key = `${uid(80)}${uid(81)}`
-    const sessions = uploads.map((paths, index) => {
-        return uid(82 + index)
-    })
-    const context = await startRoutes(t, {
-        withActivity: true,
-        rows: {
-            ...rows,
-            upload_sessions: uploads.map((paths, index) => {
-                return {
-                    id: sessions[index],
-                    access_hash: createHash('sha256').update(key).digest('hex'),
-                    manifest: {
-                        kind: 'folders',
-                        folderId: null,
-                        files: paths.map(path => {
-                            return {
-                                path,
-                                name: path.split('/').at(-1),
-                                type: 'text/plain',
-                                size: 1,
-                                hashes: []
-                            }
-                        })
-                    },
-                    offsets: paths.map(() => {
-                        return 1
-                    }),
-                    total_size: BigInt(paths.length),
-                    created_at: new Date(0),
-                    expires_at: new Date(Date.now() + 60000)
-                }
-            })
-        },
-        routes: ['uploads/[id]/complete.post.ts'],
-        stubs: {
-            'server/utils/files.ts': {
-                storagePath
-            },
-            'server/utils/clamav.ts': {},
-            'server/utils/fileSecurity.ts': {
-                async scanStoredFile() {},
-                requireCleanScan() {}
-            }
-        }
-    })
-
-    for (const [index, paths] of uploads.entries()) {
-        const parts = storagePath(`.uploads/${sessions[index]}`)
-        mkdirSync(parts, {
-            recursive: true
-        })
-
-        for (const part of paths.keys()) {
-            writeFileSync(join(parts, String(part)), 'a')
-        }
-    }
-
-    return {
-        ...context,
-        sessions,
-        complete(send, id) {
-            return send('post', `/api/uploads/${id}/complete`, undefined, {
-                'upload-key': key
-            })
-        }
-    }
-}
 
 test('a refused folder upload can be completed after the unlock', async t => {
     // The resumable route matches names without regard to case.

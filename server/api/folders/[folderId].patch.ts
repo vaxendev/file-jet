@@ -2,6 +2,7 @@
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
 import { isUuid } from '~~/server/utils/validation'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 import { folderNameSchema } from '~~/shared/schemas/folder'
 
 export default defineEventHandler(async event => {
@@ -47,7 +48,7 @@ export default defineEventHandler(async event => {
                     user_id: session.userId,
                     parent_folder_id: existing.parent_folder_id,
                     name: {
-                        equals: name,
+                        equals: escapeLikePattern(name),
                         mode: 'insensitive'
                     },
                     id: {

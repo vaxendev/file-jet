@@ -5,6 +5,7 @@ import { throwError } from '~~/server/utils/error'
 import { getFileParts, getTotalUploadSize, saveFileToStorage } from '~~/server/utils/files'
 import { reserveStorage } from '~~/server/utils/storage'
 import { getUploadFolder, protectMergedFolders } from '~~/server/utils/uploadFolder'
+import { escapeLikePattern } from '~~/server/utils/likePattern'
 import { resolve, sep } from 'node:path'
 import { unlink } from 'node:fs/promises'
 import { folderSchema } from '~~/shared/schemas/folder'
@@ -43,7 +44,7 @@ export default defineEventHandler(async event => {
                         user_id: session.userId,
                         parent_folder_id: targetFolderId,
                         name: {
-                            equals: parsed.data.name,
+                            equals: escapeLikePattern(parsed.data.name),
                             mode: 'insensitive'
                         }
                     },
@@ -244,7 +245,7 @@ export default defineEventHandler(async event => {
                             user_id: session.userId,
                             folder_id: parentId,
                             original_name: {
-                                equals: item.fileName,
+                                equals: escapeLikePattern(item.fileName),
                                 mode: 'insensitive'
                             }
                         },

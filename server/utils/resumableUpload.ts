@@ -487,7 +487,7 @@ export async function finishUpload(event: H3Event, id: string, userId: string) {
                             user_id: userId,
                             folder_id: folderId,
                             title: {
-                                equals: parsed.data.title,
+                                equals: escapeLikePattern(parsed.data.title),
                                 mode: 'insensitive'
                             }
                         }
@@ -515,7 +515,7 @@ export async function finishUpload(event: H3Event, id: string, userId: string) {
                             user_id: userId,
                             folder_id: folderId,
                             original_name: {
-                                equals: file.name,
+                                equals: escapeLikePattern(file.name),
                                 mode: 'insensitive'
                             }
                         }
