@@ -380,7 +380,7 @@
                         <template #title>
                             <input
                                 type="text"
-                                class="file-name-input grid-name-input"
+                                class="file-name-input grid-name-input disabled:pointer-events-none"
                                 :data-file-id="file.id"
                                 :class="{ active: editingFileId === file.id }"
                                 :value="editingFileId === file.id ? editingFileName : file.name"

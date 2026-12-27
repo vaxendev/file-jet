@@ -62,3 +62,18 @@ test('only one component draws the information card', () => {
 test('the unused details panel is gone', () => {
     assert.equal(existsSync(new URL('components/ui/DetailsPanel.vue', app)), false)
 })
+
+test('a file name that is not being renamed lets the click through to its row or card', () => {
+    const page = read('pages/(user)/files/index.vue')
+    const nameFields = page.match(/<input\b[^]*?\/>/g).filter(field => {
+        return field.includes(':disabled="editingFileId !== file.id"')
+    })
+
+    assert.equal(nameFields.length, 2)
+
+    for (const field of nameFields) {
+        const classes = field.match(/\sclass="([^"]*)"/)[1].split(/\s+/)
+
+        assert.ok(classes.includes('disabled:pointer-events-none'), classes.join(' '))
+    }
+})
