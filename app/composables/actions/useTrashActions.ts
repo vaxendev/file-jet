@@ -1,5 +1,18 @@
 import type { TrashItemType, TrashMoveResult } from '~~/shared/types/trash'
 
+const movedLabels: Record<TrashItemType | 'item', string> = {
+    file: 'File moved to Trash',
+    folder: 'Folder moved to Trash',
+    note: 'Note moved to Trash',
+    item: 'Item moved to Trash'
+}
+const restoredLabels: Record<TrashItemType | 'item', string> = {
+    file: 'File restored successfully',
+    folder: 'Folder restored successfully',
+    note: 'Note restored successfully',
+    item: 'Item restored successfully'
+}
+
 export const useTrashActions = () => {
     const router = useRouter()
     const { syncTrash, user } = useUser()
@@ -11,7 +24,7 @@ export const useTrashActions = () => {
         }
 
         const trashIds = [...new Set(result.trashIds)]
-        const label = localizeItemType(type ?? 'item')
+        const itemType = type ?? 'item'
         const count = result.deletedIds.length
 
         openToast(
@@ -19,9 +32,7 @@ export const useTrashActions = () => {
                 ? localize('{p0} items moved to Trash', {
                       p0: count
                   })
-                : localize('{p0} moved to Trash', {
-                      p0: label
-                  }),
+                : localize(movedLabels[itemType]),
             'success',
             {
                 duration: 8000,
@@ -67,9 +78,7 @@ export const useTrashActions = () => {
                                 ? localize('{p0} items restored successfully', {
                                       p0: count
                                   })
-                                : localize('{p0} restored successfully', {
-                                      p0: label
-                                  }),
+                                : localize(restoredLabels[itemType]),
                             'success',
                             {
                                 notification: {

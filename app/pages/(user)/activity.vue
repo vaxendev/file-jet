@@ -149,7 +149,7 @@ const getActivityIcon = (type: ActivityEntry['type']) => {
                 </select>
             </label>
             <label class="flex min-w-0 flex-col gap-1 text-xs text-muted">
-                {{ $msg('From') }}<input
+                {{ $msg('d_from') }}<input
                     v-model="from"
                     type="date"
                     class="history-input" />

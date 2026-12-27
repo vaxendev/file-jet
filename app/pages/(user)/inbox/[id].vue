@@ -584,7 +584,7 @@ watch(totalPages, total => {
 useHead(() => {
     return {
         title: request.value
-            ? `${request.value.title} · Inbox · FileJet`
+            ? `${request.value.title} · ${localize('Inbox · FileJet')}`
             : localize('Inbox · FileJet')
     }
 })

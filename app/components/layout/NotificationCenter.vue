@@ -188,7 +188,11 @@
                                     v-if="!entry.read"
                                     type="button"
                                     class="notification-icon-button"
-                                    :aria-label="$msg('Mark {p0} as read', { p0: entry.title })"
+                                    :aria-label="
+                                        $msg('Mark {p0} as read', {
+                                            p0: localizedDescriptor(entry.titleI18n, entry.title)
+                                        })
+                                    "
                                     @click="markRead(entry.id)"
                                 >
                                     <Icon
@@ -199,7 +203,11 @@
                                 <button
                                     type="button"
                                     class="notification-icon-button"
-                                    :aria-label="$msg('Dismiss {p0}', { p0: entry.title })"
+                                    :aria-label="
+                                        $msg('Dismiss {p0}', {
+                                            p0: localizedDescriptor(entry.titleI18n, entry.title)
+                                        })
+                                    "
                                     @click="dismiss(entry.id)"
                                 >
                                     <Icon

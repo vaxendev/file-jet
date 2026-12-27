@@ -59,7 +59,7 @@
                                 id="edit-user-title"
                                 class="text-lg font-semibold wrap-anywhere"
                             >
-                                {{ $msg('Edit') }} {{ selected.username }}
+                                {{ $msg('Edit {p0}', { p0: selected.username }) }}
                             </h2>
                             <p
                                 id="edit-user-description"

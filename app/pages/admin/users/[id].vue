@@ -284,7 +284,7 @@
                         }}
                     </p>
                     <label class="block text-sm text-content">
-                        <span class="mb-2 block">{{ $msg('Type') }} <strong>{{ data.user.username }}</strong>
+                        <span class="mb-2 block">{{ $msg('v_type') }} <strong>{{ data.user.username }}</strong>
                             {{ $msg('to confirm') }}</span>
                         <input
                             v-model="confirmationName"
@@ -348,7 +348,7 @@ const {
 })
 useHead({
     title: computed(() => {
-        return `${data.value?.user.username ?? 'User details'} · FileJet Admin`
+        return `${data.value?.user.username ?? localize('User details')} · FileJet Admin`
     })
 })
 const isSelf = computed(() => {

@@ -79,6 +79,11 @@ const confirmLabels: Record<QuarantineEntry['kind'], string> = {
     trash: 'Delete permanently?',
     upload: 'Discard upload?'
 }
+const nameLabel = (item: QuarantineEntry) => {
+    return item.kind === 'trash' && item.name === 'Deleted file'
+        ? localize('Deleted file')
+        : item.name
+}
 const locationLabel = (item: QuarantineEntry) => {
     if (item.kind === 'inbox') {
         return localize('Inbox · {p0}', {
@@ -98,10 +103,10 @@ const remove = async (item: QuarantineEntry) => {
             message:
                 item.kind === 'file'
                     ? localize('“{p0}” will move to Trash and remain blocked.', {
-                          p0: item.name
+                          p0: nameLabel(item)
                       })
                     : localize('“{p0}” will be removed. This cannot be undone.', {
-                          p0: item.name
+                          p0: nameLabel(item)
                       }),
             confirmText: item.deleteLabel,
             variant: 'danger'
@@ -212,7 +217,7 @@ onMounted(() => {
                     <div class="flex flex-wrap justify-between gap-3">
                         <div class="min-w-0">
                             <h3 class="m-0 text-sm font-semibold break-all text-foreground">
-                                {{ item.name }}
+                                {{ nameLabel(item) }}
                             </h3>
                             <p class="mt-1 mb-0 text-xs text-muted">
                                 {{ locationLabel(item) }} · {{

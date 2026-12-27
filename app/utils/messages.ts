@@ -31,6 +31,9 @@ export const localizeItemType = (kind: string) => {
 }
 // The server stores these texts in English. Every other name belongs to the user and stays as it is.
 export const localizeActivityName = (type: string, name: string) => {
+    if (['Uploaded item', 'Deleted file', 'Blocked upload'].includes(name)) {
+        return localize(name)
+    }
     if (type !== 'batch') {
         return name
     }

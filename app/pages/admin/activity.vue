@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
                 </select>
             </label>
             <label class="admin-history-label">
-                {{ $msg('From') }}<input
+                {{ $msg('d_from') }}<input
                     v-model="from"
                     :aria-label="$msg('History from')"
                     type="date"

@@ -64,7 +64,7 @@
                             class="size-4.5 flex-none text-lg"
                             :name="openItemIcon"
                         />
-                        {{ $msg('Open') }}
+                        {{ $msg('v_open') }}
                     </button>
                     <button
                         v-if="hasAction('rename')"

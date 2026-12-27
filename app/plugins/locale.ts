@@ -26,6 +26,11 @@ export default defineNuxtPlugin({
             preference.value = normalizeLocale(value)
         })
         await app.$i18n.setLocale(initial)
+        // The server renders the head without the app, where titles would fall back to English.
+        // Rendering it here keeps the texts resolved in the selected language.
+        app.hook('app:rendered', ({ ssrContext }) => {
+            ssrContext.head.render()
+        })
         return {
             provide: {
                 msg: localize,
