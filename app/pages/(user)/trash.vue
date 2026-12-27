@@ -57,10 +57,14 @@
                 />
                 <SortDropdown v-model="sortMode" />
             </div>
+            <HiddenItemsNotice
+                :omitted="trashHiddenOmitted"
+                :disabled="isWorking"
+            />
         </div>
         <DataView
             view-mode="list"
-            :is-loading="isLoading"
+            :is-loading="showLoading"
         >
             <template #loading>
                 <div
@@ -75,7 +79,7 @@
                 </div>
             </template>
             <template
-                v-if="!isLoading && (loadError || !filteredItems.length)"
+                v-if="!showLoading && (loadError || !filteredItems.length)"
                 #empty
             >
                 <div
@@ -93,7 +97,10 @@
                     <strong class="text-sm font-semibold text-foreground">
                         {{ emptyTitle }}
                     </strong>
-                    <p class="m-0 max-w-96 text-sm leading-relaxed text-muted">
+                    <p
+                        v-if="emptyDescription"
+                        class="m-0 max-w-96 text-sm leading-relaxed text-muted"
+                    >
                         {{ emptyDescription }}
                     </p>
                     <button
@@ -343,9 +350,9 @@
         </div>
         <ConfirmModal
             :show="deleteTargets.length > 0"
-            :title="emptyingTrash ? $msg('Empty trash?') : $msg('Delete permanently?')"
+            :title="emptiesEverything ? $msg('Empty trash?') : $msg('Delete permanently?')"
             :message="deleteMessage"
-            :confirm-text="emptyingTrash ? $msg('Empty trash') : $msg('Delete permanently')"
+            :confirm-text="emptiesEverything ? $msg('Empty trash') : $msg('Delete permanently')"
             @cancel="deleteTargets = []"
             @confirm="deleteItems"
         />
@@ -360,8 +367,18 @@ definePageMeta({
     layout: 'user'
 })
 
-const { trash, folders, error, fetchTrash, fetchFolders, syncTrash, fetchUser } = useUser()
+const {
+    trash,
+    trashHiddenOmitted,
+    folders,
+    error,
+    fetchTrash,
+    fetchFolders,
+    syncTrash,
+    fetchUser
+} = useUser()
 const { openToast } = useToast()
+const { withHiddenUnlock, onHiddenChange } = useHiddenUnlock()
 type TrashItem = (typeof trash.value)[number]
 
 const searchQuery = ref('')
@@ -374,6 +391,13 @@ const operation = ref<'restore' | 'delete'>('restore')
 const loadError = ref<string | null>(null)
 const deleteTargets = ref<TrashItem[]>([])
 const emptyingTrash = ref(false)
+const emptiesEverything = computed(() => {
+    return emptyingTrash.value && !trashHiddenOmitted.value
+})
+// Locking clears the list at once, also while an operation still has to refresh it.
+const showLoading = computed(() => {
+    return isLoading.value || (isWorking.value && !trash.value.length)
+})
 const busy = computed(() => {
     return (
         isLoading.value ||
@@ -498,17 +522,28 @@ const emptyTitle = computed(() => {
     if (loadError.value) {
         return localize('Unable to load trash')
     }
-    return entries.value.length ? localize('No matching items') : localize('Your trash is empty')
+    if (entries.value.length) {
+        return localize('No matching items')
+    }
+    return trashHiddenOmitted.value ? localize('No visible items') : localize('Your trash is empty')
 })
 const emptyDescription = computed(() => {
-    return (
-        loadError.value ||
-        (entries.value.length
-            ? localize('Try a different search or filter.')
-            : localize('Deleted files, folders and notes will appear here.'))
-    )
+    if (loadError.value) {
+        return loadError.value
+    }
+    if (entries.value.length) {
+        return localize('Try a different search or filter.')
+    }
+    return trashHiddenOmitted.value
+        ? ''
+        : localize('Deleted files, folders and notes will appear here.')
 })
 const deleteMessage = computed(() => {
+    if (emptyingTrash.value && trashHiddenOmitted.value) {
+        return localize(
+            'Permanently delete the items shown in your trash? Folder contents will also be deleted. This cannot be undone.'
+        )
+    }
     if (emptyingTrash.value) {
         return localize(
             'Permanently delete everything in your trash? Folder contents will also be deleted. This cannot be undone.'
@@ -584,6 +619,30 @@ const restoreOrder = (items: TrashItem[]) => {
     })
 }
 
+const sendBatch = (batch: TrashItem[], action: 'restore' | 'delete') => {
+    return withHiddenUnlock(() => {
+        if (batch.length === 1) {
+            return $fetch<{
+                success: boolean
+                diskDeleted?: boolean
+            }>(`/api/trash/${encodeURIComponent(batch[0]!.id)}`, {
+                method: action === 'restore' ? 'PATCH' : 'DELETE'
+            })
+        }
+        return $fetch<{
+            success: boolean
+            diskDeleted?: boolean
+        }>(`/api/trash/bulk-${action}`, {
+            method: 'POST',
+            body: {
+                itemIds: batch.map(item => {
+                    return item.id
+                })
+            }
+        })
+    })
+}
+
 const runOperation = async (items: TrashItem[], action: 'restore' | 'delete') => {
     if (isWorking.value || isLoading.value || !items.length) {
         return
@@ -597,30 +656,11 @@ const runOperation = async (items: TrashItem[], action: 'restore' | 'delete') =>
         let remaining = action === 'restore' ? restoreOrder(items) : [...items]
         while (remaining.length) {
             const batch = remaining.slice(0, limit)
-            let diskDeleted = true
-            if (batch.length === 1) {
-                const result = await $fetch<{
-                    success: boolean
-                    diskDeleted?: boolean
-                }>(`/api/trash/${encodeURIComponent(batch[0]!.id)}`, {
-                    method: action === 'restore' ? 'PATCH' : 'DELETE'
-                })
-                diskDeleted = result.diskDeleted !== false
-            } else {
-                const result = await $fetch<{
-                    success: boolean
-                    diskDeleted?: boolean
-                }>(`/api/trash/bulk-${action}`, {
-                    method: 'POST',
-                    body: {
-                        itemIds: batch.map(item => {
-                            return item.id
-                        })
-                    }
-                })
-                diskDeleted = result.diskDeleted !== false
+            const result = await sendBatch(batch, action)
+            if (!result) {
+                return
             }
-            if (!diskDeleted) {
+            if (result.diskDeleted === false) {
                 openToast(
                     localize('Items were deleted, but some stored files could not be removed.'),
                     'error'
@@ -713,6 +753,11 @@ watch(totalPages, total => {
 watch([searchQuery, activeCategory, sortMode], () => {
     currentPage.value = 1
     selectedItems.value = []
+})
+
+onHiddenChange(() => {
+    deleteTargets.value = []
+    void loadTrash()
 })
 
 await loadTrash()

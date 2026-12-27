@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { activityActions, type ActivityEntry, type ActivityPage } from '~~/shared/types/activity'
+import type { HiddenAwareList } from '~/composables/ui/useHiddenUnlock'
 definePageMeta({
     layout: 'user',
     middleware: 'auth'
@@ -14,6 +15,8 @@ const items = ref<ActivityEntry[]>([])
 const cursor = ref<string | null>(null)
 const loading = ref(false)
 const error = ref('')
+const hiddenOmitted = ref(false)
+const { ready, onHiddenChange } = useHiddenUnlock()
 
 let generation = 0
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -24,11 +27,15 @@ const load = async (more = false) => {
     loading.value = true
     error.value = ''
     try {
+        await ready()
+        if (generation !== current) {
+            return
+        }
         const until = to.value ? new Date(to.value + 'T00:00:00') : null
         if (until) {
             until.setDate(until.getDate() + 1)
         }
-        const result = await $fetch<ActivityPage>('/api/activity', {
+        const result = await $fetch<HiddenAwareList<ActivityPage>>('/api/activity', {
             query: {
                 q: search.value || undefined,
                 type: type.value || undefined,
@@ -43,6 +50,7 @@ const load = async (more = false) => {
         }
         items.value = more ? [...items.value, ...result.items] : result.items
         cursor.value = result.nextCursor
+        hiddenOmitted.value = result.hiddenOmitted === true
     } catch (err: any) {
         if (generation === current) {
             error.value = resolveApiError(err, localize('Could not load activity history.'))
@@ -61,6 +69,13 @@ watch([search, type, action, from, to], () => {
     timer = setTimeout(() => {
         return load()
     }, 300)
+})
+onHiddenChange(unlocked => {
+    if (!unlocked) {
+        items.value = []
+        cursor.value = null
+    }
+    void load()
 })
 onMounted(() => {
     return load()
@@ -169,6 +184,7 @@ const getActivityIcon = (type: ActivityEntry['type']) => {
                 {{ $msg('Clear filters') }}
             </button>
         </div>
+        <HiddenItemsNotice :omitted="hiddenOmitted" />
         <div class="min-h-0 flex-1 overflow-y-auto rounded-panel border border-divider bg-surface p-4">
             <p class="mt-0 mb-4 text-xs leading-5 text-muted">
                 {{
@@ -195,7 +211,11 @@ const getActivityIcon = (type: ActivityEntry['type']) => {
                 v-else-if="!items.length && !error"
                 class="p-6 text-center text-sm text-muted"
             >
-                {{ $msg('No activity matches these filters.') }}
+                {{
+                    hiddenOmitted
+                        ? $msg('No visible items')
+                        : $msg('No activity matches these filters.')
+                }}
             </p>
             <ol class="m-0 list-none p-0">
                 <li

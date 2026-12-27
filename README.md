@@ -135,7 +135,7 @@ Saved versions count toward storage, including while the file is in Trash. Resto
 
 ### Hidden items
 
-Choose **Hide item** from the menu of a personal file, folder, or note. The item keeps its location and appears under **Settings → Hidden**. Set a separate password the first time you open Hidden. Access locks when you leave Hidden, after 15 minutes, or when you choose **Lock Hidden**. Hidden items and descendants stay out of regular lists, and their public share links pause until they are visible again. Use **Make visible** to restore visibility. Existing installations need migration `202611140001_hidden_password`.
+Choose **Hide item** from the menu of a personal file, folder, or note. The item keeps its location and appears under **Settings → Hidden**. Set a separate password the first time you open Hidden. Access locks when you leave Hidden, after 15 minutes, or when you choose **Lock Hidden**. While it is locked, Trash, Activity history, Quarantine and Inbox leave hidden items out. Choose **Unlock Hidden** on one of these pages to show them there; access locks again when you leave that page, after 15 minutes, or when you choose **Lock Hidden**. Moving a folder with hidden contents to Trash asks for the Hidden password and locks again afterwards. Hidden items and descendants stay out of regular lists, and their public share links pause until they are visible again. Use **Make visible** to restore visibility. Existing installations need migration `202611140001_hidden_password`.
 
 Choose **Change Hidden password** in **Settings → Hidden** and enter the current password to set a new one. Changing it locks Hidden across sessions.
 

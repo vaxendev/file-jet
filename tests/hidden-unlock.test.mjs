@@ -1,0 +1,696 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { loadSource } from './helpers/source-module.mjs'
+
+const page = fullPath => {
+    return {
+        fullPath,
+        path: fullPath.split('?')[0]
+    }
+}
+const settled = () => {
+    return new Promise(resolve => {
+        setImmediate(resolve)
+    })
+}
+const refusal = () => {
+    return Object.assign(new Error('Unlock Hidden to access this item.'), {
+        statusCode: 423,
+        data: {
+            data: {
+                hiddenLocked: true
+            }
+        }
+    })
+}
+
+// Runs the plugin and the composables against a server that only knows locked and unlocked.
+function setup(path = '/files') {
+    const state = new Map()
+    const watchers = []
+    const timers = []
+    const listeners = {}
+    const requests = []
+    const server = {
+        unlocked: false,
+        failure: null,
+        hold: null
+    }
+    const router = {
+        currentRoute: {
+            value: page(path)
+        },
+        afterEach: callback => {
+            router.left = callback
+        }
+    }
+    const app = {}
+    const globals = {
+        useNuxtApp: () => {
+            return app
+        },
+        useRouter: () => {
+            return router
+        },
+        useState: (key, initial) => {
+            if (!state.has(key)) {
+                state.set(key, {
+                    value: initial()
+                })
+            }
+            return state.get(key)
+        },
+        computed: read => {
+            return {
+                get value() {
+                    return read()
+                }
+            }
+        },
+        watch: (source, callback) => {
+            watchers.push(callback)
+        },
+        ref: value => {
+            return {
+                value
+            }
+        },
+        localize: text => {
+            return text
+        },
+        resolveApiError: error => {
+            return error.message
+        },
+        defineNuxtPlugin: plugin => {
+            return plugin
+        },
+        setTimeout: (run, delay) => {
+            timers.push({
+                run,
+                delay
+            })
+            return timers.length
+        },
+        clearTimeout: () => {},
+        window: {
+            location: {
+                reload: () => {
+                    requests.push('reload')
+                }
+            },
+            addEventListener: (name, callback) => {
+                listeners[name] = callback
+            }
+        },
+        fetch: async (url, { method }) => {
+            requests.push(`page ${method}`)
+            server.unlocked = false
+        }
+    }
+    const stubs = {
+        ofetch: {
+            $fetch: async (url, { method = 'GET' }) => {
+                requests.push(method)
+                await server.hold
+                if (server.failure) {
+                    throw server.failure
+                }
+                if (method !== 'GET') {
+                    server.unlocked = method === 'POST'
+                }
+                return {
+                    configured: true,
+                    expiresAt: server.unlocked ? Date.now() + 60000 : null
+                }
+            }
+        }
+    }
+    const unlockSource = loadSource('app/composables/ui/useHiddenUnlock.ts', {
+        globals
+    })
+    Object.assign(globals, unlockSource)
+    const plugin = loadSource('app/plugins/hidden-access.client.ts', {
+        globals,
+        stubs
+    }).default()
+    app.$hiddenAccess = plugin.provide.hiddenAccess
+
+    return {
+        access: app.$hiddenAccess,
+        hidden: unlockSource.useHiddenUnlock(),
+        globals,
+        listeners,
+        requests,
+        server,
+        state,
+        timers,
+        watchers,
+        async unlock() {
+            return app.$hiddenAccess.unlock({
+                setup: false,
+                password: 'secret'
+            })
+        },
+        go(path) {
+            const from = router.currentRoute.value
+            const to = page(path)
+            router.currentRoute.value = to
+            router.left(to, from)
+        }
+    }
+}
+
+test('leaving the page an unlock was made in locks again and empties the cached trash', async () => {
+    const context = setup('/trash')
+    const trash = context.state.get('user-trash')
+
+    await context.unlock()
+    assert.equal(context.hidden.unlocked.value, true)
+    trash.value = [{}]
+
+    context.go('/trash?sort=name')
+    await context.access.ready()
+    assert.equal(context.server.unlocked, true)
+
+    context.go('/activity')
+    assert.equal(context.hidden.unlocked.value, false)
+    assert.deepEqual(trash.value, [])
+    await context.access.ready()
+    assert.equal(context.server.unlocked, false)
+})
+
+test('a page waits for the lock of the page before it', async () => {
+    const context = setup('/trash')
+    await context.unlock()
+
+    let release
+    context.server.hold = new Promise(resolve => {
+        release = resolve
+    })
+    context.go('/quarantine')
+
+    let ready = false
+    const waiting = context.access.ready().then(() => {
+        ready = true
+    })
+    await settled()
+    assert.equal(ready, false)
+
+    release()
+    await waiting
+    assert.equal(context.server.unlocked, false)
+    assert.deepEqual(context.requests, ['POST', 'DELETE'])
+})
+
+test('leaving the page while the unlock is still on its way locks as well', async () => {
+    const context = setup('/trash')
+    const unlocking = context.unlock()
+
+    context.go('/files')
+    await unlocking
+    await context.access.ready()
+
+    assert.equal(context.hidden.unlocked.value, false)
+    assert.equal(context.server.unlocked, false)
+})
+
+test('a lock asked for between two waiting requests still follows the unlock', async () => {
+    const context = setup('/trash')
+    let release
+    context.server.hold = new Promise(resolve => {
+        release = resolve
+    })
+    const checking = context.access.status()
+    await settled()
+    const unlocking = context.unlock()
+
+    context.go('/files')
+    release()
+    await Promise.all([checking, unlocking])
+    await context.access.ready()
+
+    assert.equal(context.server.unlocked, false)
+})
+
+test('an unlock without an answer is removed before the next list', async () => {
+    const context = setup('/trash')
+    await context.access.ready()
+    context.server.failure = new Error('timeout')
+    await assert.rejects(context.unlock())
+
+    context.server.failure = null
+    context.server.unlocked = true
+    await context.access.ready()
+
+    assert.equal(context.server.unlocked, false)
+})
+
+test('an unlock in Hidden lasts for its item pages and ends outside of them', async () => {
+    const context = setup('/settings/hidden')
+    await context.access.status()
+    await context.unlock()
+
+    context.go('/files/1?from=/settings/hidden')
+    await context.access.ready()
+    assert.equal(context.server.unlocked, true)
+
+    context.go('/files')
+    await context.access.ready()
+    assert.equal(context.server.unlocked, false)
+})
+
+test('an unlock from the page before does not carry over into Hidden', async () => {
+    const context = setup('/trash')
+    await context.unlock()
+
+    context.go('/settings/hidden')
+
+    assert.equal((await context.access.status()).expiresAt, null)
+})
+
+test('the first list of a page load removes an old unlock once', async () => {
+    const context = setup('/trash')
+    context.server.unlocked = true
+
+    await Promise.all([context.access.ready(), context.access.ready()])
+    await context.access.ready()
+
+    assert.equal(context.server.unlocked, false)
+    assert.deepEqual(context.requests, ['DELETE'])
+    assert.equal(context.state.get('hidden-access-version').value, 0)
+})
+
+test('a failed lock keeps lists from loading until it succeeds', async () => {
+    const context = setup('/trash')
+    await context.unlock()
+    context.server.failure = new Error('offline')
+
+    await assert.rejects(context.access.lock())
+    assert.equal(context.hidden.unlocked.value, false)
+    await assert.rejects(context.access.ready())
+
+    context.server.failure = null
+    await context.access.ready()
+    assert.equal(context.server.unlocked, false)
+})
+
+test('the unlock ends by itself when it expires', async () => {
+    const context = setup('/activity')
+    await context.unlock()
+
+    const [timer] = context.timers
+    assert.ok(timer.delay > 0 && timer.delay <= 60000)
+    timer.run()
+
+    assert.equal(context.hidden.unlocked.value, false)
+    await context.access.ready()
+    assert.equal(context.server.unlocked, false)
+})
+
+test('closing the page locks, and a restored page loads again', async () => {
+    const context = setup('/trash')
+
+    context.listeners.pagehide()
+    context.listeners.pageshow({
+        persisted: true
+    })
+    assert.deepEqual(context.requests, [])
+
+    await context.unlock()
+    context.listeners.pagehide()
+    context.listeners.pageshow({
+        persisted: true
+    })
+    assert.deepEqual(context.requests, ['POST', 'page DELETE', 'reload'])
+})
+
+test('a refused action runs once more after the unlock and locks again', async () => {
+    const context = setup('/folders')
+    let attempts = 0
+    const result = context.hidden.withHiddenUnlock(async () => {
+        attempts++
+        if (!context.server.unlocked) {
+            throw refusal()
+        }
+        return 'done'
+    })
+
+    await settled()
+    assert.equal(
+        context.hidden.unlockRequest.value.message,
+        'This action includes hidden items.'
+    )
+    await context.unlock()
+    context.hidden.resolveUnlock(true)
+
+    assert.equal(await result, 'done')
+    assert.equal(attempts, 2)
+    assert.equal(context.server.unlocked, false)
+    assert.equal(context.hidden.unlocked.value, false)
+})
+
+test('a second refusal is reported and still locks', async () => {
+    const context = setup('/folders')
+    let attempts = 0
+    const result = context.hidden.withHiddenUnlock(async () => {
+        attempts++
+        throw refusal()
+    })
+
+    await settled()
+    await context.unlock()
+    context.hidden.resolveUnlock(true)
+
+    await assert.rejects(result, {
+        statusCode: 423
+    })
+    assert.equal(attempts, 2)
+    assert.equal(context.server.unlocked, false)
+})
+
+test('other errors do not ask for the unlock', async () => {
+    const { hidden } = setup('/folders')
+
+    for (const statusCode of [404, 423]) {
+        await assert.rejects(
+            hidden.withHiddenUnlock(async () => {
+                throw Object.assign(new Error('refused'), {
+                    statusCode
+                })
+            })
+        )
+        assert.equal(hidden.unlockRequest.value, null)
+    }
+})
+
+test('an action in Hidden keeps the unlock of these pages', async () => {
+    const context = setup('/folders/1?from=/hidden')
+    const result = context.hidden.withHiddenUnlock(async () => {
+        if (!context.server.unlocked) {
+            throw refusal()
+        }
+        return 'done'
+    })
+
+    await settled()
+    await context.unlock()
+    context.hidden.resolveUnlock(true)
+    await result
+
+    assert.equal(context.server.unlocked, true)
+})
+
+function folderActions(context, $fetch) {
+    const notified = []
+    let synced = 0
+    const { useFolderActions } = loadSource('app/composables/actions/useFolderActions.ts', {
+        stubs: {
+            '~/utils/resumableUpload': {}
+        },
+        globals: {
+            ...context.globals,
+            $fetch,
+            reactive: value => {
+                return value
+            },
+            useUser: () => {
+                return {
+                    syncTrash: async () => {
+                        synced++
+                    }
+                }
+            },
+            useTrashActions: () => {
+                return {
+                    notifyTrashed: result => {
+                        notified.push(result)
+                    }
+                }
+            }
+        }
+    })
+
+    return {
+        actions: useFolderActions(),
+        notified,
+        syncCount: () => {
+            return synced
+        }
+    }
+}
+
+test('cancelling the unlock leaves a folder deletion undone without an error', async () => {
+    const context = setup('/folders')
+    const { actions, notified, syncCount } = folderActions(context, async () => {
+        throw refusal()
+    })
+
+    const single = actions.deleteFolder('1')
+    await settled()
+    context.hidden.resolveUnlock(false)
+    assert.equal(await single, null)
+
+    const bulk = actions.deleteFolders(['1', '2'])
+    await settled()
+    context.hidden.resolveUnlock(false)
+    assert.deepEqual(await bulk, {
+        success: false,
+        deletedIds: [],
+        failedIds: [],
+        trashIds: [],
+        cancelled: true
+    })
+
+    assert.deepEqual(notified, [])
+    assert.equal(syncCount(), 0)
+    assert.equal(actions.isDeleting.value, false)
+})
+
+test('a folder with hidden contents is deleted after the unlock', async () => {
+    const context = setup('/folders')
+    const moved = {
+        success: true,
+        deletedIds: ['1'],
+        failedIds: [],
+        trashIds: ['2']
+    }
+    const { actions, notified, syncCount } = folderActions(context, async () => {
+        if (!context.server.unlocked) {
+            throw refusal()
+        }
+        return moved
+    })
+
+    const deletion = actions.deleteFolder('1')
+    await settled()
+    await context.unlock()
+    context.hidden.resolveUnlock(true)
+
+    assert.deepEqual(await deletion, moved)
+    assert.deepEqual(notified, [moved])
+    assert.equal(syncCount(), 1)
+    assert.equal(context.server.unlocked, false)
+})
+
+test('undo asks for the unlock and stays available when it is cancelled', async () => {
+    const context = setup('/folders')
+    const toasts = []
+    let restored = 0
+    const { useTrashActions } = loadSource('app/composables/actions/useTrashActions.ts', {
+        globals: {
+            ...context.globals,
+            $fetch: async () => {
+                if (!context.server.unlocked) {
+                    throw refusal()
+                }
+                restored++
+            },
+            useUser: () => {
+                return {
+                    syncTrash: async () => {}
+                }
+            },
+            useToast: () => {
+                return {
+                    openToast: (...toast) => {
+                        toasts.push(toast)
+                    }
+                }
+            }
+        }
+    })
+    useTrashActions().notifyTrashed(
+        {
+            success: true,
+            deletedIds: ['1'],
+            trashIds: ['2', '3']
+        },
+        'folder'
+    )
+    const { run } = toasts[0][2].action
+
+    const cancelled = run()
+    await settled()
+    context.hidden.resolveUnlock(false)
+    assert.equal(await cancelled, false)
+    assert.equal(toasts.length, 1)
+
+    const undone = run()
+    await settled()
+    await context.unlock()
+    context.hidden.resolveUnlock(true)
+    await undone
+    assert.equal(restored, 1)
+    assert.equal(toasts.length, 2)
+    assert.equal(context.server.unlocked, false)
+})
+
+function trashLoader(context, cookie, respond) {
+    const requests = []
+    const { useUser } = loadSource('app/composables/useUser.ts', {
+        globals: {
+            ...context.globals,
+            useRequestHeaders: () => {
+                return {
+                    cookie
+                }
+            },
+            useRequestFetch: () => {
+                return async (url, options) => {
+                    requests.push(options)
+                    return respond()
+                }
+            }
+        }
+    })
+
+    return {
+        user: useUser(),
+        requests
+    }
+}
+
+test('trash rendered by the server never uses the unlock of an earlier page', async () => {
+    const context = setup('/trash')
+    const { user, requests } = trashLoader(
+        context,
+        'session=a; filejet_hidden=123.abc; theme=dark',
+        () => {
+            return {
+                items: [],
+                hiddenOmitted: true
+            }
+        }
+    )
+
+    await user.fetchTrash()
+
+    assert.equal(requests[0].headers.cookie, 'session=a; theme=dark')
+    assert.equal(user.trashHiddenOmitted.value, true)
+})
+
+test('a trash answer from before a lock is dropped, and a missing marker counts as false', async () => {
+    const context = setup('/trash')
+    await context.unlock()
+    let answer
+    const { user } = trashLoader(context, undefined, () => {
+        return new Promise(resolve => {
+            answer = resolve
+        })
+    })
+
+    const loading = user.fetchTrash()
+    await settled()
+    const locking = context.access.lock()
+    answer({
+        items: ['hidden']
+    })
+    await Promise.all([loading, locking])
+    assert.deepEqual(user.trash.value, [])
+
+    const again = user.fetchTrash()
+    await settled()
+    answer({
+        items: ['visible']
+    })
+    await again
+    assert.deepEqual(user.trash.value, ['visible'])
+    assert.equal(user.trashHiddenOmitted.value, false)
+})
+
+test('a wrong password keeps the unlock closed and reports the reason', async () => {
+    const context = setup('/trash')
+    const { useHiddenPassword } = loadSource('app/composables/ui/useHiddenPassword.ts', {
+        globals: context.globals
+    })
+    const form = useHiddenPassword()
+    let conflicts = 0
+    const conflict = () => {
+        conflicts++
+    }
+
+    form.password.value = 'wrong'
+    context.server.failure = Object.assign(new Error('Incorrect Hidden password.'), {
+        statusCode: 401
+    })
+    assert.equal(await form.unlock(false, conflict), null)
+    assert.equal(form.error.value, 'Incorrect Hidden password.')
+    assert.equal(form.password.value, 'wrong')
+    assert.equal(form.submitting.value, false)
+    assert.equal(conflicts, 0)
+
+    context.server.failure = Object.assign(new Error('Set a Hidden password first.'), {
+        statusCode: 409
+    })
+    await form.unlock(false, conflict)
+    assert.equal(conflicts, 1)
+
+    context.server.failure = null
+    assert.ok((await form.unlock(false, conflict)).expiresAt)
+    assert.equal(form.password.value, '')
+    assert.equal(form.error.value, '')
+})
+
+test('a hidden destination stays selected instead of becoming the root folder', async () => {
+    const context = setup('/inbox')
+    const { useInboxFolders } = loadSource('app/composables/ui/useInboxFolders.ts', {
+        globals: {
+            ...context.globals,
+            $fetch: async () => {
+                return {
+                    folders: [
+                        {
+                            id: 'a',
+                            name: 'Reports'
+                        }
+                    ]
+                }
+            }
+        }
+    })
+    const selected = {
+        value: 'b'
+    }
+    const current = {
+        id: 'b',
+        name: null
+    }
+    const { folderOptions, loadFolders } = useInboxFolders(selected, () => {
+        return current
+    })
+    assert.deepEqual(folderOptions.value, [])
+
+    await loadFolders()
+    const kept = {
+        id: 'b',
+        label: 'Hidden folder'
+    }
+    assert.deepEqual(folderOptions.value.at(-1), kept)
+
+    selected.value = 'a'
+    assert.deepEqual(folderOptions.value.at(-1), kept)
+
+    current.name = 'Private'
+    assert.equal(folderOptions.value.at(-1).label, 'Private')
+    assert.equal(folderOptions.value.length, 2)
+})

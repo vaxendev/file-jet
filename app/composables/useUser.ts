@@ -88,8 +88,21 @@ interface FavoritesResponse {
     favorites: FavoriteData[]
 }
 
+// An unlock ends with the page it was made in, so a page rendered by the server starts locked.
+const withoutHiddenGrant = (cookie: string) => {
+    return cookie
+        .split(/;\s*/)
+        .filter(part => {
+            return !part.startsWith('filejet_hidden=')
+        })
+        .join('; ')
+}
+
 export const useUser = () => {
+    const app = useNuxtApp()
     const requestFetch = useRequestFetch()
+    const { cookie } = useRequestHeaders(['cookie'])
+    const { version: hiddenVersion } = useHiddenAccessState()
     const requestIds = useState<Record<string, number>>('user-request-ids', () => {
         return {}
     })
@@ -111,6 +124,10 @@ export const useUser = () => {
     })
     const trash = useState<TrashData[]>('user-trash', () => {
         return []
+    })
+
+    const trashHiddenOmitted = useState<boolean>('user-trash-hidden-omitted', () => {
+        return false
     })
 
     const pending = useState<boolean>('user-pending', () => {
@@ -210,12 +227,23 @@ export const useUser = () => {
         requestIds.value.trash = requestId
 
         try {
+            await app.$hiddenAccess?.ready()
+
+            const version = hiddenVersion.value
             const data = await requestFetch<{
                 items: TrashData[]
-            }>('/api/trash')
+                hiddenOmitted?: boolean
+            }>('/api/trash', {
+                headers: cookie
+                    ? {
+                          cookie: withoutHiddenGrant(cookie)
+                      }
+                    : undefined
+            })
 
-            if (requestIds.value.trash === requestId) {
+            if (requestIds.value.trash === requestId && hiddenVersion.value === version) {
                 trash.value = data.items
+                trashHiddenOmitted.value = data.hiddenOmitted === true
             }
         } catch (err: any) {
             if (requestIds.value.trash !== requestId) {
@@ -260,6 +288,7 @@ export const useUser = () => {
         notes,
         favorites,
         trash,
+        trashHiddenOmitted,
         pending,
         error,
         fetchUser,

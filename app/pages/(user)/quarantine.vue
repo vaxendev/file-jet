@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { QuarantineEntry, QuarantinePage } from '~~/shared/types/quarantine'
+import type { HiddenAwareList } from '~/composables/ui/useHiddenUnlock'
 definePageMeta({
     layout: 'user',
     middleware: 'auth'
 })
-const { confirm } = useConfirm()
+const { confirm, resolveConfirm } = useConfirm()
 const { openToast } = useToast()
 
 const filter = ref<'infected' | 'error'>('infected')
@@ -14,6 +15,8 @@ const loadError = ref('')
 
 const items = ref<QuarantineEntry[]>([])
 const nextCursor = ref<string | null>(null)
+const hiddenOmitted = ref(false)
+const { ready, onHiddenChange } = useHiddenUnlock()
 
 let generation = 0
 const load = async (more = false) => {
@@ -21,7 +24,11 @@ const load = async (more = false) => {
     loading.value = true
     loadError.value = ''
     try {
-        const result = await $fetch<QuarantinePage>('/api/quarantine', {
+        await ready()
+        if (generation !== current) {
+            return
+        }
+        const result = await $fetch<HiddenAwareList<QuarantinePage>>('/api/quarantine', {
             query: {
                 status: filter.value,
                 ...(more && nextCursor.value
@@ -36,6 +43,7 @@ const load = async (more = false) => {
         }
         items.value = more ? [...items.value, ...result.items] : result.items
         nextCursor.value = result.nextCursor
+        hiddenOmitted.value = result.hiddenOmitted === true
     } catch (error: any) {
         if (generation === current) {
             loadError.value = resolveApiError(error, localize('Could not load quarantine.'))
@@ -46,6 +54,14 @@ const load = async (more = false) => {
         }
     }
 }
+const emptyMessage = computed(() => {
+    if (hiddenOmitted.value) {
+        return localize('No visible items')
+    }
+    return filter.value === 'infected'
+        ? localize('No quarantined threats.')
+        : localize('No files with scan issues.')
+})
 const scan = async (item: QuarantineEntry) => {
     if (busy.value) {
         return
@@ -132,6 +148,14 @@ watch(filter, () => {
     nextCursor.value = null
     void load()
 })
+onHiddenChange(unlocked => {
+    if (!unlocked) {
+        items.value = []
+        nextCursor.value = null
+        resolveConfirm(false)
+    }
+    void load()
+})
 onMounted(() => {
     return load()
 })
@@ -183,6 +207,10 @@ onMounted(() => {
                 <Icon name="solar:refresh-linear" />{{ $msg('Refresh') }}
             </button>
         </div>
+        <HiddenItemsNotice
+            :omitted="hiddenOmitted"
+            :disabled="!!busy"
+        />
         <div class="min-h-0 flex-1 overflow-y-auto rounded-panel border border-divider bg-surface p-4">
             <p
                 v-if="loadError"
@@ -202,11 +230,7 @@ onMounted(() => {
                 v-else-if="!items.length && !loadError"
                 class="p-6 text-center text-sm text-muted"
             >
-                {{
-                    filter === 'infected'
-                        ? $msg('No quarantined threats.')
-                        : $msg('No files with scan issues.')
-                }}
+                {{ emptyMessage }}
             </p>
             <ul class="m-0 flex list-none flex-col gap-3 p-0">
                 <li
