@@ -4,7 +4,7 @@ import type { Prisma } from '~~/src/generated/prisma/client'
 import { getAuthSession, SESSION_COOKIE } from './auth'
 import { prisma } from './prisma'
 import { throwError } from './error'
-import { hasHiddenAncestor } from './hiddenItems'
+import { hasHiddenAncestor, hiddenTrashRows, type TrashPlace } from './hiddenItems'
 
 const cookieName = 'filejet_hidden'
 const unlockSeconds = 15 * 60
@@ -80,13 +80,21 @@ export const lockHidden = (event: H3Event) => {
     })
 }
 
+export async function isHiddenLocked(
+    event: H3Event,
+    id: string,
+    db: Prisma.TransactionClient = prisma
+) {
+    return !hiddenGrantExpiry(event, await hiddenPasswordHash(id, db))
+}
+
 export async function requireHiddenUnlock(
     event: H3Event,
     id: string,
     db: Prisma.TransactionClient = prisma
 ) {
     setHeader(event, 'Cache-Control', 'private, no-store')
-    if (!hiddenGrantExpiry(event, await hiddenPasswordHash(id, db))) {
+    if (await isHiddenLocked(event, id, db)) {
         throwError(423, 'Unlock Hidden to access this item.', {
             data: {
                 hiddenLocked: true
@@ -117,6 +125,21 @@ export async function protectHiddenRows(
         }) ||
         (parents.length && (await hasHiddenAncestor(id, parents, db)))
     ) {
+        await requireHiddenUnlock(event, id, db)
+    }
+}
+
+export async function protectTrashRows(
+    event: H3Event,
+    id: string,
+    rows: TrashPlace[],
+    db: Prisma.TransactionClient = prisma
+) {
+    if (!(await isHiddenLocked(event, id, db))) {
+        return
+    }
+    const hiddenRows = await hiddenTrashRows(id, rows, db)
+    if (hiddenRows.length) {
         await requireHiddenUnlock(event, id, db)
     }
 }

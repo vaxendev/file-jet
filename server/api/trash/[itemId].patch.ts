@@ -1,6 +1,7 @@
 import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
+import { protectTrashRows } from '~~/server/utils/hiddenAccess'
 import { isUuid } from '~~/server/utils/validation'
 
 export default defineEventHandler(async event => {
@@ -37,6 +38,18 @@ export default defineEventHandler(async event => {
                 if (!['file', 'note', 'folder'].includes(itemType)) {
                     throwError(400, 'Unsupported item type.')
                 }
+
+                const trashItems =
+                    itemType === 'folder'
+                        ? await tx.trash.findMany({
+                              where: {
+                                  user_id: session.userId,
+                                  root_folder_id: item.item_id
+                              }
+                          })
+                        : []
+
+                await protectTrashRows(event, session.userId, [item, ...trashItems], tx)
 
                 if (itemType === 'file') {
                     if (
@@ -149,13 +162,6 @@ export default defineEventHandler(async event => {
                     if (item.root_folder_id !== item.item_id) {
                         throwError(409, 'Restore the parent folder first.')
                     }
-
-                    const trashItems = await tx.trash.findMany({
-                        where: {
-                            user_id: session.userId,
-                            root_folder_id: item.item_id
-                        }
-                    })
 
                     const folders = trashItems.filter(item => {
                         return item.item_type === 'folder'

@@ -821,12 +821,8 @@ test('a share link and a favourite of an item that is gone can still be removed'
     }
 })
 
-test('routes that take an item id ask for the unlock or say why not', () => {
+test('routes that take an item id ask for the unlock', () => {
     const server = new URL('../server/api/', import.meta.url)
-    const exceptions = {
-        'trash/[itemId].delete.ts': 'takes the id of a trash row',
-        'trash/[itemId].patch.ts': 'takes the id of a trash row'
-    }
     const unchecked = readdirSync(server, {
         recursive: true
     })
@@ -843,8 +839,10 @@ test('routes that take an item id ask for the unlock or say why not', () => {
                 'utf8'
             )
 
-            return !/\b(?:protectHiddenRows|requireHiddenUnlock|requireOwnedShareItem)\(/.test(source)
+            return !/\b(?:protectHiddenRows|protectTrashRows|requireHiddenUnlock|requireOwnedShareItem)\(/.test(
+                source
+            )
         })
 
-    assert.deepEqual(unchecked.sort(), Object.keys(exceptions))
+    assert.deepEqual(unchecked, [])
 })

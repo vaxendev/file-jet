@@ -1,6 +1,8 @@
 import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
+import { isHiddenLocked } from '~~/server/utils/hiddenAccess'
+import { hiddenTrashRows } from '~~/server/utils/hiddenItems'
 
 export default defineEventHandler(async event => {
     try {
@@ -19,8 +21,23 @@ export default defineEventHandler(async event => {
             }
         })
 
+        setHeader(event, 'Cache-Control', 'no-store')
+
+        const hiddenRows = (await isHiddenLocked(event, session.userId))
+            ? await hiddenTrashRows(session.userId, items)
+            : []
+        const hiddenRowIds = new Set(
+            hiddenRows.map(item => {
+                return item.id
+            })
+        )
+        const listedItems = items.filter(item => {
+            return !hiddenRowIds.has(item.id)
+        })
+
         return {
-            items: items.map(({ content, storage_key, ...item }) => {
+            hiddenOmitted: hiddenRows.length > 0,
+            items: listedItems.map(({ content, storage_key, ...item }) => {
                 return {
                     ...item,
                     size: item.size?.toString() ?? null

@@ -1,6 +1,7 @@
 import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
+import { protectTrashRows } from '~~/server/utils/hiddenAccess'
 import { isUuid } from '~~/server/utils/validation'
 
 export default defineEventHandler(async event => {
@@ -112,6 +113,8 @@ export default defineEventHandler(async event => {
                 }
 
                 const selectedItems = [...restoreItems.values()]
+
+                await protectTrashRows(event, session.userId, selectedItems, tx)
 
                 const folders = selectedItems.filter(item => {
                     return item.item_type === 'folder'

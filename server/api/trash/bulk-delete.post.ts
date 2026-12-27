@@ -3,6 +3,8 @@ import { removeNoteVersions } from '~~/server/utils/noteVersions'
 import { prisma } from '~~/server/utils/prisma'
 import { getAuthSession } from '~~/server/utils/auth'
 import { throwError } from '~~/server/utils/error'
+import { requireHiddenUnlock } from '~~/server/utils/hiddenAccess'
+import { hiddenTrashRows, keepDeletedRowsHidden } from '~~/server/utils/hiddenItems'
 import { isUuid } from '~~/server/utils/validation'
 import { unlink } from 'node:fs/promises'
 import { resolveTrashStoragePath } from '~~/server/utils/trashStorage'
@@ -106,6 +108,11 @@ export default defineEventHandler(async event => {
                 }
 
                 const selectedItems = [...deleteItems.values()]
+                const hiddenRows = await hiddenTrashRows(session.userId, selectedItems, tx)
+
+                if (hiddenRows.length) {
+                    await requireHiddenUnlock(event, session.userId, tx)
+                }
 
                 let totalSize = 0n
                 const storageKeys = new Set<string>()
@@ -235,6 +242,8 @@ export default defineEventHandler(async event => {
                 if (deleted.count !== selectedItems.length) {
                     throwError(409, 'Trash contents have changed.')
                 }
+
+                await keepDeletedRowsHidden(session.userId, hiddenRows, tx)
 
                 return {
                     deletedCount: deleted.count,
