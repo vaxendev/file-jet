@@ -64,7 +64,12 @@ export default defineNuxtConfig({
                     name: 'filejet-native-entry-url',
                     renderChunk: {
                         order: 'post',
-                        handler(code, chunk) {
+                        handler(
+                            code: string,
+                            chunk: {
+                                isEntry: boolean
+                            }
+                        ) {
                             // I18n's raw dictionary marker makes Nitro use a POSIX-only URL stub
                             // when all chunks are inlined. Prisma requires the real Node file URL.
                             const stub = 'globalThis._importMeta_={url:"file:///_entry.js"'
