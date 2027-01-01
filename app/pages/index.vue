@@ -14,7 +14,9 @@
             tabindex="-1"
             class="flex-1 scroll-mt-20 outline-none"
         >
-            <SiteHero />
+            <SiteHero>
+                <SiteShareExample />
+            </SiteHero>
         </main>
         <SiteFooter />
     </div>

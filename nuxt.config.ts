@@ -12,6 +12,12 @@ export default defineNuxtConfig({
         fonts: false
     },
 
+    icon: {
+        clientBundle: {
+            icons: ['solar:lock-keyhole-linear', 'solar:danger-circle-linear']
+        }
+    },
+
     i18n: {
         defaultLocale: 'en',
         strategy: 'no_prefix',
