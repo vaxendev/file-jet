@@ -27,6 +27,14 @@
             >
                 {{ $msg('Sign in') }}
             </NuxtLink>
+            <NuxtLink
+                :to="{ path: '/', hash: '#receiving' }"
+                class="flex min-h-control items-center rounded-small text-sm font-medium text-accent
+                    no-underline hover:underline focus-visible:outline-2
+                    focus-visible:outline-accent"
+            >
+                {{ $msg('See what FileJet does') }}
+            </NuxtLink>
         </div>
         <p class="mt-4 mb-0 max-w-[65ch] text-sm leading-[1.6] text-pretty text-muted">
             {{

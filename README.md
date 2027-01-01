@@ -31,6 +31,10 @@ The application is self-hosted. PostgreSQL stores users and item metadata, while
 
 ## ✨ Features
 
+### Public page
+
+Signed-out visitors see a public page at `/` that explains FileJet in the selected language; signed-in users go straight to `/home`. Its sections live in `app/components/site/`, and its two examples run in the browser without uploading or downloading anything. There is still no public sign-up.
+
 ### Files, folders, and notes
 
 - File uploads with progress tracking and storage quota checks.

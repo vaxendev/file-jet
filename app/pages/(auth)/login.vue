@@ -75,6 +75,19 @@
 <script setup lang="ts">
 import { loginSchema } from '~~/shared/schemas/auth'
 
+const { locale } = useI18n()
+const title = ref(`${localize('Login')} · FileJet`)
+
+watch(locale, () => {
+    title.value = `${localize('Login')} · FileJet`
+})
+
+useHead({
+    get title() {
+        return title.value
+    }
+})
+
 const username = ref('')
 const password = ref('')
 const isView = ref(false)

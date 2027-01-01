@@ -25,7 +25,7 @@
                 </div>
                 <nav
                     v-if="siteSections.length"
-                    :aria-label="$msg('Page sections')"
+                    :aria-label="$msg('Footer links')"
                     class="grid grid-cols-2 gap-x-6"
                 >
                     <NuxtLink

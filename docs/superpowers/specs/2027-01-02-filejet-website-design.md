@@ -106,7 +106,7 @@ Güvenlik üç sütundur; 800px ve altında alt alta gelir. Sorular `details`/`s
 |---|---|
 | Ayarlar sonradan değişir, sayaç kalır | `ShareBox.vue`, `server/utils/shareSettings.ts`, `shareLimits.ts` |
 | Dosya başına 1 GB; gelen kutusunda 25 MB | `shared/utils/resumableUpload.ts`, `server/utils/inboxValidation.ts` |
-| Yükleme 24 saat içinde sürer | `UPLOAD_LIFETIME` |
+| Yükleme, başladıktan sonraki 24 saat içinde sürer | `UPLOAD_LIFETIME` |
 | Tarama bitmeden erişim yok | `deploy/antivirus/README.md`: atlama ayarı yok, tarayıcı çalışmazsa erişim kapalı kalır |
 | Gizli alan 15 dakikada ya da çıkınca kilitlenir | `hidden-access.client.ts` |
 | Dosya ve not sürümleri, çevrimdışı not, geçmiş süzgeçleri | README, `docs/note-version-history.md`, `docs/offline-notes.md`, `docs/activity-history.md` |
@@ -137,6 +137,7 @@ Tarama her kurulumda zorunlu olduğu için metin koşulsuz yazılır, ürün ad�
 |---|---|---|
 | Skip to content | İçeriğe geç | Zum Inhalt springen |
 | Page sections | Sayfa bölümleri | Seitenabschnitte |
+| Footer links | Alt bölüm bağlantıları | Links in der Fußzeile |
 | Sharing | Paylaşım | Teilen |
 | Receiving files | Dosya toplama | Dateien empfangen |
 | Files and notes | Dosyalar ve notlar | Dateien und Notizen |
@@ -194,7 +195,7 @@ Katalogdan: `Pending`, `Approved`, `Rejected`, `Approve`, `Reject`
 | Files, folders and notes in one place | Dosyalar, klasörler ve notlar bir arada | Dateien, Ordner und Notizen an einem Ort |
 | Example folder | Örnek klasör | Beispielordner |
 | Uploads continue | Yükleme devam eder | Uploads laufen weiter |
-| If the connection drops, the upload continues when it returns. After closing the page, choose the same file in the same browser within 24 hours. | Bağlantı koparsa yükleme, bağlantı gelince devam eder. Sayfayı kapattıysan 24 saat içinde aynı tarayıcıda aynı dosyayı seç. | Bricht die Verbindung ab, läuft der Upload danach weiter. Wurde die Seite geschlossen, wählen Sie innerhalb von 24 Stunden im selben Browser dieselbe Datei. |
+| If the connection drops, the upload continues when it returns. After closing the page, choose the same file and destination in the same browser within 24 hours of starting the upload. | Bağlantı koparsa yükleme, bağlantı gelince devam eder. Sayfayı kapattıysan, yüklemeyi başlattıktan sonraki 24 saat içinde aynı tarayıcıda aynı dosyayı ve hedefi seç. | Bricht die Verbindung ab, läuft der Upload danach weiter. Wurde die Seite geschlossen, wählen Sie innerhalb von 24 Stunden nach dem Start des Uploads im selben Browser dieselbe Datei und dasselbe Ziel. |
 | Earlier versions | Önceki sürümler | Frühere Versionen |
 | Earlier versions of a file or note stay in its history. Open one and restore it when you need it. | Dosya ve notların önceki sürümleri geçmişte kalır. Gerektiğinde eskisini geri yükle. | Frühere Versionen einer Datei oder Notiz bleiben im Verlauf. Bei Bedarf stellen Sie eine davon wieder her. |
 | Notes without a connection | İnternetsiz not | Notizen ohne Verbindung |
@@ -225,7 +226,7 @@ Katalogdan: `Name`, `Type`, `Size`, `Modified`, `Folder`, `Note`
 | Does someone opening my link need an account? | Bağlantımı açan kişinin hesabı olmalı mı? | Braucht jemand ein Konto, um meinen Link zu öffnen? |
 | No. Anyone with the link can open it. If you set a password, they need that too. | Hayır. Bağlantıyı bilen herkes açabilir. Şifre koyduysan şifreyi de bilmesi gerekir. | Nein. Jeder mit dem Link kann ihn öffnen. Haben Sie ein Passwort festgelegt, wird auch dieses benötigt. |
 | What happens if an upload is interrupted? | Yükleme yarıda kesilirse ne olur? | Was passiert, wenn ein Upload unterbrochen wird? |
-| It continues from the last saved part. After a page reload, choose the same file and destination in the same browser within 24 hours. | Kaydedilen son parçadan devam eder. Sayfa yenilendiyse 24 saat içinde aynı tarayıcıda aynı dosyayı ve hedefi seç. | Er wird ab dem letzten gespeicherten Teil fortgesetzt. Wählen Sie nach dem Neuladen der Seite innerhalb von 24 Stunden im selben Browser dieselbe Datei und dasselbe Ziel. |
+| It continues from the last saved part. After a page reload, choose the same file and destination in the same browser within 24 hours of starting the upload. | Kaydedilen son parçadan devam eder. Sayfa yenilendiyse, yüklemeyi başlattıktan sonraki 24 saat içinde aynı tarayıcıda aynı dosyayı ve hedefi seç. | Er wird ab dem letzten gespeicherten Teil fortgesetzt. Wählen Sie nach dem Neuladen der Seite innerhalb von 24 Stunden nach dem Start des Uploads im selben Browser dieselbe Datei und dasselbe Ziel. |
 | How large can a file be? | Dosya ne kadar büyük olabilir? | Wie groß darf eine Datei sein? |
 | Up to 1 GB per file in your own account, within your storage limit. Files sent to an inbox can be up to 25 MB each, or less if the owner sets a lower limit. | Kendi hesabında dosya başına en fazla 1 GB, depolama sınırın yettiği kadar. Gelen kutusuna gönderilen dosyalar en fazla 25 MB olabilir; kutunun sahibi daha düşük bir sınır koyabilir. | Im eigenen Konto bis zu 1 GB pro Datei, soweit Ihr Speicherlimit reicht. Dateien an einen Posteingang dürfen je bis zu 25 MB groß sein, oder weniger, wenn der Besitzer ein niedrigeres Limit festlegt. |
 | Which languages are available? | Hangi diller var? | Welche Sprachen gibt es? |
@@ -233,4 +234,4 @@ Katalogdan: `Name`, `Type`, `Size`, `Modified`, `Folder`, `Note`
 
 ## Kapsam dışı
 
-Kayıt, şifre sıfırlama, iletişim formu, çerez bildirimi, analitik, ek sayfa, tema seçici, yeni görsel dosya ve yeni bağımlılık yoktur. Giriş sayfasının "Login" başlığı değişmez.
+Kayıt, şifre sıfırlama, iletişim formu, çerez bildirimi, analitik, ek sayfa, tema seçici, yeni görsel dosya ve yeni bağımlılık yoktur. Giriş sayfasının görünen "Login" başlığı değişmez; sayfa yalnız `Login · FileJet` sekme başlığını alır.

@@ -11,5 +11,29 @@ export const siteSections: SiteSection[] = [
         get label() {
             return localize('Sharing')
         }
+    },
+    {
+        id: 'receiving',
+        get label() {
+            return localize('Receiving files')
+        }
+    },
+    {
+        id: 'library',
+        get label() {
+            return localize('Files and notes')
+        }
+    },
+    {
+        id: 'security',
+        get label() {
+            return localize('Security')
+        }
+    },
+    {
+        id: 'questions',
+        get label() {
+            return localize('Questions')
+        }
     }
 ]

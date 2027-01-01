@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
+import { createContext, runInContext } from 'node:vm'
 import { parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
 import { nextTick, ref, watch } from 'vue'
@@ -43,6 +44,89 @@ function runLanding(user) {
         targets,
         redirect,
         result: landing()
+    }
+}
+
+function createLocalizedApp(language) {
+    const catalogs = Object.fromEntries(
+        ['en', 'tr', 'de'].map(name => {
+            const file = new URL(`../i18n/locales/${name}.json`, import.meta.url)
+            return [name, JSON.parse(readFileSync(file, 'utf8'))]
+        })
+    )
+    const locale = ref(language)
+    const nuxtApp = {
+        $i18n: {
+            locale,
+            te: (key, name) => {
+                return Object.hasOwn(catalogs[name], key)
+            },
+            t: key => {
+                return catalogs[locale.value][key]
+            }
+        }
+    }
+    let isAvailable = true
+
+    return {
+        locale,
+        enter: () => {
+            isAvailable = true
+        },
+        leave: () => {
+            isAvailable = false
+        },
+        globals: {
+            tryUseNuxtApp: () => {
+                return isAvailable ? nuxtApp : undefined
+            }
+        }
+    }
+}
+
+function runPageSetup(page, globals) {
+    const source = parse(page).descriptor.scriptSetup.content.replace(/^import .*$/gm, '')
+    const script = ts.transpile(source, {
+        target: ts.ScriptTarget.ES2022
+    })
+    new Function(...Object.keys(globals), script)(...Object.values(globals))
+}
+
+function runOfflineWorker() {
+    const source = readFileSync(
+        new URL('../public/filejet-notes-sw.js', import.meta.url),
+        'utf8'
+    )
+    const listeners = {}
+    const openedCaches = []
+    const context = createContext({
+        URL,
+        fetch: async () => {
+            return 'network'
+        },
+        caches: {
+            open: async name => {
+                openedCaches.push(name)
+                return {
+                    addAll: async () => {}
+                }
+            }
+        },
+        self: {
+            location: {
+                origin: 'https://files.example'
+            },
+            addEventListener: (name, listener) => {
+                listeners[name] = listener
+            },
+            skipWaiting: async () => {}
+        }
+    })
+    runInContext(source, context)
+
+    return {
+        listeners,
+        openedCaches
     }
 }
 
@@ -120,34 +204,11 @@ test('site metadata uses absolute addresses', () => {
 
 test('the page keeps its head texts in the selected language', async () => {
     const page = readFileSync(new URL('../app/pages/index.vue', import.meta.url), 'utf8')
-    const catalogs = Object.fromEntries(
-        ['en', 'tr', 'de'].map(language => {
-            const file = new URL(`../i18n/locales/${language}.json`, import.meta.url)
-            return [language, JSON.parse(readFileSync(file, 'utf8'))]
-        })
-    )
-    const locale = ref('tr')
-    let appAvailable = true
+    const app = createLocalizedApp('tr')
+    const { locale } = app
     let seo
     const { createSiteMetadata } = loadSource('app/utils/siteMetadata.ts', {
-        globals: {
-            tryUseNuxtApp: () => {
-                if (!appAvailable) {
-                    return
-                }
-                return {
-                    $i18n: {
-                        locale,
-                        te: (key, language) => {
-                            return Object.hasOwn(catalogs[language], key)
-                        },
-                        t: key => {
-                            return catalogs[locale.value][key]
-                        }
-                    }
-                }
-            }
-        }
+        globals: app.globals
     })
     const globals = {
         createSiteMetadata,
@@ -167,19 +228,15 @@ test('the page keeps its head texts in the selected language', async () => {
             seo = input
         }
     }
-    const script = ts.transpile(parse(page).descriptor.scriptSetup.content, {
-        target: ts.ScriptTarget.ES2022
-    })
-    new Function(...Object.keys(globals), script)(...Object.values(globals))
+    runPageSetup(page, globals)
 
-    // Nuxt reads these getters for the server response after the app is gone.
-    appAvailable = false
+    app.leave()
     assert.equal(seo.title(), 'FileJet: dosya paylaş, dosya topla, not tut')
     assert.equal(seo.ogTitle(), seo.title())
     assert.match(seo.description(), /^Dosyalarını şifre/)
     assert.equal(seo.ogDescription(), seo.description())
 
-    appAvailable = true
+    app.enter()
     locale.value = 'de'
     await nextTick()
     assert.equal(seo.title(), 'FileJet: Dateien teilen, Dateien empfangen, Notizen führen')
@@ -215,4 +272,126 @@ test('the site needs no client code to show its texts', () => {
             name
         )
     }
+})
+
+test('the sign-in page keeps its title in the selected language', async () => {
+    const page = readFileSync(new URL('../app/pages/(auth)/login.vue', import.meta.url), 'utf8')
+    const app = createLocalizedApp('tr')
+    const { localize } = loadSource('app/utils/messages.ts', {
+        globals: app.globals
+    })
+    let head
+    runPageSetup(page, {
+        localize,
+        ref,
+        watch,
+        useAuthUser: () => {
+            return ref(null)
+        },
+        useHead: input => {
+            head = input
+        },
+        useI18n: () => {
+            return {
+                locale: app.locale
+            }
+        },
+        useToast: () => {
+            return {}
+        }
+    })
+
+    app.leave()
+    assert.equal(head?.title, 'Giriş yap · FileJet')
+
+    app.enter()
+    app.locale.value = 'de'
+    await nextTick()
+    assert.equal(head.title, 'Anmelden · FileJet')
+})
+
+test('the site lists its sections in page order', () => {
+    const { siteSections } = loadSource('app/utils/siteSections.ts')
+    const ids = siteSections.map(section => {
+        return section.id
+    })
+
+    assert.deepEqual(ids, ['sharing', 'receiving', 'library', 'security', 'questions'])
+})
+
+test('the header and the footer name their links differently', () => {
+    const labels = ['SiteHeader.vue', 'SiteFooter.vue'].map(name => {
+        const source = readFileSync(new URL(name, componentFolder), 'utf8')
+        return /<nav[^>]*:aria-label="\$msg\('([^']+)'\)"/.exec(source)?.[1]
+    })
+
+    assert.deepEqual(labels, ['Page sections', 'Footer links'])
+})
+
+test('a reviewed example file keeps its first decision', () => {
+    const { createExampleUploads, reviewExampleUpload } = loadSource('app/utils/siteExamples.ts')
+    const uploads = createExampleUploads()
+    const reviewsOf = items => {
+        return items.map(item => {
+            return item.review
+        })
+    }
+    const approved = reviewExampleUpload(uploads, uploads[0].id, 'approved')
+    const rejectedLater = reviewExampleUpload(approved, uploads[0].id, 'rejected')
+
+    assert.deepEqual(reviewsOf(approved), ['approved', 'pending', 'pending'])
+    assert.deepEqual(rejectedLater, approved)
+    assert.deepEqual(reviewsOf(uploads), ['pending', 'pending', 'pending'])
+})
+
+test('example dates do not depend on the time zone', () => {
+    const { formatExampleDate } = loadSource('app/utils/siteExamples.ts')
+    const value = '2027-01-01T23:30:00.000Z'
+    const previousZone = process.env.TZ
+
+    try {
+        process.env.TZ = 'Pacific/Auckland'
+        assert.equal(new Date(value).getDate(), 2)
+        assert.match(formatExampleDate(value, 'en-US'), /Jan 1\b/)
+    } finally {
+        if (previousZone === undefined) {
+            delete process.env.TZ
+        } else {
+            process.env.TZ = previousZone
+        }
+    }
+})
+
+test('the offline worker leaves the site alone', () => {
+    const { listeners } = runOfflineWorker()
+    const answers = path => {
+        let hasAnswered = false
+        listeners.fetch({
+            request: {
+                url: `https://files.example${path}`,
+                method: 'GET',
+                mode: 'navigate'
+            },
+            respondWith: () => {
+                hasAnswered = true
+            }
+        })
+        return hasAnswered
+    }
+
+    assert.equal(answers('/'), false)
+    assert.equal(answers('/notes'), true)
+})
+
+test('the offline worker has a new cache for the changed texts', async () => {
+    const { listeners, openedCaches } = runOfflineWorker()
+    let installation
+    listeners.install({
+        waitUntil: work => {
+            installation = work
+        }
+    })
+    await installation
+
+    assert.deepEqual(openedCaches, ['filejet-offline-shell-v10'])
 })
