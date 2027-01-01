@@ -1710,7 +1710,8 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "meed5bd3c": "The link no longer opens for the recipient.",
     "m9d35d521": "Downloads used: {p0}",
     "m65246ae7": "Downloads used: {p0} of {p1}",
-    "m84d274fe": "Reset example"
+    "m84d274fe": "Reset example",
+    "m80f4e89b": "In FileJet, this download starts by itself when the recipient gets here, and it counts toward the limit. Here you start it yourself."
   },
   "tr": {
     "v_open": "Aç",
@@ -3422,7 +3423,8 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "meed5bd3c": "Bağlantı artık alıcıda açılmaz.",
     "m9d35d521": "Kullanılan indirme: {p0}",
     "m65246ae7": "Kullanılan indirme: {p0} / {p1}",
-    "m84d274fe": "Örneği sıfırla"
+    "m84d274fe": "Örneği sıfırla",
+    "m80f4e89b": "FileJet’te alıcı bu ekrana gelince indirme kendiliğinden başlar ve sınırdan düşer. Burada sen başlatırsın."
   },
   "de": {
     "v_open": "Öffnen",
@@ -5134,6 +5136,7 @@ export const messageCatalog: Record<string, Record<string, string>> = {
     "meed5bd3c": "Der Link lässt sich für den Empfänger nicht mehr öffnen.",
     "m9d35d521": "Genutzte Downloads: {p0}",
     "m65246ae7": "Genutzte Downloads: {p0} von {p1}",
-    "m84d274fe": "Beispiel zurücksetzen"
+    "m84d274fe": "Beispiel zurücksetzen",
+    "m80f4e89b": "In FileJet startet der Download von selbst, sobald der Empfänger hier ankommt, und zählt zum Limit. Hier starten Sie ihn selbst."
   }
 }

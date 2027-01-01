@@ -71,7 +71,7 @@ Dosya: `Portfolio_2027.zip`. Uygulama bu türü önizlemez, yalnız indirtir; bu
 
 - Şifre onay kutusu. Açıkken salt okunur örnek şifre `filejet-42` görünür.
 - Süre seçimi: Never, 1 day, 7 days, 30 days. Özel tarih örneğe alınmaz.
-- İndirme sınırı: 1–1.000.000 arası sayı girişi, boşsa sınırsız; "One download" ve "Unlimited" düğmeleri. Geçersiz değerde gerçek hata metni çıkar, son geçerli sınır geçerli kalır.
+- İndirme sınırı: 1–1.000.000 arası sayı girişi, boşsa sınırsız; "One download" ve "Unlimited" düğmeleri. Geçersiz değerde gerçek hata metni çıkar, son geçerli sınır geçerli kalır. Yazılan değer alandan çıkınca ya da Enter ile uygulanır.
 - Altında uygulamanın sahibine gösterdiği açıklama: normal, sınır doldu ya da süre doldu. İkisi birden olursa sınır metni önce gelir.
 
 **Sağ: alıcı** (`shared/[token].vue` ile aynı ikon, başlık ve metinler)
@@ -82,7 +82,7 @@ Dosya: `Portfolio_2027.zip`. Uygulama bu türü önizlemez, yalnız indirtir; bu
 - Şifre alanı örnek şifreyle dolu gelir. Yanlış değer gerçek hata metnini gösterir. Ayar ya da açılış günü değişince kilit geri gelir; gerçek uygulamada da ayar değişikliği eski izni geçersiz kılar.
 - İndirme her basışta bir artar. Sınır dolunca `410`, "Link Unavailable" ve gerçek açıklaması görünür. Ayarlar değişince sayaç sıfırlanmaz; sınırı artırmak bağlantıyı yeniden açar.
 
-Gerçek sayfa indirmeyi açılışta kendisi başlatır; örnekte ziyaretçi düğmeye basar. Kalan hakkı gerçek alıcı görmez, bu yüzden sayaç alıcı yarısında değil, alttaki ortak şerittedir.
+Gerçek sayfa indirmeyi açılışta kendisi başlatır ve bu sınırdan düşer; örnekte ziyaretçi düğmeye basar. Örnek bu farkı dosya ekranında, düğmenin altındaki tek satırla söyler. Kalan hakkı gerçek alıcı görmez, bu yüzden sayaç alıcı yarısında değil, alttaki ortak şerittedir.
 
 **Alt şerit:** durum cümlesi, kullanılan indirme ve sıfırlama düğmesi. Cümle ve sayaç tek `aria-live="polite"` `aria-atomic="true"` bölgededir. Basılan düğme ekrandan kalkarsa odak sağ yarının başlığına geçer.
 
@@ -167,6 +167,7 @@ Tarama her kurulumda zorunlu olduğu için metin koşulsuz yazılır, ürün ad�
 | The link no longer opens for the recipient. | Bağlantı artık alıcıda açılmaz. | Der Link lässt sich für den Empfänger nicht mehr öffnen. |
 | Downloads used: {p0} | Kullanılan indirme: {p0} | Genutzte Downloads: {p0} |
 | Downloads used: {p0} of {p1} | Kullanılan indirme: {p0} / {p1} | Genutzte Downloads: {p0} von {p1} |
+| In FileJet, this download starts by itself when the recipient gets here, and it counts toward the limit. Here you start it yourself. | FileJet’te alıcı bu ekrana gelince indirme kendiliğinden başlar ve sınırdan düşer. Burada sen başlatırsın. | In FileJet startet der Download von selbst, sobald der Empfänger hier ankommt, und zählt zum Limit. Hier starten Sie ihn selbst. |
 | Reset example | Örneği sıfırla | Beispiel zurücksetzen |
 
 Katalogdan: `Password protection`, `Link password`, `Link expiration`, `Never`, `1 day`, `7 days`, `30 days`, `Download limit`, `Unlimited`, `One download`, `Download limit must be between 1 and 1,000,000.`, `Share this link to give access to this item.`, `Download limit reached. Increase or remove the limit to reopen this link.`, `This link has expired.`, `Password Protected`, `This file is protected by a password.`, `Password`, `Unlock File`, `Incorrect password. Please try again.`, `Download File`, `Download started`, `Link Unavailable`, `This link may be invalid or no longer available. Ask the sender for a new link.`

@@ -1708,5 +1708,6 @@
   "meed5bd3c": "Bağlantı artık alıcıda açılmaz.",
   "m9d35d521": "Kullanılan indirme: {p0}",
   "m65246ae7": "Kullanılan indirme: {p0} / {p1}",
-  "m84d274fe": "Örneği sıfırla"
+  "m84d274fe": "Örneği sıfırla",
+  "m80f4e89b": "FileJet’te alıcı bu ekrana gelince indirme kendiliğinden başlar ve sınırdan düşer. Burada sen başlatırsın."
 }

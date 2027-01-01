@@ -1708,5 +1708,6 @@
   "meed5bd3c": "Der Link lässt sich für den Empfänger nicht mehr öffnen.",
   "m9d35d521": "Genutzte Downloads: {p0}",
   "m65246ae7": "Genutzte Downloads: {p0} von {p1}",
-  "m84d274fe": "Beispiel zurücksetzen"
+  "m84d274fe": "Beispiel zurücksetzen",
+  "m80f4e89b": "In FileJet startet der Download von selbst, sobald der Empfänger hier ankommt, und zählt zum Limit. Hier starten Sie ihn selbst."
 }

@@ -67,7 +67,7 @@
                                 type="text"
                                 autocomplete="off"
                                 readonly
-                                :class="fieldClass"
+                                class="example-field"
                             />
                         </template>
                     </div>
@@ -78,24 +78,32 @@
                         >
                             {{ $msg('Link expiration') }}
                         </label>
-                        <select
-                            :id="`${id}-expiry`"
-                            v-model="expiry"
-                            :class="fieldClass"
-                        >
-                            <option value="never">
-                                {{ $msg('Never') }}
-                            </option>
-                            <option value="1">
-                                {{ $msg('1 day') }}
-                            </option>
-                            <option value="7">
-                                {{ $msg('7 days') }}
-                            </option>
-                            <option value="30">
-                                {{ $msg('30 days') }}
-                            </option>
-                        </select>
+                        <div class="relative">
+                            <select
+                                :id="`${id}-expiry`"
+                                v-model="expiry"
+                                class="example-field example-select"
+                            >
+                                <option value="never">
+                                    {{ $msg('Never') }}
+                                </option>
+                                <option value="1">
+                                    {{ $msg('1 day') }}
+                                </option>
+                                <option value="7">
+                                    {{ $msg('7 days') }}
+                                </option>
+                                <option value="30">
+                                    {{ $msg('30 days') }}
+                                </option>
+                            </select>
+                            <Icon
+                                name="solar:alt-arrow-down-linear"
+                                class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2
+                                    text-secondary"
+                                aria-hidden="true"
+                            />
+                        </div>
                     </div>
                     <div class="flex flex-col gap-2">
                         <label
@@ -116,8 +124,9 @@
                             :placeholder="$msg('Unlimited')"
                             :aria-invalid="isLimitInvalid"
                             :aria-describedby="isLimitInvalid ? `${id}-limit-error` : undefined"
-                            :class="fieldClass"
-                            @input="readLimit"
+                            class="example-field"
+                            @input="checkLimit"
+                            @change="applyLimit"
                         />
                         <p
                             v-if="isLimitInvalid"
@@ -129,14 +138,14 @@
                         <div class="flex flex-wrap gap-x-4 gap-y-2">
                             <button
                                 type="button"
-                                :class="quickButtonClass"
+                                class="example-quick-button"
                                 @click="chooseLimit(1)"
                             >
                                 {{ $msg('One download') }}
                             </button>
                             <button
                                 type="button"
-                                :class="quickButtonClass"
+                                class="example-quick-button"
                                 @click="chooseLimit(null)"
                             >
                                 {{ $msg('Unlimited') }}
@@ -168,24 +177,33 @@
                         >
                             {{ $msg('When the link is opened') }}
                         </label>
-                        <select
-                            :id="`${id}-opened`"
-                            v-model="openedAfterDays"
-                            :class="fieldClass"
-                        >
-                            <option
-                                v-for="day in shareExampleDays"
-                                :key="day"
-                                :value="day"
+                        <div class="relative">
+                            <select
+                                :id="`${id}-opened`"
+                                v-model="openedAfterDays"
+                                class="example-field example-select"
                             >
-                                {{ dayLabels[day] }}
-                            </option>
-                        </select>
+                                <option
+                                    v-for="day in shareExampleDays"
+                                    :key="day"
+                                    :value="day"
+                                >
+                                    {{ dayLabels[day] }}
+                                </option>
+                            </select>
+                            <Icon
+                                name="solar:alt-arrow-down-linear"
+                                class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2
+                                    text-secondary"
+                                aria-hidden="true"
+                            />
+                        </div>
                     </div>
                     <div
                         class="flex min-h-80 flex-1 flex-col items-center justify-center gap-3
-                            border-t border-divider pt-5 text-center max-mobile:min-h-88"
-                        @mousedown="ignoreRepeatedPress"
+                            border-t border-divider pt-5 text-center max-laptop:min-h-84
+                            max-mobile:min-h-92"
+                        @mousedown="keepFocusAfterChange"
                     >
                         <form
                             v-if="view === 'password'"
@@ -198,13 +216,13 @@
                                 class="text-accent"
                                 aria-hidden="true"
                             />
-                            <h4 :class="viewTitleClass">
+                            <h4 class="example-view-title">
                                 {{ $msg('Password Protected') }}
                             </h4>
                             <p class="m-0 text-sm font-medium wrap-anywhere text-content">
                                 {{ fileName }}
                             </p>
-                            <p :class="viewTextClass">
+                            <p class="example-view-text">
                                 {{ $msg('This file is protected by a password.') }}
                             </p>
                             <div class="flex w-full flex-col gap-2 text-left">
@@ -227,12 +245,13 @@
                                     :aria-describedby="
                                         isPasswordWrong ? `${id}-password-error` : undefined
                                     "
-                                    :class="fieldClass"
+                                    class="example-field"
                                     @input="isPasswordWrong = false"
                                 />
                                 <p
                                     v-if="isPasswordWrong"
                                     :id="`${id}-password-error`"
+                                    role="alert"
                                     class="m-0 text-[0.8125rem] leading-normal text-danger"
                                 >
                                     {{ $msg('Incorrect password. Please try again.') }}
@@ -241,7 +260,7 @@
                             <button
                                 type="submit"
                                 :disabled="!enteredPassword"
-                                :class="primaryButtonClass"
+                                class="example-button"
                             >
                                 {{ $msg('Unlock File') }}
                             </button>
@@ -256,10 +275,10 @@
                             <p class="m-0 text-sm leading-normal font-semibold text-accent">
                                 410
                             </p>
-                            <h4 :class="viewTitleClass">
+                            <h4 class="example-view-title">
                                 {{ $msg('Link Unavailable') }}
                             </h4>
-                            <p :class="viewTextClass">
+                            <p class="example-view-text">
                                 {{
                                     $msg(
                                         'This link may be invalid or no longer available. Ask the sender for a new link.'
@@ -274,12 +293,12 @@
                                 class="text-accent"
                                 aria-hidden="true"
                             />
-                            <h4 :class="viewTitleClass">
+                            <h4 class="example-view-title">
                                 {{ fileName }}
                             </h4>
                             <button
                                 type="button"
-                                :class="primaryButtonClass"
+                                class="example-button"
                                 @click="download"
                             >
                                 <Icon
@@ -289,6 +308,13 @@
                                 />
                                 {{ $msg('Download File') }}
                             </button>
+                            <p class="example-view-text text-pretty">
+                                {{
+                                    $msg(
+                                        'In FileJet, this download starts by itself when the recipient gets here, and it counts toward the limit. Here you start it yourself.'
+                                    )
+                                }}
+                            </p>
                         </template>
                     </div>
                 </section>
@@ -333,14 +359,6 @@
 
 <script setup lang="ts">
 const fileName = 'Portfolio_2027.zip'
-const fieldClass =
-    'h-control w-full min-w-0 rounded-control border border-control-border bg-input px-3 py-0 text-sm text-content focus-visible:border-accent focus-visible:outline-1 focus-visible:outline-accent aria-invalid:border-danger'
-const quickButtonClass =
-    'min-h-6 cursor-pointer rounded-small text-[0.8125rem] leading-normal text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-const primaryButtonClass =
-    'mt-1 inline-flex min-h-control cursor-pointer items-center justify-center gap-2.5 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-65'
-const viewTitleClass = 'm-0 text-xl leading-snug font-semibold wrap-anywhere text-foreground'
-const viewTextClass = 'm-0 max-w-84 text-sm leading-[1.6] text-muted'
 
 const id = useId()
 const state = ref(createShareExample())
@@ -352,6 +370,8 @@ const hasJustDownloaded = ref(false)
 const limitField = useTemplateRef<HTMLInputElement>('limitField')
 const passwordField = useTemplateRef<HTMLInputElement>('passwordField')
 const recipientHeading = useTemplateRef<HTMLHeadingElement>('recipientHeading')
+
+let pressedView: ShareExampleView | undefined
 
 const view = computed(() => {
     return getShareExampleView(state.value)
@@ -449,16 +469,24 @@ const showLimit = (limit: number | null) => {
     }
 }
 
-const readLimit = () => {
-    const field = limitField.value
+const readLimitField = (field: HTMLInputElement) => {
+    return field.validity.badInput ? undefined : readDownloadLimit(field.value)
+}
 
-    if (!field) {
+const checkLimit = () => {
+    if (!limitField.value) {
+        return
+    }
+    limitText.value = limitField.value.value
+    isLimitInvalid.value = readLimitField(limitField.value) === undefined
+}
+
+const applyLimit = () => {
+    if (!limitField.value) {
         return
     }
 
-    const limit = field.validity.badInput ? undefined : readDownloadLimit(field.value)
-    limitText.value = field.value
-    isLimitInvalid.value = limit === undefined
+    const limit = readLimitField(limitField.value)
 
     if (limit !== undefined) {
         changeSettings({
@@ -482,8 +510,12 @@ const keepFocus = async (pressed: EventTarget | null) => {
     }
 }
 
-const ignoreRepeatedPress = (event: MouseEvent) => {
-    if (event.detail > 1 && !(event.target instanceof HTMLInputElement)) {
+const keepFocusAfterChange = (event: MouseEvent) => {
+    if (event.detail <= 1) {
+        pressedView = view.value
+        return
+    }
+    if (pressedView !== view.value) {
         event.preventDefault()
     }
 }
@@ -513,3 +545,41 @@ const reset = () => {
     clearRecipientInput()
 }
 </script>
+
+<style scoped>
+@reference "~/assets/css/tailwind.css";
+
+@layer components {
+    .example-field {
+        @apply h-control w-full min-w-0 px-3 py-0;
+        @apply rounded-control border border-control-border bg-input text-sm text-content;
+        @apply focus-visible:border-accent focus-visible:outline-1 focus-visible:outline-accent;
+        @apply aria-invalid:border-danger;
+    }
+
+    .example-select {
+        @apply cursor-pointer appearance-none pr-10;
+    }
+
+    .example-quick-button {
+        @apply min-h-6 cursor-pointer rounded-small;
+        @apply text-[0.8125rem] leading-normal text-accent hover:underline;
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+    }
+
+    .example-button {
+        @apply mt-1 inline-flex min-h-control items-center justify-center gap-2.5 px-4 py-2;
+        @apply cursor-pointer rounded-control bg-primary text-sm font-semibold text-on-primary;
+        @apply hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-65;
+        @apply focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-accent;
+    }
+
+    .example-view-title {
+        @apply m-0 text-xl leading-snug font-semibold wrap-anywhere text-foreground;
+    }
+
+    .example-view-text {
+        @apply m-0 max-w-84 text-sm leading-[1.6] text-muted;
+    }
+}
+</style>
