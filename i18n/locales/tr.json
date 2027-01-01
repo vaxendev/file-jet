@@ -1678,5 +1678,20 @@
   "m5e871c1e": "Hedef klasör gizli.",
   "m257c06a5": "Kilidi aç ve kaydet",
   "m6833ff40": "{p0} öğe kalıcı olarak silindi. Kalanlar Çöp Kutusu'nda duruyor.",
-  "m494c688e": "{p0} öğe geri yüklendi. Kalanlar Çöp Kutusu'nda duruyor."
+  "m494c688e": "{p0} öğe geri yüklendi. Kalanlar Çöp Kutusu'nda duruyor.",
+  "m6d56581a": "FileJet: dosya paylaş, dosya topla, not tut",
+  "m253b274c": "Dosyalarını şifre, bitiş tarihi veya indirme sınırıyla paylaş, hesabı olmayanlardan dosya topla, dosyalarını ve notlarını tek yerde tut.",
+  "mc7af44e6": "İçeriğe geç",
+  "m5a7a5b8a": "Sayfa bölümleri",
+  "mc3fd1573": "Paylaşım",
+  "m833fc2c6": "Dosya toplama",
+  "m15c44628": "Dosyalar ve notlar",
+  "mc2fe21db": "Güvenlik",
+  "m1ce522a2": "Sorular",
+  "m744be623": "Giriş yap",
+  "m75172ec7": "Dosyanı paylaş, kontrol sende kalsın",
+  "m16a63164": "FileJet dosyalarını, klasörlerini ve notlarını tek yerde tutar. İstediğini bağlantıyla paylaş; şifreyi, bitiş tarihini ve indirme sınırını istediğin zaman değiştir.",
+  "m9586c0e8": "FileJet neler yapabiliyor?",
+  "m3d9093f7": "Hesapları yönetici açar. Herkese açık kayıt yok.",
+  "m408218bf": "Dosya saklamak, paylaşmak, toplamak ve not tutmak için bir yer."
 }
