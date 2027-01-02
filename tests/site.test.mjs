@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { createContext, runInContext } from 'node:vm'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
+import { createHead } from 'unhead/server'
 import { computed, createSSRApp, nextTick, ref, useId, watch } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { loadSource } from './helpers/source-module.mjs'
@@ -460,4 +461,62 @@ test('each received example file shows the icon of its type', async () => {
     })
 
     assert.deepEqual(icons, ['solar:gallery-bold', 'solar:file-text-bold', 'solar:gallery-bold'])
+})
+
+test('pages without their own title are named after the app', () => {
+    const readSource = path => {
+        return readFileSync(new URL(path, import.meta.url), 'utf8')
+    }
+    const head = createHead({
+        disableDefaults: true
+    })
+    const readTitle = () => {
+        return /<title>(.*?)<\/title>/.exec(head.render().headTags)?.[1]
+    }
+    const app = createLocalizedApp('en')
+    const { localize } = loadSource('app/utils/messages.ts', {
+        globals: app.globals
+    })
+    let pageEntry
+
+    runPageSetup(readSource('../app/app.vue'), {
+        onMounted: () => {},
+        useConfirm: () => {
+            return {}
+        },
+        useHead: input => {
+            head.push(input)
+        },
+        useRoute: () => {
+            return {}
+        },
+        useToast: () => {
+            return {}
+        }
+    })
+    assert.equal(readTitle(), 'FileJet')
+
+    runPageSetup(readSource('../app/pages/(auth)/login.vue'), {
+        localize,
+        ref,
+        watch,
+        useAuthUser: () => {
+            return ref(null)
+        },
+        useHead: input => {
+            pageEntry = head.push(input)
+        },
+        useI18n: () => {
+            return {
+                locale: app.locale
+            }
+        },
+        useToast: () => {
+            return {}
+        }
+    })
+    assert.equal(readTitle(), 'Login · FileJet')
+
+    pageEntry.dispose()
+    assert.equal(readTitle(), 'FileJet')
 })

@@ -5,6 +5,10 @@ const route = useRoute()
 const { toasts, runToastAction, resumeToasts, closeToast } = useToast()
 const { confirmation, resolveConfirm } = useConfirm()
 
+useHead({
+    title: 'FileJet'
+})
+
 onMounted(resumeToasts)
 </script>
 
