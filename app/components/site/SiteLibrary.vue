@@ -1,8 +1,9 @@
 <template>
     <section
         id="library"
+        tabindex="-1"
         aria-labelledby="library-title"
-        class="scroll-mt-16 border-t border-divider"
+        class="scroll-mt-16 border-t border-divider outline-none"
     >
         <div class="mx-auto max-w-280 px-6 py-18 max-mobile:px-4 max-mobile:py-12">
             <h2

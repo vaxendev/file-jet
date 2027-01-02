@@ -9,6 +9,7 @@
                 class="flex h-12 shrink-0 items-center gap-1 rounded-control no-underline
                     focus-visible:outline-2 focus-visible:outline-offset-2
                     focus-visible:outline-accent"
+                @click="scrollToTop"
             >
                 <BrandMark />
                 <span
@@ -18,7 +19,6 @@
                 </span>
             </NuxtLink>
             <nav
-                v-if="siteSections.length"
                 :aria-label="$msg('Page sections')"
                 class="flex items-center gap-1 max-laptop:hidden"
             >
@@ -29,6 +29,7 @@
                     class="flex h-control items-center rounded-control px-3 text-sm font-medium
                         text-secondary no-underline hover:text-foreground focus-visible:outline-2
                         focus-visible:outline-accent"
+                    @click="focusSection($event, section.id)"
                 >
                     {{ section.label }}
                 </NuxtLink>

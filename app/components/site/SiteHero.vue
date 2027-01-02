@@ -32,6 +32,7 @@
                 class="flex min-h-control items-center rounded-small text-sm font-medium text-accent
                     no-underline hover:underline focus-visible:outline-2
                     focus-visible:outline-accent"
+                @click="focusSection($event, 'receiving')"
             >
                 {{ $msg('See what FileJet does') }}
             </NuxtLink>

@@ -1,8 +1,9 @@
 <template>
     <section
         id="questions"
+        tabindex="-1"
         aria-labelledby="questions-title"
-        class="scroll-mt-16 border-t border-divider"
+        class="scroll-mt-16 border-t border-divider outline-none"
     >
         <div
             class="mx-auto grid max-w-280 grid-cols-[minmax(0,_1fr)_minmax(0,_2fr)] items-start gap-x-16

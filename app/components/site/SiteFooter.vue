@@ -11,6 +11,7 @@
                         class="flex h-12 w-fit items-center gap-1 rounded-control no-underline
                             focus-visible:outline-2 focus-visible:outline-offset-2
                             focus-visible:outline-accent"
+                        @click="returnToStart"
                     >
                         <BrandMark />
                         <span class="text-xl font-bold tracking-tight text-foreground">
@@ -24,7 +25,6 @@
                     </p>
                 </div>
                 <nav
-                    v-if="siteSections.length"
                     :aria-label="$msg('Footer links')"
                     class="grid grid-cols-2 gap-x-6"
                 >
@@ -35,6 +35,7 @@
                         class="flex min-h-control items-center rounded-control text-sm
                             text-secondary no-underline hover:text-foreground
                             focus-visible:outline-2 focus-visible:outline-accent"
+                        @click="focusSection($event, section.id)"
                     >
                         {{ section.label }}
                     </NuxtLink>
@@ -62,3 +63,10 @@
         </div>
     </footer>
 </template>
+
+<script setup lang="ts">
+const returnToStart = (event: MouseEvent) => {
+    scrollToTop(event)
+    focusSection(event, 'content')
+}
+</script>

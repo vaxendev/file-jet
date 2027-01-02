@@ -1,8 +1,9 @@
 <template>
     <section
         id="sharing"
+        tabindex="-1"
         aria-labelledby="sharing-title"
-        class="scroll-mt-16 pt-14 max-mobile:pt-12"
+        class="scroll-mt-16 pt-14 outline-none max-mobile:pt-12"
     >
         <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
             <h2
@@ -131,6 +132,7 @@
                         <p
                             v-if="isLimitInvalid"
                             :id="`${id}-limit-error`"
+                            role="alert"
                             class="m-0 text-[0.8125rem] leading-normal text-danger"
                         >
                             {{ $msg('Download limit must be between 1 and 1,000,000.') }}
