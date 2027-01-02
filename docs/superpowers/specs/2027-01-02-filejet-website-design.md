@@ -52,7 +52,7 @@ Boşluk kuralı: 900px üstünde hiçbir bölümün yarısı boş kalmaz. Metin 
 | H2 güvenlik                                                                           |
 | gizli alan       |  tarama          |  geçmiş        (çizgiyle ayrılan 3 sütun)         |
 |---------------------------------------------------------------------------------------|
-| H2 sorular + hesap notu         |  5 soru, tam sütun                                  |
+| H2 sorular                      |  5 soru, ilki açık, tam sütun                       |
 |---------------------------------------------------------------------------------------|
 | logo + cümle   |  bölüm bağlantıları, 2 sütun  |  [dil] [Sign in]                      |
 ```
@@ -61,7 +61,7 @@ Boşluk kuralı: 900px üstünde hiçbir bölümün yarısı boş kalmaz. Metin 
 
 ### Üst çubuk
 
-Yapışkandır, 64px yüksekliğinde, `canvas` zeminli ve altı çizgilidir. Logo `/` adresine gider. Bölüm bağlantıları 1100px ve altında gizlenir; dil seçici ve Sign in hep kalır. 500px ve altında logonun yanındaki "FileJet" yazısı görsel olarak gizlenir, dil seçicinin sarmalayıcısı 128px olur; böylece 320px genişliğe sığar. İlk odaklanabilir öğe "Skip to content" bağlantısıdır. Bölümlerin `scroll-margin-top` değeri 80px'tir.
+Yapışkandır, 64px yüksekliğinde, `canvas` zeminli ve altı çizgilidir. Logo `/` adresine gider. Bölüm bağlantıları 1100px ve altında gizlenir; dil seçici ve Sign in hep kalır. 500px ve altında logonun yanındaki "FileJet" yazısı görsel olarak gizlenir, dil seçicinin sarmalayıcısı 128px olur; böylece 320px genişliğe sığar. İlk odaklanabilir öğe "Skip to content" bağlantısıdır. Bölümlerin `scroll-margin-top` değeri 64px'tir; böylece bölümün üst çizgisi üst çubuğun alt çizgisiyle çakışır.
 
 ### Canlı paylaşım örneği
 
@@ -90,7 +90,7 @@ Gerçek sayfa indirmeyi açılışta kendisi başlatır ve bu sınırdan düşer
 
 ### Dosya toplama
 
-Solda başlık ve üç paragraf, sağda üç satırlık liste: `Logo.svg` (Elif, 48 KB), `Plan.pdf` (Jonas, 1.2 MB), `IMG_2041.jpg` (Mara, 3.4 MB). Her satırda Approve ve Reject vardır; karar verilince düğmelerin yerini durum alır ve odak o duruma geçer. Bekleyen sayısı `aria-live` ile duyurulur, hepsi bitince sıfırlama düğmesi çıkar. Gerçek uygulama onayda klasör sorar; örnek sormaz, metin bunu söyler.
+Solda başlık ve üç paragraf, sağda üç satırlık liste: `Logo.svg` (Elif, 48 KB), `Plan.pdf` (Jonas, 1.2 MB), `IMG_2041.jpg` (Mara, 3.4 MB). İkon dosya türüne göredir. Her satırda Approve ve Reject vardır; karar verilince düğmelerin yerini durum alır ve odak o duruma geçer. Bekleyen sayısı `aria-live` ile duyurulur, hepsi bitince sıfırlama düğmesi çıkar. Gerçek uygulama onayda klasör sorar; örnek sormaz, metin bunu söyler.
 
 ### Dosyalar, klasörler ve notlar
 
@@ -98,7 +98,7 @@ Uygulamanın liste görünümünde, etkileşimsiz gerçek bir `table`: Name, Typ
 
 ### Gizlilik, sorular ve footer
 
-Güvenlik üç sütundur; 800px ve altında alt alta gelir. Sorular `details`/`summary` ile açılır, JavaScript istemez. Footer'da logo ve cümle, beş bölüm bağlantısı, dil seçici ve Sign in bulunur; hesap notu alt satırdadır. Mobilde gizlenen bölüm bağlantılarına oradan ulaşılır.
+Güvenlik üç sütundur; başlıklar ve paragraflar sütunlar arasında aynı satırlarda başlar, 800px ve altında alt alta gelir. Sorular `details`/`summary` ile açılır, JavaScript istemez; ilk soru açık gelir. 900px üstünde bölümün başlığı, liste kayarken üst çubuğun altında sabit kalır. Footer'da logo ve cümle, beş bölüm bağlantısı, dil seçici ve Sign in bulunur; hesap notu alt satırdadır. Mobilde gizlenen bölüm bağlantılarına oradan ulaşılır.
 
 ## Doğrulanan iddialar
 
@@ -195,9 +195,9 @@ Katalogdan: `Pending`, `Approved`, `Rejected`, `Approve`, `Reject`
 | Files, folders and notes in one place | Dosyalar, klasörler ve notlar bir arada | Dateien, Ordner und Notizen an einem Ort |
 | Example folder | Örnek klasör | Beispielordner |
 | Uploads continue | Yükleme devam eder | Uploads laufen weiter |
-| If the connection drops, the upload continues when it returns. After closing the page, choose the same file and destination in the same browser within 24 hours of starting the upload. | Bağlantı koparsa yükleme, bağlantı gelince devam eder. Sayfayı kapattıysan, yüklemeyi başlattıktan sonraki 24 saat içinde aynı tarayıcıda aynı dosyayı ve hedefi seç. | Bricht die Verbindung ab, läuft der Upload danach weiter. Wurde die Seite geschlossen, wählen Sie innerhalb von 24 Stunden nach dem Start des Uploads im selben Browser dieselbe Datei und dasselbe Ziel. |
+| A short interruption does not restart the upload. If it stops or you close the page, choose the same file and destination in the same browser within 24 hours of starting it, and it continues where it left off. | Kısa bir kesintide yükleme baştan başlamaz. Durursa veya sayfayı kapatırsan, başlattıktan sonraki 24 saat içinde aynı tarayıcıda aynı dosyayı ve hedefi seç; kaldığı yerden devam eder. | Eine kurze Unterbrechung startet den Upload nicht neu. Wenn er stoppt oder Sie die Seite schließen, wählen Sie innerhalb von 24 Stunden nach dem Start im selben Browser dieselbe Datei und dasselbe Ziel. Der Upload wird dann fortgesetzt. |
 | Earlier versions | Önceki sürümler | Frühere Versionen |
-| Earlier versions of a file or note stay in its history. Open one and restore it when you need it. | Dosya ve notların önceki sürümleri geçmişte kalır. Gerektiğinde eskisini geri yükle. | Frühere Versionen einer Datei oder Notiz bleiben im Verlauf. Bei Bedarf stellen Sie eine davon wieder her. |
+| Recent versions of a file or note stay in its history. Open one and restore it when you need it. | Bir dosyanın veya notun son sürümleri geçmişinde saklanır. Gerektiğinde eskisini geri yükle. | Die letzten Versionen einer Datei oder Notiz bleiben in ihrem Verlauf. Bei Bedarf stellen Sie eine davon wieder her. |
 | Notes without a connection | İnternetsiz not | Notizen ohne Verbindung |
 | Prepare a note for offline use, edit it without a connection, and sync it when you are back online. | Notu çevrimdışı kullanıma hazırla, internet yokken düzenle, bağlanınca eşitle. | Bereiten Sie eine Notiz für die Offline-Nutzung vor, bearbeiten Sie sie ohne Verbindung und synchronisieren Sie sie später. |
 | Finding and restoring | Bulma ve geri alma | Finden und wiederherstellen |
@@ -211,7 +211,7 @@ Katalogdan: `Name`, `Type`, `Size`, `Modified`, `Folder`, `Note`
 |---|---|---|
 | Privacy and security | Gizlilik ve güvenlik | Privatsphäre und Sicherheit |
 | A separate password for hidden items | Gizli öğeler için ayrı şifre | Eigenes Passwort für ausgeblendete Elemente |
-| Hidden items leave your regular lists and their share links stop working. Hidden opens with its own password and locks again after 15 minutes or when you leave. | Gizlediğin öğeler normal listelerden çıkar, paylaşım bağlantıları da çalışmaz. Gizli alanı kendi şifresiyle açılır; 15 dakika sonra veya sen çıkınca yeniden kilitlenir. | Ausgeblendete Elemente verschwinden aus den normalen Listen und ihre Freigabelinks funktionieren nicht. Der Bereich hat ein eigenes Passwort und sperrt sich nach 15 Minuten oder beim Verlassen wieder. |
+| Hidden items leave your regular lists and their share links stop working. Hidden opens with its own password and locks again after 15 minutes or when you leave. | Gizlediğin öğeler normal listelerden çıkar, paylaşım bağlantıları da çalışmaz. Gizli alan kendi şifresiyle açılır; 15 dakika sonra veya sen çıkınca yeniden kilitlenir. | Ausgeblendete Elemente verschwinden aus den normalen Listen und ihre Freigabelinks funktionieren nicht. Der Bereich hat ein eigenes Passwort und sperrt sich nach 15 Minuten oder beim Verlassen wieder. |
 | Files are scanned for malware | Dosyalar zararlı yazılıma karşı taranır | Dateien werden auf Schadsoftware geprüft |
 | A file cannot be opened or downloaded until its scan succeeds. If a threat is found, the file is quarantined. No scanner catches everything. | Tarama başarıyla bitmeden dosya açılmaz ve indirilmez. Tehdit bulunursa dosya karantinaya alınır. Hiçbir tarayıcı her şeyi yakalayamaz. | Eine Datei lässt sich erst nach erfolgreicher Prüfung öffnen oder herunterladen. Wird eine Bedrohung gefunden, kommt sie in Quarantäne. Kein Scanner erkennt alles. |
 | A history of changes | Değişikliklerin geçmişi | Ein Verlauf der Änderungen |
@@ -226,7 +226,7 @@ Katalogdan: `Name`, `Type`, `Size`, `Modified`, `Folder`, `Note`
 | Does someone opening my link need an account? | Bağlantımı açan kişinin hesabı olmalı mı? | Braucht jemand ein Konto, um meinen Link zu öffnen? |
 | No. Anyone with the link can open it. If you set a password, they need that too. | Hayır. Bağlantıyı bilen herkes açabilir. Şifre koyduysan şifreyi de bilmesi gerekir. | Nein. Jeder mit dem Link kann ihn öffnen. Haben Sie ein Passwort festgelegt, wird auch dieses benötigt. |
 | What happens if an upload is interrupted? | Yükleme yarıda kesilirse ne olur? | Was passiert, wenn ein Upload unterbrochen wird? |
-| It continues from the last saved part. After a page reload, choose the same file and destination in the same browser within 24 hours of starting the upload. | Kaydedilen son parçadan devam eder. Sayfa yenilendiyse, yüklemeyi başlattıktan sonraki 24 saat içinde aynı tarayıcıda aynı dosyayı ve hedefi seç. | Er wird ab dem letzten gespeicherten Teil fortgesetzt. Wählen Sie nach dem Neuladen der Seite innerhalb von 24 Stunden nach dem Start des Uploads im selben Browser dieselbe Datei und dasselbe Ziel. |
+| It continues from the last saved part. If it stops or the page is reloaded, choose the same file and destination in the same browser within 24 hours of starting the upload. | Kaydedilen son parçadan devam eder. Yükleme durursa veya sayfa yenilenirse, başlattıktan sonraki 24 saat içinde aynı tarayıcıda aynı dosyayı ve hedefi seç. | Er wird ab dem letzten gespeicherten Teil fortgesetzt. Wenn er stoppt oder die Seite neu geladen wird, wählen Sie innerhalb von 24 Stunden nach dem Start des Uploads im selben Browser dieselbe Datei und dasselbe Ziel. |
 | How large can a file be? | Dosya ne kadar büyük olabilir? | Wie groß darf eine Datei sein? |
 | Up to 1 GB per file in your own account, within your storage limit. Files sent to an inbox can be up to 25 MB each, or less if the owner sets a lower limit. | Kendi hesabında dosya başına en fazla 1 GB, depolama sınırın yettiği kadar. Gelen kutusuna gönderilen dosyalar en fazla 25 MB olabilir; kutunun sahibi daha düşük bir sınır koyabilir. | Im eigenen Konto bis zu 1 GB pro Datei, soweit Ihr Speicherlimit reicht. Dateien an einen Posteingang dürfen je bis zu 25 MB groß sein, oder weniger, wenn der Besitzer ein niedrigeres Limit festlegt. |
 | Which languages are available? | Hangi diller var? | Welche Sprachen gibt es? |

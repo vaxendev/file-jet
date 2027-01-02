@@ -1722,9 +1722,7 @@
   "m947f0857": "Files, folders and notes in one place",
   "m6b6b7b77": "Example folder",
   "m4d2219e": "Uploads continue",
-  "m29f626be": "If the connection drops, the upload continues when it returns. After closing the page, choose the same file and destination in the same browser within 24 hours of starting the upload.",
   "m25cb4748": "Earlier versions",
-  "m923e6b09": "Earlier versions of a file or note stay in its history. Open one and restore it when you need it.",
   "mf3c02053": "Notes without a connection",
   "me957a83e": "Prepare a note for offline use, edit it without a connection, and sync it when you are back online.",
   "m7a3c57d6": "Finding and restoring",
@@ -1741,9 +1739,11 @@
   "m630ef95f": "Does someone opening my link need an account?",
   "ma3ebde6b": "No. Anyone with the link can open it. If you set a password, they need that too.",
   "m48284df6": "What happens if an upload is interrupted?",
-  "mab2ff218": "It continues from the last saved part. After a page reload, choose the same file and destination in the same browser within 24 hours of starting the upload.",
   "m52f720c1": "How large can a file be?",
   "m64c15d1d": "Up to 1 GB per file in your own account, within your storage limit. Files sent to an inbox can be up to 25 MB each, or less if the owner sets a lower limit.",
   "m4d195e35": "Which languages are available?",
-  "m9ebc6837": "English, Turkish and German. You can change the language at the top of this page. FileJet keeps your choice after you sign in."
+  "m9ebc6837": "English, Turkish and German. You can change the language at the top of this page. FileJet keeps your choice after you sign in.",
+  "m3514ef5c": "A short interruption does not restart the upload. If it stops or you close the page, choose the same file and destination in the same browser within 24 hours of starting it, and it continues where it left off.",
+  "mf1af2ec8": "Recent versions of a file or note stay in its history. Open one and restore it when you need it.",
+  "m4fd0d189": "It continues from the last saved part. If it stops or the page is reloaded, choose the same file and destination in the same browser within 24 hours of starting the upload."
 }

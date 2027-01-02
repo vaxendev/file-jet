@@ -2,7 +2,7 @@
     <section
         id="security"
         aria-labelledby="security-title"
-        class="scroll-mt-20 border-t border-divider"
+        class="scroll-mt-16 border-t border-divider"
     >
         <div class="mx-auto max-w-280 px-6 py-18 max-mobile:px-4 max-mobile:py-12">
             <h2
@@ -12,12 +12,13 @@
             >
                 {{ $msg('Privacy and security') }}
             </h2>
-            <div class="mt-8 grid grid-cols-3 max-tablet:mt-3 max-tablet:grid-cols-1">
+            <div class="mt-8 grid grid-cols-3 gap-y-3 max-tablet:mt-3 max-tablet:block">
                 <div
                     v-for="topic in topics"
                     :key="topic.title"
-                    class="border-divider px-8 not-first:border-l first:pl-0 last:pr-0
-                        max-laptop:px-6 max-tablet:px-0 max-tablet:py-5
+                    class="row-span-2 grid grid-rows-subgrid border-divider px-8 not-first:border-l
+                        first:pl-0 last:pr-0 max-laptop:px-6 max-tablet:block max-tablet:px-0
+                        max-tablet:py-5
                         max-tablet:not-first:border-t max-tablet:not-first:border-l-0
                         max-tablet:last:pb-0"
                 >
@@ -27,7 +28,8 @@
                         {{ topic.title }}
                     </h3>
                     <p
-                        class="mt-3 mb-0 max-w-[65ch] text-base leading-[1.6] text-pretty text-content"
+                        class="m-0 max-w-[65ch] text-base leading-[1.6] text-pretty text-content
+                            max-tablet:mt-3"
                     >
                         {{ topic.text }}
                     </p>

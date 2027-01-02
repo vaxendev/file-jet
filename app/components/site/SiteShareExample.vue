@@ -2,7 +2,7 @@
     <section
         id="sharing"
         aria-labelledby="sharing-title"
-        class="mt-14 scroll-mt-20 max-mobile:mt-12"
+        class="scroll-mt-16 pt-14 max-mobile:pt-12"
     >
         <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
             <h2
@@ -31,7 +31,7 @@
                     </h3>
                     <p class="m-0 flex items-center gap-2 text-sm font-medium text-content">
                         <Icon
-                            name="solar:file-bold"
+                            :name="getFileIcon('application/zip', fileName)"
                             size="1.25rem"
                             class="shrink-0 text-accent"
                             aria-hidden="true"

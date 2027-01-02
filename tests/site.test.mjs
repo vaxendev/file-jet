@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import { createContext, runInContext } from 'node:vm'
-import { parse } from '@vue/compiler-sfc'
+import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
-import { nextTick, ref, watch } from 'vue'
+import { computed, createSSRApp, nextTick, ref, useId, watch } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { loadSource } from './helpers/source-module.mjs'
 
+const require = createRequire(import.meta.url)
 const componentFolder = new URL('../app/components/site/', import.meta.url)
 
 function readComponents() {
@@ -90,6 +93,51 @@ function runPageSetup(page, globals) {
         target: ts.ScriptTarget.ES2022
     })
     new Function(...Object.keys(globals), script)(...Object.values(globals))
+}
+
+function renderSiteComponent(name) {
+    const { descriptor } = parse(readFileSync(new URL(name, componentFolder), 'utf8'))
+    const { content } = compileScript(descriptor, {
+        id: name,
+        inlineTemplate: true,
+        templateOptions: {
+            ssr: true,
+            ssrCssVars: []
+        }
+    })
+    const { localize } = loadSource('app/utils/messages.ts')
+    const fileUtils = loadSource('app/utils/file.ts')
+    const module = {
+        exports: {}
+    }
+    const globals = {
+        ...loadSource('app/utils/siteExamples.ts'),
+        computed,
+        localize,
+        nextTick,
+        ref,
+        useId,
+        module,
+        exports: module.exports,
+        require
+    }
+    const code = ts.transpileModule(content, {
+        compilerOptions: {
+            target: ts.ScriptTarget.ES2022,
+            module: ts.ModuleKind.CommonJS
+        }
+    }).outputText
+    new Function(...Object.keys(globals), code)(...Object.values(globals))
+
+    const app = createSSRApp(module.exports.default)
+    Object.assign(app.config.globalProperties, fileUtils, {
+        $msg: localize
+    })
+    app.component('Icon', {
+        props: ['name'],
+        template: '<i :data-icon="name" />'
+    })
+    return renderToString(app)
 }
 
 function runOfflineWorker() {
@@ -394,4 +442,22 @@ test('the offline worker has a new cache for the changed texts', async () => {
     await installation
 
     assert.deepEqual(openedCaches, ['filejet-offline-shell-v10'])
+})
+
+test('only the first question is open before any client code runs', async () => {
+    const html = await renderSiteComponent('SiteQuestions.vue')
+    const states = [...html.matchAll(/<details([^>]*)>/g)].map(([, attributes]) => {
+        return /\sopen(?=[\s=]|$)/.test(attributes)
+    })
+
+    assert.deepEqual(states, [true, false, false, false, false])
+})
+
+test('each received example file shows the icon of its type', async () => {
+    const html = await renderSiteComponent('SiteReceiving.vue')
+    const icons = [...html.matchAll(/data-icon="([^"]+)"/g)].map(([, icon]) => {
+        return icon
+    })
+
+    assert.deepEqual(icons, ['solar:gallery-bold', 'solar:file-text-bold', 'solar:gallery-bold'])
 })

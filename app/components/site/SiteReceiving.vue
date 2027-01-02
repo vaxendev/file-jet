@@ -2,7 +2,7 @@
     <section
         id="receiving"
         aria-labelledby="receiving-title"
-        class="scroll-mt-20 border-t border-divider"
+        class="scroll-mt-16 border-t border-divider"
     >
         <div
             class="mx-auto grid max-w-280 grid-cols-[minmax(0,_1fr)_minmax(0,_1.2fr)] items-start
@@ -66,13 +66,14 @@
                             max-mobile:flex-wrap max-mobile:px-4"
                     >
                         <Icon
-                            name="solar:document-linear"
+                            :name="getFileIcon(upload.mimeType, upload.name)"
                             size="1.375rem"
                             class="shrink-0 text-accent"
                             aria-hidden="true"
                         />
                         <div class="min-w-0 flex-1">
                             <p
+                                :id="`${id}-${upload.id}-name`"
                                 class="m-0 text-sm leading-normal font-semibold wrap-anywhere
                                     text-foreground"
                             >
@@ -112,7 +113,11 @@
                             <p
                                 v-else
                                 :id="`${id}-${upload.id}-status`"
+                                role="group"
                                 tabindex="-1"
+                                :aria-labelledby="
+                                    `${id}-${upload.id}-name ${id}-${upload.id}-status`
+                                "
                                 class="m-0 rounded-small text-sm leading-normal font-medium
                                     focus-visible:outline-2 focus-visible:outline-offset-4
                                     focus-visible:outline-accent"

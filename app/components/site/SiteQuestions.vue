@@ -2,33 +2,25 @@
     <section
         id="questions"
         aria-labelledby="questions-title"
-        class="scroll-mt-20 border-t border-divider"
+        class="scroll-mt-16 border-t border-divider"
     >
         <div
             class="mx-auto grid max-w-280 grid-cols-[minmax(0,_1fr)_minmax(0,_2fr)] items-start gap-x-16
                 gap-y-6 px-6 py-18 max-laptop:gap-x-10 max-preview:grid-cols-1 max-mobile:px-4
                 max-mobile:py-12"
         >
-            <div>
-                <h2
-                    id="questions-title"
-                    class="m-0 text-[1.75rem] leading-tight font-semibold tracking-tight
-                        text-foreground max-mobile:text-2xl"
-                >
-                    {{ $msg('Questions') }}
-                </h2>
-                <p class="mt-4 mb-0 max-w-[65ch] text-base leading-[1.6] text-pretty text-content">
-                    {{
-                        $msg(
-                            'Accounts are created by an administrator. There is no public sign-up.'
-                        )
-                    }}
-                </p>
-            </div>
+            <h2
+                id="questions-title"
+                class="sticky top-24 m-0 text-[1.75rem] leading-tight font-semibold tracking-tight
+                    text-foreground max-preview:static max-mobile:text-2xl"
+            >
+                {{ $msg('Questions') }}
+            </h2>
             <div class="border-y border-divider">
                 <details
-                    v-for="item in items"
-                    :key="item.question"
+                    v-for="(item, index) in items"
+                    :key="index"
+                    :open="index === 0"
                     class="group border-divider not-first:border-t"
                 >
                     <summary
@@ -75,7 +67,7 @@ const items = computed(() => {
         {
             question: localize('What happens if an upload is interrupted?'),
             answer: localize(
-                'It continues from the last saved part. After a page reload, choose the same file and destination in the same browser within 24 hours of starting the upload.'
+                'It continues from the last saved part. If it stops or the page is reloaded, choose the same file and destination in the same browser within 24 hours of starting the upload.'
             )
         },
         {

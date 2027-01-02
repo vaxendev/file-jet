@@ -1722,9 +1722,7 @@
   "m947f0857": "Dateien, Ordner und Notizen an einem Ort",
   "m6b6b7b77": "Beispielordner",
   "m4d2219e": "Uploads laufen weiter",
-  "m29f626be": "Bricht die Verbindung ab, läuft der Upload danach weiter. Wurde die Seite geschlossen, wählen Sie innerhalb von 24 Stunden nach dem Start des Uploads im selben Browser dieselbe Datei und dasselbe Ziel.",
   "m25cb4748": "Frühere Versionen",
-  "m923e6b09": "Frühere Versionen einer Datei oder Notiz bleiben im Verlauf. Bei Bedarf stellen Sie eine davon wieder her.",
   "mf3c02053": "Notizen ohne Verbindung",
   "me957a83e": "Bereiten Sie eine Notiz für die Offline-Nutzung vor, bearbeiten Sie sie ohne Verbindung und synchronisieren Sie sie später.",
   "m7a3c57d6": "Finden und wiederherstellen",
@@ -1741,9 +1739,11 @@
   "m630ef95f": "Braucht jemand ein Konto, um meinen Link zu öffnen?",
   "ma3ebde6b": "Nein. Jeder mit dem Link kann ihn öffnen. Haben Sie ein Passwort festgelegt, wird auch dieses benötigt.",
   "m48284df6": "Was passiert, wenn ein Upload unterbrochen wird?",
-  "mab2ff218": "Er wird ab dem letzten gespeicherten Teil fortgesetzt. Wählen Sie nach dem Neuladen der Seite innerhalb von 24 Stunden nach dem Start des Uploads im selben Browser dieselbe Datei und dasselbe Ziel.",
   "m52f720c1": "Wie groß darf eine Datei sein?",
   "m64c15d1d": "Im eigenen Konto bis zu 1 GB pro Datei, soweit Ihr Speicherlimit reicht. Dateien an einen Posteingang dürfen je bis zu 25 MB groß sein, oder weniger, wenn der Besitzer ein niedrigeres Limit festlegt.",
   "m4d195e35": "Welche Sprachen gibt es?",
-  "m9ebc6837": "Englisch, Türkisch und Deutsch. Die Sprache lässt sich oben auf dieser Seite ändern. Ihre Auswahl bleibt nach der Anmeldung erhalten."
+  "m9ebc6837": "Englisch, Türkisch und Deutsch. Die Sprache lässt sich oben auf dieser Seite ändern. Ihre Auswahl bleibt nach der Anmeldung erhalten.",
+  "m3514ef5c": "Eine kurze Unterbrechung startet den Upload nicht neu. Wenn er stoppt oder Sie die Seite schließen, wählen Sie innerhalb von 24 Stunden nach dem Start im selben Browser dieselbe Datei und dasselbe Ziel. Der Upload wird dann fortgesetzt.",
+  "mf1af2ec8": "Die letzten Versionen einer Datei oder Notiz bleiben in ihrem Verlauf. Bei Bedarf stellen Sie eine davon wieder her.",
+  "m4fd0d189": "Er wird ab dem letzten gespeicherten Teil fortgesetzt. Wenn er stoppt oder die Seite neu geladen wird, wählen Sie innerhalb von 24 Stunden nach dem Start des Uploads im selben Browser dieselbe Datei und dasselbe Ziel."
 }

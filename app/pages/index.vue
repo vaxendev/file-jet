@@ -12,7 +12,7 @@
         <main
             id="content"
             tabindex="-1"
-            class="flex-1 scroll-mt-20 outline-none"
+            class="flex-1 scroll-mt-16 outline-none"
         >
             <SiteHero>
                 <SiteShareExample />

@@ -3,6 +3,7 @@ export type ExampleReview = 'pending' | 'approved' | 'rejected'
 export interface ExampleUpload {
     id: string
     name: string
+    mimeType: string
     sender: string
     size: number
     review: ExampleReview
@@ -62,6 +63,7 @@ export const createExampleUploads = (): ExampleUpload[] => {
         {
             id: 'logo',
             name: 'Logo.svg',
+            mimeType: 'image/svg+xml',
             sender: 'Elif',
             size: 48 * kilobyte,
             review: 'pending'
@@ -69,6 +71,7 @@ export const createExampleUploads = (): ExampleUpload[] => {
         {
             id: 'plan',
             name: 'Plan.pdf',
+            mimeType: 'application/pdf',
             sender: 'Jonas',
             size: 1.2 * megabyte,
             review: 'pending'
@@ -76,6 +79,7 @@ export const createExampleUploads = (): ExampleUpload[] => {
         {
             id: 'photo',
             name: 'IMG_2041.jpg',
+            mimeType: 'image/jpeg',
             sender: 'Mara',
             size: 3.4 * megabyte,
             review: 'pending'

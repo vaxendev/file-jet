@@ -2,7 +2,7 @@
     <section
         id="library"
         aria-labelledby="library-title"
-        class="scroll-mt-20 border-t border-divider"
+        class="scroll-mt-16 border-t border-divider"
     >
         <div class="mx-auto max-w-280 px-6 py-18 max-mobile:px-4 max-mobile:py-12">
             <h2
@@ -111,13 +111,13 @@ const facts = computed(() => {
         {
             title: localize('Uploads continue'),
             text: localize(
-                'If the connection drops, the upload continues when it returns. After closing the page, choose the same file and destination in the same browser within 24 hours of starting the upload.'
+                'A short interruption does not restart the upload. If it stops or you close the page, choose the same file and destination in the same browser within 24 hours of starting it, and it continues where it left off.'
             )
         },
         {
             title: localize('Earlier versions'),
             text: localize(
-                'Earlier versions of a file or note stay in its history. Open one and restore it when you need it.'
+                'Recent versions of a file or note stay in its history. Open one and restore it when you need it.'
             )
         },
         {
